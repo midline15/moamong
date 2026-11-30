@@ -486,17 +486,78 @@ public class ReviewService {
         return resultMap;
     }
 
-    // 신규 리뷰 등록 (별점 + 내용 + 최대 3장 이미지)
-    // 리뷰 등록시 500포인트 지급
+    // 신규 리뷰 등록 (본인 배송완료 미작성 검증 + 별점 + 내용 + 최대 3장 이미지 + 500P 지급)
     @Transactional(rollbackFor = Exception.class)
     public HashMap<String, Object> addReview(HashMap<String, Object> map, MultipartFile[] files) throws Exception {
         HashMap<String, Object> resultMap = new HashMap<>();
         Long memberId = getMemberId(map);
+        if (memberId == null) {
+            resultMap.put("result", "fail");
+            resultMap.put("message", "로그인이 필요합니다.");
+            return resultMap;
+        }
         map.put("memberId", memberId);
-        if (map.get("productId") == null || String.valueOf(map.get("productId")).trim().isEmpty())
-            map.put("productId", null);
-        if (map.get("packageId") == null || String.valueOf(map.get("packageId")).trim().isEmpty())
-            map.put("packageId", null);
+
+        if (map.get("orderItemId") == null || String.valueOf(map.get("orderItemId")).trim().isEmpty()) {
+            resultMap.put("result", "fail");
+            resultMap.put("message", "리뷰를 작성할 주문 상품 정보가 없습니다.");
+            return resultMap;
+        }
+
+        // 1. 본인 주문 + 배송완료(DELIVERED) + 미작성(is_reviewed='N') 검증 (중복 작성 및 포인트 어뷰징 차단)
+        HashMap<String, Object> orderItemInfo = reviewMapper.selectReviewableOrderItemOne(map);
+        if (orderItemInfo == null) {
+            resultMap.put("result", "fail");
+            resultMap.put("message", "배송 완료된 미작성 주문 상품만 리뷰를 등록할 수 있습니다.");
+            return resultMap;
+        }
+
+        // DB에서 검증된 실제 productId / packageId 세팅
+        map.put("productId", orderItemInfo.get("productId"));
+        map.put("packageId", orderItemInfo.get("packageId"));
+
+        // 2. 별점 및 내용 검증
+        int rating = map.get("rating") == null ? 0 : Integer.parseInt(String.valueOf(map.get("rating")));
+        if (rating < 1 || rating > 5) {
+            resultMap.put("result", "fail");
+            resultMap.put("message", "별점은 1점부터 5점까지 선택해 주세요.");
+            return resultMap;
+        }
+        String reviewContent = map.get("reviewContent") == null ? "" : String.valueOf(map.get("reviewContent")).trim();
+        if (reviewContent.isEmpty()) {
+            resultMap.put("result", "fail");
+            resultMap.put("message", "리뷰 내용을 입력해 주세요.");
+            return resultMap;
+        }
+        map.put("rating", rating);
+        map.put("reviewContent", reviewContent);
+
+        // 3. 첨부 이미지 사전 검증 (최대 3장, 5MB 이하, JPG/PNG)
+        if (files != null) {
+            int validFileCnt = 0;
+            for (MultipartFile file : files) {
+                if (file == null || file.isEmpty()) continue;
+                validFileCnt++;
+                if (validFileCnt > 3) {
+                    resultMap.put("result", "fail");
+                    resultMap.put("message", "리뷰 이미지는 최대 3장까지 등록할 수 있습니다.");
+                    return resultMap;
+                }
+                if (file.getSize() > 5 * 1024 * 1024) {
+                    resultMap.put("result", "fail");
+                    resultMap.put("message", "이미지는 한 장당 5MB 이하만 가능합니다.");
+                    return resultMap;
+                }
+                String originName = file.getOriginalFilename();
+                String extName = (originName != null && originName.lastIndexOf(".") >= 0)
+                        ? originName.substring(originName.lastIndexOf(".")).toLowerCase() : "";
+                if (!List.of(".jpg", ".jpeg", ".png").contains(extName)) {
+                    resultMap.put("result", "fail");
+                    resultMap.put("message", "JPG, JPEG, PNG 파일만 업로드할 수 있습니다.");
+                    return resultMap;
+                }
+            }
+        }
 
         reviewMapper.insertReview(map);
         Long reviewId = Long.parseLong(String.valueOf(map.get("reviewId")));
@@ -514,6 +575,9 @@ public class ReviewService {
                     String extName = originName.substring(originName.lastIndexOf(".")).toLowerCase();
                     String saveName = UUID.randomUUID().toString() + extName;
                     Path target = directory.resolve(saveName).normalize();
+                    if (!target.startsWith(directory)) {
+                        throw new IllegalArgumentException("잘못된 파일 경로입니다.");
+                    }
                     file.transferTo(target.toFile());
                     savedFiles.add(target);
 
@@ -541,10 +605,10 @@ public class ReviewService {
         // 주문 상품 리뷰 작성 여부 변경 (N → Y)
         orderService.toggleOrderItemReviewed(
                 Long.parseLong(String.valueOf(map.get("orderItemId"))));
-                
+
         // 이미지 저장 완료 후 포인트 500P 지급
         pointService.addPointHistory(memberId,
-                null,
+                Long.parseLong(String.valueOf(map.get("orderId"))),
                 "EARN",
                 500,
                 "리뷰 작성 포인트");
@@ -553,12 +617,6 @@ public class ReviewService {
         resultMap.put("message", "리뷰가 등록되었습니다.");
         return resultMap;
     }
-
-
-
-
-
-
 
 
 

@@ -51,6 +51,9 @@ public interface ReviewMapper {
     // 리뷰 작성
     int insertReview(HashMap<String, Object> map);
 
+    
+    // 리뷰 작성 가능 단건 주문 상품 검증
+    HashMap<String, Object> selectReviewableOrderItemOne(HashMap<String, Object> map);
 
 
     // ==========================================

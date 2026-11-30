@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
+
+@RequiredArgsConstructor 
 @Controller
 public class AdminController {
 
