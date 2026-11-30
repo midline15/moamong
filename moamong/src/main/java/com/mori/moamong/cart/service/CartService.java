@@ -190,7 +190,7 @@ public class CartService {
 			return res;
 		}
 
-		// 1) 패키지 구성 상품 옵션 유효성 검증 및 DB 기준 추가금 조회
+		// 1) 패키지 구성 상품 옵션 유효성 검증 및 DB 기준 추가금·재고 조회
 		List<Map<String, Object>> rawPkgItems = castListOfMap(payload.get("packageItems"));
 		List<HashMap<String, Object>> validPkgItems = new ArrayList<>();
 		for (Map<String, Object> raw : rawPkgItems) {
@@ -205,11 +205,24 @@ public class CartService {
 				res.put("message", "유효하지 않은 패키지 구성 상품 옵션입니다.");
 				return res;
 			}
+
+			String subStatus = String.valueOf(optInfo.get("productStatus"));
+			int itemQty = toInt(optInfo.get("itemQuantity"));
+			int subStock = toInt(optInfo.get("stockQuantity"));
+			if (!"SELLING".equals(subStatus) || subStock < itemQty * quantity) {
+				res.put("result", "fail");
+				res.put("message", "구성 상품 [" + optInfo.get("productName") + "]의 재고가 부족하거나 판매 중이 아닙니다.");
+				return res;
+			}
+
 			HashMap<String, Object> clean = new HashMap<>();
 			clean.put("packageItemId", pkgItemId);
 			clean.put("selectedProductId", selectedProdId);
 			clean.put("itemRole", optInfo.get("itemRole"));
 			clean.put("additionalPrice", toInt(optInfo.get("additionalPrice")));
+			clean.put("itemQuantity", itemQty);
+			clean.put("stockQuantity", subStock);
+			clean.put("productName", optInfo.get("productName"));
 			validPkgItems.add(clean);
 		}
 
@@ -233,7 +246,7 @@ public class CartService {
 			validPkgExtras.add(clean);
 		}
 
-		// 3) 옵션 지문(Signature) 비교 -> 동일 패키지 + 동일 옵션 조합이면 수량만 합산
+		// 3) 옵션 지문(Signature) 비교 -> 동일 패키지 + 동일 옵션 조합이면 합산 재고 검증 후 수량 합산
 		String newSignature = buildPackageSignature(validPkgItems, validPkgExtras);
 		List<CartItem> existingPkgItems = cartMapper.selectCartItemsByPackageId(cartId, packageId);
 		for (CartItem candidate : existingPkgItems) {
@@ -241,6 +254,16 @@ public class CartService {
 			List<HashMap<String, Object>> existExtras = cartMapper.selectCartPackageExtras(candidate.getCartItemId());
 
 			if (newSignature.equals(buildPackageSignature(existItems, existExtras))) {
+				int mergedQty = candidate.getQuantity() + quantity;
+				for (HashMap<String, Object> pi : validPkgItems) {
+					int reqTotal = toInt(pi.get("itemQuantity")) * mergedQty;
+					int subStock = toInt(pi.get("stockQuantity"));
+					if (subStock < reqTotal) {
+						res.put("result", "fail");
+						res.put("message", "구성 상품 [" + pi.get("productName") + "]의 재고 수량을 초과하여 담을 수 없습니다.");
+						return res;
+					}
+				}
 				cartMapper.addCartItemQuantity(candidate.getCartItemId(), quantity);
 				res.put("result", "success");
 				res.put("message", "장바구니에 패키지가 담겼습니다.");
@@ -271,7 +294,7 @@ public class CartService {
 		return res;
 	}
 
-	// 3. 수량 변경 (본인 소유권 확인 + 단품 재고 초과 방어)
+	// 3. 수량 변경 (본인 소유권 확인 + 단품/패키지 구성품 재고 초과 방어)
 	@Transactional
 	public HashMap<String, Object> updateCart(Long memberId, Long cartItemId, int quantity) {
 		HashMap<String, Object> res = new HashMap<>();
@@ -287,11 +310,33 @@ public class CartService {
 			return res;
 		}
 		if (item.get("productId") != null) {
+			if (!"SELLING".equals(String.valueOf(item.get("productStatus")))) {
+				res.put("result", "fail");
+				res.put("message", "현재 판매 중인 상품이 아닙니다.");
+				return res;
+			}
 			int stock = toInt(item.get("stockQuantity"));
 			if (quantity > stock) {
 				res.put("result", "fail");
 				res.put("message", "재고 수량을 초과했습니다. (최대 " + stock + "개)");
 				return res;
+			}
+		} else {
+			if (!"SELLING".equals(String.valueOf(item.get("packageStatus")))) {
+				res.put("result", "fail");
+				res.put("message", "현재 판매 중인 패키지가 아닙니다.");
+				return res;
+			}
+			List<HashMap<String, Object>> pkgItems = cartMapper.selectCartPackageItems(cartItemId);
+			for (HashMap<String, Object> pi : pkgItems) {
+				String subStatus = String.valueOf(pi.get("selectedProductStatus"));
+				int subStock = toInt(pi.get("selectedProductStock"));
+				int reqQty = toInt(pi.get("itemQuantity")) * quantity;
+				if (!"SELLING".equals(subStatus) || subStock < reqQty) {
+					res.put("result", "fail");
+					res.put("message", "구성 상품 [" + pi.get("selectedProductName") + "]의 재고가 부족합니다.");
+					return res;
+				}
 			}
 		}
 		cartMapper.updateCartItem(cartItemId, quantity);

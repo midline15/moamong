@@ -27,14 +27,11 @@ public class PointController {
     // 포인트 히스토리 화면으로 이동합니다.
     @RequestMapping("/point/history.do")
     public String history(
-            @RequestParam(value = "memberId", required = false) String memberId,
             jakarta.servlet.http.HttpSession session,
             Model model) {
-        if ((memberId == null || memberId.isEmpty() || "null".equals(memberId)) && session.getAttribute("sessionId") != null) {
-            memberId = String.valueOf(session.getAttribute("sessionId"));
-        }
-        if (memberId == null) return "redirect:/member/login.do";
-        model.addAttribute("memberId", memberId);
+        Object sessionId = session.getAttribute("sessionId");
+        if (sessionId == null) return "redirect:/member/login.do";
+        model.addAttribute("memberId", String.valueOf(sessionId));
         return "point/list";
     }
 
@@ -44,10 +41,11 @@ public class PointController {
     public String getHistory(
             jakarta.servlet.http.HttpSession session,
             @RequestParam HashMap<String, Object> map) throws Exception {
-        if ((map.get("memberId") == null || String.valueOf(map.get("memberId")).isEmpty() || "null".equals(String.valueOf(map.get("memberId"))))
-                && session.getAttribute("sessionId") != null) {
-            map.put("memberId", session.getAttribute("sessionId"));
+        Object sessionId = session.getAttribute("sessionId");
+        if (sessionId == null) {
+            return "{\"result\":\"fail\",\"message\":\"로그인이 필요합니다.\"}";
         }
+        map.put("memberId", Long.parseLong(String.valueOf(sessionId)));
         HashMap<String, Object> resultMap = pointService.getPointList(map);
         Gson gson = new GsonBuilder()
                 .registerTypeAdapter(

@@ -33,16 +33,27 @@ public class CouponController {
 		return "coupon/MyCouponList";
 	}
 
-	// 마이페이지 쿠폰 조회 - 기존 기능 유지
+	// 마이페이지 쿠폰 조회 - 본인 세션 강제 적용
 	@RequestMapping("/coupon/mylist.dox")
 	@ResponseBody
-	public Map<String, Object> getMyCouponList(@RequestParam("memberId") Long memberId) {
+	public Map<String, Object> getMyCouponList(
+			@RequestParam(value = "memberId", required = false) Long memberId,
+			jakarta.servlet.http.HttpSession session) {
+
+		Object sessionId = session.getAttribute("sessionId");
+		if (sessionId == null) {
+			Map<String, Object> fail = new HashMap<>();
+			fail.put("result", "fail");
+			fail.put("message", "로그인이 필요합니다.");
+			return fail;
+		}
 
 		HashMap<String, Object> map = new HashMap<>();
-		map.put("memberId", memberId);
+		map.put("memberId", Long.parseLong(String.valueOf(sessionId)));
 
 		return couponService.geCouponList(map);
 	}
+
 
 	// 관리자 쿠폰 목록 조회
 	@RequestMapping(value = "/coupon/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")

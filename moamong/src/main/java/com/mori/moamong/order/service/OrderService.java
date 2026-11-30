@@ -445,8 +445,8 @@ public class OrderService {
 	}
 
 	/**
-	 * [관리자 승인 전용 로직] 반품/환불 최종 승인 + 재고 복구 + PG 환불 연동 추후 관리자 페이지 [환불 승인] 버튼 클릭 시 이
-	 * 메서드만 단독 호출하면 됩니다.
+	 * [관리자 승인 전용 로직] 반품/환불 최종 승인 + 재고 복구(단품/패키지) + 주문상태 동기화 + PG 환불 연동
+	 * 추후 관리자 페이지 [환불 승인] 버튼 클릭 시 이 메서드만 단독 호출하면 됩니다.
 	 */
 	@Transactional
 	public void approveAdminRefund(Long returnId, Long orderId, Long productId, int restoreQty, Long adminId) {
@@ -456,11 +456,24 @@ public class OrderService {
 		approveMap.put("refundContent", "관리자 승인 완료 (시스템 자동 승인 처리)");
 		orderMapper.approveReturnAndRefund(approveMap);
 
+		// 1. 재고 복구 (단품 vs 패키지 분기)
 		if (productId != null && restoreQty > 0) {
 			orderMapper.increaseProductStock(productId, restoreQty);
+		} else {
+			// 패키지 반품(productId가 null)인 경우 주문 스냅샷 기준으로 구성 상품 재고 복구
+			restoreStockByOrder(orderId);
 		}
+
+		// 2. 주문 마스터(ORDERS) 상태도 RETURNED로 동기화
+		HashMap<String, Object> statusMap = new HashMap<>();
+		statusMap.put("orderId", orderId);
+		statusMap.put("orderStatus", "RETURNED");
+		orderMapper.updateAdminOrderStatus(statusMap);
+
+		// 3. 포트원 PG 결제 취소 및 PAYMENT 상태 변경
 		paymentService.cancelPaymentByOrderId(orderId, "반품 승인 환불 완료");
 	}
+
 
 	// [내부 공통] 주문 상품 및 패키지 스냅샷 로딩
 	private List<HashMap<String, Object>> loadOrderItemsWithSnapshots(Long orderId) {
