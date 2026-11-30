@@ -1,9 +1,9 @@
+
 package com.mori.moamong.giftpackage.controller;
 
-import lombok.RequiredArgsConstructor;
-
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.List;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -11,108 +11,215 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.google.gson.Gson;
-import com.mori.moamong.dto.GiftPackage;
-import com.mori.moamong.dto.GiftPackageExtra;
-import com.mori.moamong.dto.GiftPackageExtraOption;
-import com.mori.moamong.dto.GiftPackageItem;
-import com.mori.moamong.dto.GiftPackageItemOption;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializer;
 import com.mori.moamong.giftpackage.service.GiftPackageService;
 
-@RequiredArgsConstructor
+import lombok.RequiredArgsConstructor;
+
 @Controller
+@RequiredArgsConstructor
 public class GiftPackageController {
-    private final GiftPackageService giftPackageService;
-    // 조회수 마구증가 방지추가하기
 
-    // 패키지 카테고리별 목록으로 이동
-    @RequestMapping("/package/list.do")
-    public String list(@RequestParam HashMap<String, Object> map, Model model) {
-        model.addAttribute("target", map.getOrDefault("target", ""));
-        model.addAttribute("purpose", map.getOrDefault("purpose", ""));
-        return "giftpackage/list";
-    }
+	private final GiftPackageService giftPackageService;
 
-    // 패키지 등급별 목록 페이지 이동
-    @RequestMapping("/package/grade.do")
-    public String grade(@RequestParam HashMap<String, Object> map, Model model) {
+	// LocalDateTime 직렬화 설정
+	private final Gson gson = new GsonBuilder().serializeNulls()
+			.registerTypeAdapter(LocalDateTime.class, (JsonSerializer<LocalDateTime>) (src, type, context) -> {
+				if (src == null) {
+					return null;
+				}
 
-        model.addAttribute("packageGrade", map.get("packageGrade"));
+				return new JsonPrimitive(src.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+			}).create();
 
-        return "giftpackage/grade";
-    }
+	// =========================
+	// 일반 사용자 화면 이동
+	// =========================
 
-    // 패키지 상세 페이지 이동
-    @RequestMapping("/package/view.do")
-    public String view(@RequestParam HashMap<String, Object> map, Model model) {
+	// 패키지 목록 페이지
+	@RequestMapping("/package/list.do")
+	public String list(@RequestParam HashMap<String, Object> map, Model model) {
 
-        model.addAttribute("packageId", map.get("packageId"));
+		model.addAttribute("target", map.getOrDefault("target", ""));
+		model.addAttribute("purpose", map.getOrDefault("purpose", ""));
 
-        return "giftpackage/view";
-    }
+		return "giftpackage/list";
+	}
 
-    // 대상이나 목적에 해당하는 패키지 리스트 조회
-    // FAMILY / COUPLE / FRIEND / COLLEAGUE / SELF
-    // BIRTHDAY_ANNIVERSARY / THANKS / CONGRATULATIONS / COMFORT
-    @RequestMapping(value = "/package/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-    @ResponseBody
-    public String list(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+	// 패키지 등급별 목록 페이지
+	@RequestMapping("/package/grade.do")
+	public String grade(@RequestParam HashMap<String, Object> map, Model model) {
 
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+		model.addAttribute("packageGrade", map.get("packageGrade"));
 
-        List<GiftPackage> packageList = giftPackageService.getPackageList(map);
+		return "giftpackage/grade";
+	}
 
-        resultMap.put("packageList", packageList);
+	// 패키지 상세 페이지
+	@RequestMapping("/package/view.do")
+	public String view(@RequestParam HashMap<String, Object> map, Model model) {
 
-        return new Gson().toJson(resultMap);
-    }
+		model.addAttribute("packageId", map.get("packageId"));
 
-    // 패키지 등급별 목록 조회
-    @RequestMapping(value = "/package/grade.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-    @ResponseBody
-    public String gradeList(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+		return "giftpackage/view";
+	}
 
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+	// =========================
+	// 일반 사용자 데이터 조회
+	// =========================
 
-        List<GiftPackage> packageList = giftPackageService.getPackageListByGrade(map);
-        int totalCount = giftPackageService.getPackageCountByGrade(map);
+	// 패키지 목록
+	@RequestMapping(value = "/package/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String packageList(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-        resultMap.put("packageList", packageList);
-        resultMap.put("totalCount", totalCount);
+		HashMap<String, Object> resultMap = new HashMap<>();
 
-        return new Gson().toJson(resultMap);
-    }
+		resultMap.put("packageList", giftPackageService.getPackageList(map));
 
-    // 패키지 상세 정보 조회
-    @RequestMapping(value = "/package/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-    @ResponseBody
-    public String view(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+		return gson.toJson(resultMap);
+	}
 
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+	// 등급별 패키지 목록
+	@RequestMapping(value = "/package/grade.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String packageGrade(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-        // 패키지 상세 정보 조회
-        GiftPackage info = giftPackageService.getPackageInfo(map);
+		HashMap<String, Object> resultMap = new HashMap<>();
 
-        // 패키지 구성 상품 조회
-        List<GiftPackageItem> packageItemList = giftPackageService.getPackageItemList(map);
+		resultMap.put("packageList", giftPackageService.getPackageListByGrade(map));
+		resultMap.put("totalCount", giftPackageService.getPackageCountByGrade(map));
 
-        // 패키지 구성 상품 교체 옵션 조회
-        List<GiftPackageItemOption> packageItemOptionList = giftPackageService.getPackageItemOptionList(map);
+		return gson.toJson(resultMap);
+	}
 
-        // 패키지 추가 구성 유형 조회
-        List<GiftPackageExtra> packageExtraList = giftPackageService.getPackageExtraList(map);
+	// 일반 사용자 패키지 상세
+	@RequestMapping(value = "/package/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String packageView(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-        // 패키지 추가 구성 옵션 조회
-        List<GiftPackageExtraOption> packageExtraOptionList = giftPackageService.getPackageExtraOptionList(map);
+		HashMap<String, Object> resultMap = new HashMap<>();
 
-        resultMap.put("info", info);
-        resultMap.put("packageItemList", packageItemList);
-        resultMap.put("packageItemOptionList", packageItemOptionList);
-        resultMap.put("packageExtraList", packageExtraList);
-        resultMap.put("packageExtraOptionList", packageExtraOptionList);
+		resultMap.put("info", giftPackageService.getPackageInfo(map));
+		resultMap.put("packageItemList", giftPackageService.getPackageItemList(map));
+		resultMap.put("packageItemOptionList", giftPackageService.getPackageItemOptionList(map));
+		resultMap.put("packageExtraList", giftPackageService.getPackageExtraList(map));
+		resultMap.put("packageExtraOptionList", giftPackageService.getPackageExtraOptionList(map));
 
-        return new Gson().toJson(resultMap);
-    }
+		return gson.toJson(resultMap);
+	}
 
+	// =========================
+	// 관리자 패키지 관리
+	// =========================
+
+	// 관리자 패키지 목록
+	@RequestMapping(value = "/admin/package/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String adminPackageList(@RequestParam HashMap<String, Object> map) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		result.put("packageList", giftPackageService.getAdminPackageList(map));
+		result.put("totalCount", giftPackageService.getAdminPackageCount(map));
+
+		return gson.toJson(result);
+	}
+
+	// 관리자 패키지 등록
+	@RequestMapping(value = "/admin/package/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String addPackage(@RequestParam HashMap<String, Object> map,
+			@RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage,
+			@RequestParam(value = "packageImageList", required = false) MultipartFile[] packageImageList) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		try {
+
+			int count = giftPackageService.addPackage(map, thumbnailImage, packageImageList);
+
+			result.put("result", count > 0 ? "success" : "fail");
+
+		} catch (Exception e) {
+
+			result.put("result", "fail");
+			result.put("msg", e.getMessage());
+
+		}
+
+		return gson.toJson(result);
+	}
+
+	// 관리자 패키지 상세
+	@RequestMapping(value = "/admin/package/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String adminPackageView(@RequestParam HashMap<String, Object> map) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		result.put("info", giftPackageService.getAdminPackageInfo(map));
+		result.put("packageItemList", giftPackageService.getPackageItemList(map));
+		result.put("packageItemOptionList", giftPackageService.getPackageItemOptionList(map));
+		result.put("packageExtraList", giftPackageService.getPackageExtraList(map));
+		result.put("packageExtraOptionList", giftPackageService.getPackageExtraOptionList(map));
+		result.put("packageTargetList", giftPackageService.getPackageTargetList(map));
+		result.put("packagePurposeList", giftPackageService.getPackagePurposeList(map));
+		result.put("packageImageList", giftPackageService.getPackageImageList(map));
+
+		return gson.toJson(result);
+	}
+
+	// 관리자 패키지 수정
+	@RequestMapping(value = "/admin/package/edit.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String editPackage(@RequestParam HashMap<String, Object> map,
+			@RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage,
+			@RequestParam(value = "packageImageList", required = false) MultipartFile[] packageImageList) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		try {
+
+			int count = giftPackageService.editPackage(map, thumbnailImage, packageImageList);
+
+			result.put("result", count > 0 ? "success" : "fail");
+
+		} catch (Exception e) {
+
+			result.put("result", "fail");
+			result.put("msg", e.getMessage());
+
+		}
+
+		return gson.toJson(result);
+	}
+
+	// 관리자 패키지 논리 삭제
+	@RequestMapping(value = "/admin/package/remove.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String removePackage(@RequestParam HashMap<String, Object> map) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		try {
+
+			int count = giftPackageService.removePackage(map);
+
+			result.put("result", count > 0 ? "success" : "fail");
+
+		} catch (Exception e) {
+
+			result.put("result", "fail");
+			result.put("msg", e.getMessage());
+
+		}
+
+		return gson.toJson(result);
+	}
 }

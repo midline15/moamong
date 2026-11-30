@@ -14,30 +14,74 @@ import com.mori.moamong.dto.GiftPackageItemOption;
 @Mapper
 public interface GiftPackageMapper {
 
-    // 대상 또는 목적 기준 패키지 목록 조회
-    List<GiftPackage> selectPackageList(HashMap<String, Object> map);
+	List<GiftPackage> selectPackageList(HashMap<String, Object> map);
 
-    // 패키지 등급별 목록 조회
-    List<GiftPackage> selectPackageListByGrade(HashMap<String, Object> map);
+	List<GiftPackage> selectPackageListByGrade(HashMap<String, Object> map);
 
-    // 패키지 등급별 전체 개수 조회
-    int selectPackageCountByGrade(HashMap<String, Object> map);
+	int selectPackageCountByGrade(HashMap<String, Object> map);
 
-    // 패키지 상세 정보 조회
-    GiftPackage selectPackageInfo(HashMap<String, Object> map);
+	GiftPackage selectPackageInfo(HashMap<String, Object> map);
 
-    // 패키지 조회수 증가
-    int updatePackageViewCount(HashMap<String, Object> map);
+	int updatePackageViewCount(HashMap<String, Object> map);
 
-    // 패키지 구성 상품 조회
-    List<GiftPackageItem> selectPackageItemList(HashMap<String, Object> map);
+	List<GiftPackageItem> selectPackageItemList(HashMap<String, Object> map);
 
-    // 패키지 구성 상품 교체 옵션 조회
-    List<GiftPackageItemOption> selectPackageItemOptionList(HashMap<String, Object> map);
+	List<GiftPackageItemOption> selectPackageItemOptionList(HashMap<String, Object> map);
 
-    // 패키지 추가 구성 유형 조회
-    List<GiftPackageExtra> selectPackageExtraList(HashMap<String, Object> map);
+	List<GiftPackageExtra> selectPackageExtraList(HashMap<String, Object> map);
 
-    // 패키지 추가 구성 옵션 조회
-    List<GiftPackageExtraOption> selectPackageExtraOptionList(HashMap<String, Object> map);
+	List<GiftPackageExtraOption> selectPackageExtraOptionList(HashMap<String, Object> map);
+
+	List<HashMap<String, Object>> selectAdminPackageList(HashMap<String, Object> map);
+
+	int selectAdminPackageCount(HashMap<String, Object> map);
+
+	int insertPackage(HashMap<String, Object> map);
+
+	int insertPackageItem(HashMap<String, Object> map);
+
+	int insertPackageTarget(HashMap<String, Object> map);
+
+	int insertPackagePurpose(HashMap<String, Object> map);
+
+	int insertPackageExtra(HashMap<String, Object> map);
+
+	int insertPackageExtraOption(HashMap<String, Object> map);
+
+	int insertPackageImage(HashMap<String, Object> map);
+
+	// 관리자 상세 조회
+	List<HashMap<String, Object>> selectPackageTargetList(HashMap<String, Object> map);
+
+	List<HashMap<String, Object>> selectPackagePurposeList(HashMap<String, Object> map);
+
+	List<HashMap<String, Object>> selectPackageImageList(HashMap<String, Object> map);
+
+	// 패키지 기본 정보 수정
+	int updatePackage(HashMap<String, Object> map);
+
+	// 구성 상품 수정 및 삭제
+	int updatePackageItem(HashMap<String, Object> map);
+
+	int deletePackageItemOptionById(HashMap<String, Object> map);
+
+	int deletePackageItemById(HashMap<String, Object> map);
+
+	// 대상 및 목적 수정
+	int deletePackageTarget(HashMap<String, Object> map);
+
+	int deletePackagePurpose(HashMap<String, Object> map);
+
+	// 추가 옵션 수정
+	int deletePackageExtraOption(HashMap<String, Object> map);
+
+	int deletePackageExtra(HashMap<String, Object> map);
+
+	// 이미지 수정
+	int updatePackageImageOrder(HashMap<String, Object> map);
+
+	int deletePackageImageById(HashMap<String, Object> map);
+
+	// 논리 삭제
+	int deletePackage(HashMap<String, Object> map);
 }
