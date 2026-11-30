@@ -672,36 +672,56 @@
     </update>
 
     <!-- 관리자 전체 주문 목록 조회 (오래된 주문순, 페이징) -->
-    <select id="selectAdminOrderList" parameterType="hashmap" resultType="hashmap">
+    <select id="selectAdminOrderList" parameterType="hashmap" resultType="Order">
         SELECT
-            O.order_id AS orderId,
-            O.order_number AS orderNumber,
-            O.member_id AS memberId,
-            O.recipient_name AS recipientName,
-            O.recipient_phone AS recipientPhone,
-            O.postal_code AS postalCode,
-            O.address_default AS addressDefault,
-            IFNULL(O.address_detail, '') AS addressDetail,
-            O.total_product_amount AS totalProductAmount,
-            O.total_additional_amount AS totalAdditionalAmount,
-            O.discount_amount AS discountAmount,
-            O.used_point AS usedPoint,
-            O.shipping_fee AS shippingFee,
-            O.final_amount AS finalAmount,
-            O.order_status AS orderStatus,
+            O.order_id,
+            O.order_number,
+            O.member_id,
+            O.recipient_name,
+            O.recipient_phone,
+            O.postal_code,
+            O.address_default,
+            IFNULL(O.address_detail, '') AS address_detail,
+            O.total_product_amount,
+            O.total_additional_amount,
+            O.discount_amount,
+            O.used_point,
+            O.shipping_fee,
+            O.final_amount,
+            O.order_status,
             DATE_FORMAT(
                 DATE_ADD(O.ordered_at, INTERVAL 9 HOUR),
                 '%Y-%m-%d %H:%i:%s'
-            ) AS orderedAt
+            ) AS ordered_at
         FROM ORDERS O
+        WHERE 1 = 1
+        <if test="searchStatus != null and searchStatus != ''">
+            AND O.order_status = #{searchStatus}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                O.order_number LIKE CONCAT('%', #{keyword}, '%')
+                OR O.recipient_name LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
         ORDER BY O.ordered_at ASC, O.order_id ASC
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
-    <!-- 관리자 전체 주문 개수 조회 -->
-    <select id="selectAdminOrderCount" resultType="int">
+    <!-- 관리자 주문 개수 조회 -->
+    <select id="selectAdminOrderCount" parameterType="hashmap" resultType="int">
         SELECT COUNT(*)
-        FROM ORDERS
+        FROM ORDERS O
+        WHERE 1 = 1
+        <if test="searchStatus != null and searchStatus != ''">
+            AND O.order_status = #{searchStatus}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                O.order_number LIKE CONCAT('%', #{keyword}, '%')
+                OR O.recipient_name LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
     </select>
 
     <!-- 관리자 주문 상태 변경 -->
@@ -711,6 +731,29 @@
             updated_at = NOW()
         WHERE order_id = #{orderId}
     </update>
+
+    <!-- 주문 상태 알림 발송을 위한 주문 정보 조회 -->
+    <select id="selectOrderNotificationInfo"
+        parameterType="hashmap"
+        resultType="Order">
+        SELECT
+            order_id,
+            member_id,
+            order_number,
+            order_status
+        FROM ORDERS
+        WHERE order_id = #{orderId}
+    </select>
+
+    <!-- 관리자 주문 통계 조회 -->
+    <select id="selectAdminOrderStats" resultType="OrderStats">
+        SELECT
+            COUNT(*) AS totalCount,
+            SUM(CASE WHEN order_status = 'PAID' THEN 1 ELSE 0 END) AS paidCount,
+            SUM(CASE WHEN order_status = 'PREPARING' THEN 1 ELSE 0 END) AS readyCount,
+            SUM(CASE WHEN order_status = 'SHIPPING' THEN 1 ELSE 0 END) AS shippingCount
+        FROM ORDERS
+    </select>
     
    	<!-- ==================== 5. 쿠폰 / 포인트 주문 연동 ==================== -->
 

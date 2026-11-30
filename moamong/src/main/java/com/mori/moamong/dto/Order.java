@@ -1,7 +1,6 @@
 package com.mori.moamong.dto;
 
 import lombok.Data;
-import java.time.LocalDateTime;
 
 @Data
 public class Order {
@@ -20,6 +19,6 @@ public class Order {
     private Long shippingFee;
     private Long finalAmount;
     private String orderStatus;
-    private LocalDateTime orderedAt;
-    private LocalDateTime updatedAt;
+    private String orderedAt;
+    private String updatedAt;
 }

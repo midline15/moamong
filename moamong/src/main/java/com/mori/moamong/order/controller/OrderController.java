@@ -111,12 +111,11 @@ public class OrderController {
         }
 
         try {
-        	Object directPurchase = session.getAttribute("directPurchase");
+            Object directPurchase = session.getAttribute("directPurchase");
             if (directPurchase != null) {
                 payload.put("directPurchase", directPurchase);
             }
-        	
-        	
+
             HashMap<String, Object> result = orderService.createOrder(memberId, payload);
 
             // 주문 성공 시 바로 구매 세션 정보 삭제
@@ -357,6 +356,64 @@ public class OrderController {
             e.printStackTrace();
             result.put("result", "fail");
             result.put("message", "관리자 주문 목록 조회 중 오류가 발생했습니다.");
+        }
+
+        return result;
+    }
+
+    // 관리자 주문 상태 변경
+    @RequestMapping(value = "/admin/order/updateStatus.dox", method = RequestMethod.POST)
+    @ResponseBody
+    public HashMap<String, Object> updateAdminOrderStatus(
+            @RequestParam("orderId") Long orderId,
+            @RequestParam("orderStatus") String orderStatus,
+            HttpSession session) {
+
+        HashMap<String, Object> result = new HashMap<>();
+
+        try {
+            // 관리자 권한 확인
+            if (!"ADMIN".equals(session.getAttribute("sessionRole"))) {
+                result.put("result", "fail");
+                result.put("message", "관리자 권한이 필요합니다.");
+                return result;
+            }
+
+            orderService.updateAdminOrderStatus(orderId, orderStatus);
+
+            result.put("result", "success");
+            result.put("message", "주문 상태가 변경되었습니다.");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("result", "fail");
+            result.put("message", "주문 상태 변경 중 오류가 발생했습니다.");
+        }
+
+        return result;
+    }
+
+    // 관리자 주문 통계 조회
+    @RequestMapping(value = "/admin/order/stats.dox", method = RequestMethod.POST)
+    @ResponseBody
+    public HashMap<String, Object> adminOrderStats(HttpSession session) {
+
+        HashMap<String, Object> result = new HashMap<>();
+
+        try {
+            if (!"ADMIN".equals(session.getAttribute("sessionRole"))) {
+                result.put("result", "fail");
+                result.put("message", "관리자 권한이 필요합니다.");
+                return result;
+            }
+
+            result.put("result", "success");
+            result.put("orderStats", orderService.getAdminOrderStats());
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("result", "fail");
+            result.put("message", "주문 통계 조회 중 오류가 발생했습니다.");
         }
 
         return result;
