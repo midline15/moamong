@@ -29,6 +29,7 @@ public class PaymentService {
 	@Value("${portone.api.secret}")
 	private String apiSecret;
 
+
 	// 1. 포트원 REST API 액세스 토큰 발급
 	private String getAccessToken() {
 		String url = "https://" + "api.iamport.kr/users/getToken";

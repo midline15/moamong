@@ -432,6 +432,171 @@
     color: #2b8a3e;
 }
 
+/* =========================================
+   주문 상세 전용 스타일 (orderDetail.jsp)
+========================================= */
+.od-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+.od-status-title {
+    color: #765a36;
+}
+
+.od-order-date {
+    color: #9a8f80;
+}
+
+.od-item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+    border-top: 1px solid #efe7da;
+}
+
+.od-item-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #efe7da;
+}
+
+.od-item-body {
+    flex: 1;
+    font-size: 13px;
+}
+
+.od-item-price {
+    color: #85817b;
+    margin-top: 4px;
+}
+
+.od-item-price strong {
+    color: #29251f;
+}
+
+.od-pkg-box {
+    margin-top: 6px;
+    padding-left: 10px;
+    border-left: 2px solid #d5c4aa;
+    font-size: 12px;
+    color: #5c5346;
+}
+
+.od-section-title {
+    font-size: 15px;
+    margin-bottom: 12px;
+    color: #765a36;
+}
+
+.od-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.od-info-table th {
+    width: 120px;
+    text-align: left;
+    padding: 7px 0;
+    color: #85817b;
+}
+
+.od-discount-row th,
+.od-discount-row td {
+    color: #b85c38;
+}
+
+.od-final-amount {
+    font-size: 15px;
+}
+
+.od-cancel-row th,
+.od-cancel-row td {
+    color: #b88b68;
+}
+
+.od-gift-card {
+    background: #faf7f1;
+    border: 1px solid #e3d6c1;
+}
+
+.od-gift-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.od-gift-head h3 {
+    font-size: 15px;
+    margin: 0;
+    color: #765a36;
+}
+
+.od-gift-pre {
+    margin: 0;
+    padding: 12px 14px;
+    background: #fffdf9;
+    border: 1px solid #e9dfd1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    color: #5c5346;
+    line-height: 1.65;
+    white-space: pre-wrap;
+}
+
+.od-bottom-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.od-modal-title {
+    margin: 0 0 14px 0;
+    font-size: 17px;
+    color: #765a36;
+}
+
+.od-reason-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border: 1px solid #efe7da;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    background: #fff;
+}
+
+.od-custom-reason-wrap {
+    margin-top: 8px;
+}
+
+.od-custom-reason-textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #e3d6c1;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.od-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
 
 /* =========================================
    모바일 반응형

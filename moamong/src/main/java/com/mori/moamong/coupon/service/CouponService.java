@@ -18,6 +18,10 @@ public class CouponService {
 
 	@Autowired
 	CouponMapper couponMapper;
+	
+	@Autowired
+	com.mori.moamong.notification.service.NotificationService notificationService;
+
 
 	// 마이페이지 쿠폰 조회 - 수정하지 않음
 	public HashMap<String, Object> geCouponList(HashMap<String, Object> map) {
@@ -259,6 +263,33 @@ public class CouponService {
 			result.put("message", issuedCount + "건 발급 완료, " + duplicateCount + "건은 기존 발급 이력으로 제외되었습니다.");
 		} else {
 			result.put("message", issuedCount + "건의 쿠폰 발급이 완료되었습니다.");
+		}
+		
+		// 발급된 회원들에게 쿠폰 도착 알림 발송
+		if ("ALL".equals(map.get("issueType"))) {
+			List<HashMap<String, Object>> allMembers = couponMapper.selectMemberList(new HashMap<>());
+			for (HashMap<String, Object> m : allMembers) {
+				Long targetMemberId = Long.parseLong(String.valueOf(m.get("memberId")));
+				notificationService.sendNotification(
+						targetMemberId,
+						"COUPON",
+						"새로운 쿠폰이 발급되었습니다.",
+						"[" + coupon.getCouponName() + "] 쿠폰이 도착했습니다. 내 쿠폰함에서 확인해 보세요!",
+						coupon.getCouponId());
+			}
+		} else if ("SELECT".equals(map.get("issueType"))) {
+			@SuppressWarnings("unchecked")
+			List<Long> targetIds = (List<Long>) map.get("memberIds");
+			if (targetIds != null) {
+				for (Long targetMemberId : targetIds) {
+					notificationService.sendNotification(
+							targetMemberId,
+							"COUPON",
+							"새로운 쿠폰이 발급되었습니다.",
+							"[" + coupon.getCouponName() + "] 쿠폰이 도착했습니다. 내 쿠폰함에서 확인해 보세요!",
+							coupon.getCouponId());
+				}
+			}
 		}
 
 		return result;

@@ -20,6 +20,11 @@ public class PointService {
 
     // 현재 로그인한 회원의 정보를 확인하기 위해 세션을 가져옵니다.
     private final HttpSession session;
+    
+    // orderService와 연동되는 코드
+	public Integer getPointBalance(Long memberId) { 
+		return pointMapper.selectPointBalance(memberId); 
+		}
 
     // 로그인한 회원의 포인트 내역을 조회하는 메서드입니다.
     // Controller에서 전달받은 map을 사용합니다.
@@ -77,18 +82,20 @@ public class PointService {
             int amount,
             String description) {
 
-        int currentBalance = pointMapper.selectPointBalance(memberId);
-        int newBalance = currentBalance + amount;
+        Integer balObj = pointMapper.selectPointBalance(memberId);
+        int currentBalance = (balObj != null) ? balObj : 0;
+        int newBalance = Math.max(0, currentBalance + amount);
 
         HashMap<String, Object> map = new HashMap<>();
         map.put("memberId", memberId);
         map.put("orderId", orderId);
         map.put("historyType", historyType);
-        map.put("pointAmount", amount);
+        map.put("pointAmount", Math.abs(amount));
         map.put("balanceAfter", newBalance);
         map.put("description", description);
 
         pointMapper.insertPointHistory(map);
     }
+
 
 }

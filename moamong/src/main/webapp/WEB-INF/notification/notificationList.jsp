@@ -154,12 +154,13 @@
             fnGetTargetUrl(item) {
                 const type = item.notificationType;
                 const relId = item.relatedId;
-                if (type === "COUPON") return "/member/myCoupon.do";
+                if (type === "COUPON") return "/coupon/mylist.do";
+                if (type === "POINT") return "/point/history.do";
                 if (type === "ORDER" || type === "DELIVERY") {
                     return relId ? ("/order/detail.do?orderId=" + relId) : "/order/list.do";
                 }
                 if (type === "RETURN") return "/order/cancel-list.do";
-                if (type === "INQUIRY") return "/inquiry/myList.do";
+                if (type === "INQUIRY") return relId ? ("/inquiry/view.do?inqId=" + relId) : "/inquiry/list.do";
                 if (type === "REVIEW") return "/review/myReview.do";
                 if (type === "SECURITY") return "/member/edit.do";
                 return null;

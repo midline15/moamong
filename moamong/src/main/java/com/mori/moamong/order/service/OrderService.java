@@ -28,6 +28,7 @@ public class OrderService {
 	private final AddressMapper addressMapper;
 	private final PaymentService paymentService;
 	private final NotificationService notificationService;
+	private final com.mori.moamong.point.service.PointService pointService;
 
 	private static final int FREE_SHIPPING_MIN = 30000;
 	private static final int BASIC_SHIPPING_FEE = 3000;
@@ -120,6 +121,10 @@ public class OrderService {
 		res.put("totalAdditionalAmount", optionTotal);
 		res.put("shippingFee", shippingFee);
 		res.put("finalAmount", finalAmount);
+		
+		res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
+		Integer pointBal = pointService.getPointBalance(memberId);
+		res.put("availablePoint", pointBal != null ? pointBal : 0);
 		return res;
 	}
 
@@ -164,7 +169,61 @@ public class OrderService {
 		}
 		@SuppressWarnings("unchecked")
 		List<HashMap<String, Object>> items = (List<HashMap<String, Object>>) check.get("items");
-		long finalAmount = toInt(check.get("finalAmount"));
+		long rawProductSum = toInt(check.get("totalProductAmount")) + toInt(check.get("totalAdditionalAmount"));
+		long shippingFee = toInt(check.get("shippingFee"));
+		long beforeDiscountAmount = rawProductSum + shippingFee;
+
+		// 1) 쿠폰 할인 서버 검증 및 계산
+		Long memberCouponId = toLong(payload.get("memberCouponId"));
+		long discountAmount = 0L;
+		if (memberCouponId != null && memberCouponId > 0) {
+			HashMap<String, Object> coupon = orderMapper.selectUsableMemberCouponOne(memberId, memberCouponId);
+			if (coupon == null) {
+				if (!impUid.isEmpty()) paymentService.cancelPortOnePayment(impUid, "유효하지 않은 쿠폰 자동취소");
+				res.put("result", "fail");
+				res.put("message", "사용할 수 없거나 만료된 쿠폰입니다.");
+				return res;
+			}
+			long minOrder = toInt(coupon.get("minimumOrderAmount"));
+			if (rawProductSum < minOrder) {
+				if (!impUid.isEmpty()) paymentService.cancelPortOnePayment(impUid, "쿠폰 최소주문금액 미달 자동취소");
+				res.put("result", "fail");
+				res.put("message", "쿠폰 최소 주문 금액(" + minOrder + "원)을 충족하지 못했습니다.");
+				return res;
+			}
+			String discountType = toStr(coupon.get("discountType"));
+			long discountValue = toInt(coupon.get("discountValue"));
+			if ("PERCENT".equalsIgnoreCase(discountType)) {
+				discountAmount = (rawProductSum * discountValue) / 100L;
+				int maxDisc = toInt(coupon.get("maximumDiscountAmount"));
+				if (maxDisc > 0 && discountAmount > maxDisc) {
+					discountAmount = maxDisc;
+				}
+			} else {
+				discountAmount = discountValue;
+			}
+			if (discountAmount > rawProductSum) {
+				discountAmount = rawProductSum;
+			}
+		}
+
+		// 2) 포인트 사용 서버 검증 및 계산
+		long requestedPoint = Math.max(0L, toInt(payload.get("usedPoint")));
+		long usedPoint = 0L;
+		if (requestedPoint > 0) {
+			Integer currentPointObj = pointService.getPointBalance(memberId);
+			long currentPoint = currentPointObj != null ? currentPointObj : 0L;
+			if (requestedPoint > currentPoint) {
+				if (!impUid.isEmpty()) paymentService.cancelPortOnePayment(impUid, "보유 포인트 초과 자동취소");
+				res.put("result", "fail");
+				res.put("message", "보유 포인트를 초과하여 사용할 수 없습니다.");
+				return res;
+			}
+			long maxUsablePoint = Math.max(0L, beforeDiscountAmount - discountAmount);
+			usedPoint = Math.min(requestedPoint, maxUsablePoint);
+		}
+
+		long finalAmount = Math.max(0L, beforeDiscountAmount - discountAmount - usedPoint);
 
 		String orderNumber = makeOrderNumber();
 		HashMap<String, Object> orderMap = new HashMap<>();
@@ -177,15 +236,34 @@ public class OrderService {
 		orderMap.put("addressDetail", addr2);
 		orderMap.put("totalProductAmount", toInt(check.get("totalProductAmount")));
 		orderMap.put("totalAdditionalAmount", toInt(check.get("totalAdditionalAmount")));
-		orderMap.put("discountAmount", 0);
-		orderMap.put("usedPoint", 0);
-		orderMap.put("shippingFee", toInt(check.get("shippingFee")));
+		orderMap.put("discountAmount", discountAmount);
+		orderMap.put("usedPoint", usedPoint);
+		orderMap.put("shippingFee", shippingFee);
 		orderMap.put("finalAmount", finalAmount);
 		orderMap.put("orderStatus", "PAID");
 
 		try {
 			orderMapper.insertOrder(orderMap);
 			Long orderId = toLong(orderMap.get("orderId"));
+
+			// 쿠폰 사용 처리 및 ORDER_COUPON 이력 기록
+			if (memberCouponId != null && memberCouponId > 0 && discountAmount > 0) {
+				int usedOk = orderMapper.useMemberCoupon(memberId, memberCouponId);
+				if (usedOk == 0) {
+					throw new IllegalStateException("이미 사용되었거나 만료된 쿠폰입니다.");
+				}
+				HashMap<String, Object> ocMap = new HashMap<>();
+				ocMap.put("orderId", orderId);
+				ocMap.put("memberCouponId", memberCouponId);
+				ocMap.put("discountAmount", discountAmount);
+				orderMapper.insertOrderCoupon(ocMap);
+			}
+
+			// 포인트 차감 이력(POINT_HISTORY) 기록
+			if (usedPoint > 0) {
+				pointService.addPointHistory(memberId, orderId, "USE", (int) -usedPoint,
+						"주문 결제 포인트 사용 (" + orderNumber + ")");
+			}
 
 			// [테스트결제용] PG 검증 금액 1원 고정 (원복 시 아래 1줄 삭제)
 			long testPayAmount = 1L;
@@ -347,6 +425,19 @@ public class OrderService {
 		cancelMap.put("cancelStatus", "COMPLETED");
 		cancelMap.put("cancelAmount", toInt(order.get("finalAmount")));
 		orderMapper.insertOrderCancel(cancelMap);
+		
+		// 사용했던 쿠폰 복구
+		HashMap<String, Object> usedCoupon = orderMapper.selectOrderCouponByOrderId(orderId);
+		if (usedCoupon != null && usedCoupon.get("memberCouponId") != null) {
+			orderMapper.restoreMemberCoupon(toLong(usedCoupon.get("memberCouponId")));
+		}
+
+		// 사용했던 포인트 복구
+		int usedPt = toInt(order.get("usedPoint"));
+		if (usedPt > 0) {
+			pointService.addPointHistory(memberId, orderId, "RESTORE", usedPt,
+					"주문 취소 포인트 복구 (" + order.get("orderNumber") + ")");
+		}
 
 		res.put("result", "success");
 		res.put("message", "결제 및 주문이 취소되었으며 재고가 복구되었습니다.");
@@ -858,6 +949,10 @@ public class OrderService {
             res.put("totalAdditionalAmount", totalAdditionalAmount);
             res.put("shippingFee", shippingFee);
             res.put("finalAmount", finalAmount);
+            
+            res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
+    		Integer pointBal = pointService.getPointBalance(memberId);
+    		res.put("availablePoint", pointBal != null ? pointBal : 0);
 
             return res;
         }
