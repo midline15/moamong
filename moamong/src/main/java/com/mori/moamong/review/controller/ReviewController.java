@@ -23,12 +23,13 @@ public class ReviewController {
 	@Autowired
 	private ReviewService reviewService;
 
-	// 세션에서 memberId 자동 보완용 헬퍼 메서드
+	// 세션에서 memberId 강제 적용용 헬퍼 메서드 (IDOR 방지)
 	private void fillMemberId(HashMap<String, Object> map, jakarta.servlet.http.HttpSession session) {
-		Object val = map.get("memberId");
-		if ((val == null || String.valueOf(val).trim().isEmpty() || "null".equals(String.valueOf(val)))
-				&& session.getAttribute("sessionId") != null) {
-			map.put("memberId", session.getAttribute("sessionId"));
+		Object sessionId = session.getAttribute("sessionId");
+		if (sessionId != null) {
+			map.put("memberId", Long.parseLong(String.valueOf(sessionId)));
+		} else {
+			map.remove("memberId");
 		}
 	}
 

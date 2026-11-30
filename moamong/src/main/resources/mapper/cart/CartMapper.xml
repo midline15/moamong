@@ -133,16 +133,21 @@
         WHERE package_id = #{packageId}
     </select>
 
-    <!-- 3-3. 패키지 구성품이 기본 상품이면 추가금 0원, 교체 옵션 상품이면 교체 추가금 조회 -->
+    <!-- 3-3. 패키지 구성품이 기본 상품이면 추가금 0원, 교체 옵션 상품이면 교체 추가금 + 재고/상태 조회 -->
     <select id="selectPackageItemOptionInfo" resultType="hashmap">
         SELECT
             PI.package_item_id AS packageItemId,
             PI.item_role AS itemRole,
+            PI.quantity AS itemQuantity,
+            P.product_name AS productName,
+            P.product_status AS productStatus,
+            P.stock_quantity AS stockQuantity,
             CASE
                 WHEN PI.product_id = #{selectedProductId} THEN 0
                 ELSE PIO.additional_price
             END AS additionalPrice
         FROM PACKAGE_ITEM PI
+        INNER JOIN PRODUCT P ON P.product_id = #{selectedProductId}
         LEFT JOIN PACKAGE_ITEM_OPTION PIO
                ON PI.package_item_id = PIO.package_item_id
               AND PIO.option_product_id = #{selectedProductId}
@@ -150,6 +155,7 @@
           AND (PI.product_id = #{selectedProductId} OR PIO.package_item_option_id IS NOT NULL)
         LIMIT 1
     </select>
+
 
     <!-- 3-4. 패키지 추가 옵션(박스/카드)의 소속 패키지 ID 및 추가금 조회 -->
     <select id="selectPackageExtraOptionInfo" parameterType="long" resultType="hashmap">

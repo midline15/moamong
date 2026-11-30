@@ -69,6 +69,20 @@ public class ProductController {
 
 		return "product/view";
 	}
+	
+	// 관리자 상품 등록 페이지로 이동
+	@RequestMapping("/product/form.do")
+	public String form(@RequestParam(value = "productId", required = false) Long productId, Model model) {
+		model.addAttribute("productId", productId);
+		return "product/form";
+	}
+
+	// 관리자 상품 수정 페이지로 이동 (form.jsp 공용 사용)
+	@RequestMapping("/product/edit.do")
+	public String edit(@RequestParam(value = "productId", required = false) Long productId, Model model) {
+		model.addAttribute("productId", productId);
+		return "product/form";
+	}
 
 	// 메인카테고리, 서브카테고리, 메인카테고리에 해당하는 상품리스트 조회
 	@RequestMapping(value = "/product/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")

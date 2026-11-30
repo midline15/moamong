@@ -397,7 +397,7 @@
 		LIMIT 1
 	</select>
 
-	<!-- 20. 사용자 전용 취소/환불 통합 내역 목록 조회 -->
+		<!-- 20. 사용자 전용 취소/환불 통합 내역 목록 조회 -->
 	<select id="selectCancelRefundList" parameterType="long" resultType="hashmap">
 		SELECT
 			'CANCEL' AS claimType,
@@ -438,13 +438,19 @@
 			IFNULL(RF.refund_status, R.refund_status) AS status,
 			IFNULL(RF.refund_amount, R.refund_amount) AS refundAmount,
 			IFNULL(RF.refund_method, 'CARD') AS refundMethod,
-			DATE_FORMAT(R.requested_at, '%Y-%m-%d %H:%i:%s') AS requestedAt,
-			DATE_FORMAT(IFNULL(RF.processed_at, R.processed_at), '%Y-%m-%d %H:%i:%s') AS processedAt,
-			PR.product_name AS repItemName,
+			DATE_FORMAT(DATE_ADD(R.requested_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS requestedAt,
+			DATE_FORMAT(DATE_ADD(IFNULL(RF.processed_at, R.processed_at), INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS processedAt,
+			IFNULL(PR.product_name, (
+				SELECT OI.item_name_snapshot
+				FROM ORDER_ITEM OI
+				WHERE OI.order_id = O.order_id
+				ORDER BY OI.order_item_id ASC
+				LIMIT 1
+			)) AS repItemName,
 			R.return_quantity AS itemCount
 		FROM `RETURN` R
 		INNER JOIN ORDERS O ON R.order_id = O.order_id
-		INNER JOIN PRODUCT PR ON R.product_id = PR.product_id
+		LEFT JOIN PRODUCT PR ON R.product_id = PR.product_id
 		LEFT JOIN REFUND RF ON RF.return_id = R.return_id
 		WHERE R.member_id = #{memberId}
 		ORDER BY requestedAt DESC
@@ -522,13 +528,19 @@
 		WHERE R.return_id = #{returnId}
 	</update>
 
-	<!-- 24. 반품/환불 단건 상세 조회 -->
+		<!-- 24. 반품/환불 단건 상세 조회 -->
 	<select id="selectReturnRefundDetail" resultType="hashmap">
 		SELECT
 			R.return_id AS returnId,
 			R.order_id AS orderId,
 			R.product_id AS productId,
-			PR.product_name AS productName,
+			IFNULL(PR.product_name, (
+				SELECT OI.item_name_snapshot
+				FROM ORDER_ITEM OI
+				WHERE OI.order_id = R.order_id
+				ORDER BY OI.order_item_id ASC
+				LIMIT 1
+			)) AS productName,
 			R.return_reason AS returnReason,
 			IFNULL(R.return_content, '') AS returnContent,
 			R.return_status AS returnStatus,
@@ -541,7 +553,7 @@
 			DATE_FORMAT(DATE_ADD(R.requested_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS requestedAt,
 			DATE_FORMAT(DATE_ADD(IFNULL(RF.processed_at, R.processed_at), INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS processedAt
 		FROM `RETURN` R
-		INNER JOIN PRODUCT PR ON R.product_id = PR.product_id
+		LEFT JOIN PRODUCT PR ON R.product_id = PR.product_id
 		LEFT JOIN REFUND RF ON RF.return_id = R.return_id
 		WHERE R.return_id = #{returnId}
 		  AND R.member_id = #{memberId}
