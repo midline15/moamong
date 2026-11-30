@@ -1,4 +1,3 @@
-
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 	<!DOCTYPE html>
 	<html lang="ko">
@@ -180,6 +179,7 @@
 					},
 
 					methods: {
+
 						fnGetList() {
 							const self = this;
 
@@ -188,24 +188,23 @@
 								type: "POST",
 								dataType: "json",
 								data: {
-									searchStatus: self.searchStatus,
+									packageStatus: self.searchStatus,
 									searchType: self.searchType,
-									keyword: self.keyword,
-									currentPage: self.currentPage,
+									keyword: self.keyword.trim(),
+									page: self.currentPage,
 									pageSize: self.pageSize
 								},
-
 								success(res) {
 									self.packageList = res.packageList || [];
 									self.totalCount = res.totalCount || 0;
 									self.totalPage = Math.ceil(self.totalCount / self.pageSize);
 								},
-
 								error(err) {
 									console.error("패키지 목록 조회 실패", err);
 								}
 							});
 						},
+
 
 						fnSearch() {
 							this.currentPage = 1;
@@ -273,4 +272,3 @@
 	</body>
 
 	</html>
-	

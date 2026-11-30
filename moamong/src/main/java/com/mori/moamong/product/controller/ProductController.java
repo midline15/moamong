@@ -69,7 +69,7 @@ public class ProductController {
 
 		return "product/view";
 	}
-	
+
 	// 관리자 상품 등록 페이지로 이동
 	@RequestMapping("/product/form.do")
 	public String form(@RequestParam(value = "productId", required = false) Long productId, Model model) {
@@ -171,17 +171,33 @@ public class ProductController {
 
 		HashMap<String, Object> result = new HashMap<>();
 
-		// 페이지 정보
 		int page = Integer.parseInt(map.get("page").toString());
 		int pageSize = Integer.parseInt(map.get("pageSize").toString());
 
-		// 검색 조건 전달
 		map.put("pageSize", pageSize);
 		map.put("offset", (page - 1) * pageSize);
 
-		// 상품 목록 및 전체 개수
 		result.put("productList", productService.getAdminProductList(map));
 		result.put("totalCount", productService.getAdminProductCount(map));
+
+		return result;
+	}
+
+	// 관리자 콘솔 - 상품 카테고리 조회
+	@ResponseBody
+	@RequestMapping(value = "/admin/product/category/list.dox", method = RequestMethod.POST)
+	public HashMap<String, Object> adminProductCategoryList(@RequestParam HashMap<String, Object> map) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		// 대분류 조회
+		if ("1".equals(String.valueOf(map.get("categoryDepth")))) {
+			result.put("categoryList", categoryService.getMainCategoryList(map));
+		}
+		// 소분류 조회
+		else if ("2".equals(String.valueOf(map.get("categoryDepth")))) {
+			result.put("categoryList", categoryService.getSubCategoryList(map));
+		}
 
 		return result;
 	}
@@ -199,7 +215,6 @@ public class ProductController {
 			return result;
 		}
 
-		// 삭제 상태로 변경
 		map.put("productStatus", "DELETE");
 
 		int count = productService.editProductStatus(map);
@@ -214,21 +229,4 @@ public class ProductController {
 
 		return result;
 	}
-
 }
-// // 상품 상태 수정(SELLING / SOLD_OUT / HIDDEN / DELETE)
-// @RequestMapping(value = "/product/statusEdit.dox", method =
-// RequestMethod.POST, produces = "application/json;charset=UTF-8")
-// @ResponseBody
-// public String statusEdit(
-// Model model,
-// @RequestParam HashMap<String, Object> map) throws Exception {
-
-// HashMap<String, Object> resultMap = new HashMap<String, Object>();
-
-// int result = productService.editProductStatus(map);
-
-// resultMap.put("result", result);
-
-// return new Gson().toJson(resultMap);
-// }

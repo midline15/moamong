@@ -7,7 +7,6 @@
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<title>상품(단품) 수정</title>
-
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/product/add.css">
 	</head>
@@ -27,6 +26,7 @@
 								<p>등록된 상품 정보와 이미지를 수정할 수 있습니다.</p>
 							</div>
 
+							<!-- 상품 정보 -->
 							<section class="form-section">
 								<h3>상품 정보</h3>
 
@@ -35,9 +35,29 @@
 									<input id="productName" type="text" v-model.trim="info.productName">
 								</div>
 
+								<!-- 카테고리 -->
 								<div class="form-group">
-									<label for="categoryId">카테고리 ID</label>
-									<input id="categoryId" type="number" v-model="info.categoryId" min="1">
+									<label for="mainCategoryId">대분류</label>
+									<select id="mainCategoryId" v-model="selectedMainCategoryId"
+										@change="fnMainCategoryChange">
+										<option value="">대분류 선택</option>
+										<option v-for="category in mainCategoryList" :key="category.categoryId"
+											:value="String(category.categoryId)">
+											{{ category.categoryName }}
+										</option>
+									</select>
+								</div>
+
+								<div class="form-group">
+									<label for="categoryId">소분류</label>
+									<select id="categoryId" v-model="info.categoryId"
+										:disabled="!selectedMainCategoryId">
+										<option value="">소분류 선택</option>
+										<option v-for="category in subCategoryList" :key="category.categoryId"
+											:value="String(category.categoryId)">
+											{{ category.categoryName }}
+										</option>
+									</select>
 								</div>
 
 								<div class="form-group">
@@ -65,25 +85,44 @@
 								</div>
 							</section>
 
+							<!-- 썸네일 이미지 -->
 							<section class="form-section">
 								<h3>썸네일 이미지</h3>
 
-								<div v-if="thumbnailUrl" class="image-item">
-									<p>현재 썸네일</p>
-									<img :src="thumbnailUrl" alt="현재 썸네일">
-									<button type="button" @click="fnDeleteThumbnail">썸네일 삭제</button>
-								</div>
+								<div class="image-upload thumbnail-upload">
 
-								<div v-if="thumbnailImage" class="image-item">
-									<p>새 썸네일: {{ thumbnailImage.name }}</p>
-									<img :src="thumbnailPreviewUrl" alt="새 썸네일 미리보기">
-								</div>
+									<input ref="thumbnailInput" type="file" accept="image/*"
+										@change="fnThumbnailChange">
 
-								<div class="image-upload">
-									<input type="file" accept="image/*" @change="fnThumbnailChange">
+									<!-- 기존 썸네일 -->
+									<div v-if="thumbnailUrl" class="image-item thumbnail-item">
+										<p>현재 썸네일</p>
+										<img :src="thumbnailUrl" alt="현재 썸네일">
+
+										<button type="button" @click="fnDeleteThumbnail">
+											삭제
+										</button>
+									</div>
+
+									<!-- 새 썸네일 -->
+									<div v-if="thumbnailImage" class="image-item thumbnail-item">
+										<p>{{ thumbnailImage.name }}</p>
+										<img :src="thumbnailPreviewUrl" alt="새 썸네일 미리보기">
+
+										<button type="button" @click="fnDeleteThumbnail">
+											삭제
+										</button>
+									</div>
+
+									<!-- 썸네일 없음 -->
+									<p v-if="!thumbnailUrl && !thumbnailImage" class="thumbnail-empty">
+										선택한 썸네일 이미지가 없습니다.
+									</p>
+
 								</div>
 							</section>
 
+							<!-- 상세 이미지 -->
 							<section class="form-section">
 								<h3>상세 이미지</h3>
 
@@ -91,7 +130,9 @@
 									<input type="file" multiple accept="image/*" @change="fnProductImageChange">
 								</div>
 
-								<p class="help-text">이미지를 드래그하여 순서를 변경할 수 있습니다.</p>
+								<p class="help-text">
+									이미지를 드래그하여 순서를 변경할 수 있습니다.
+								</p>
 
 								<div v-for="(image, index) in productImageList" :key="image.imageId || image.previewUrl"
 									class="image-item" draggable="true" @dragstart="fnDragStart(index)"
@@ -99,12 +140,14 @@
 
 									<p>{{ index + 1 }}번 이미지</p>
 
+									<!-- 기존 상세 이미지 -->
 									<div v-if="!image.isNew">
 										<img :src="image.imageUrl" alt="기존 상세 이미지">
 									</div>
 
+									<!-- 새 상세 이미지 -->
 									<div v-else>
-										<p>새 이미지: {{ image.file.name }}</p>
+										<p>{{ image.file.name }}</p>
 										<img :src="image.previewUrl" alt="새 상세 이미지 미리보기">
 									</div>
 
@@ -123,24 +166,28 @@
 									등록된 상세 이미지가 없습니다.
 								</p>
 							</section>
-							<!--버튼 -->
-							<div class="form-buttons">
-							    <!-- 왼쪽 삭제 버튼 -->
-							    <div class="form-remove">
-							        <button type="button" class="btn-cancel" @click="fnRemove">
-							            삭제
-							        </button>
-							    </div>
 
-							    <!-- 오른쪽 취소 및 수정 버튼 -->
-							    <div class="form-actions">
-							        <button type="button" class="btn-cancel" @click="fnCancel">
-							            취소
-							        </button>
-							        <button type="button" class="btn-submit" @click="fnProductEdit">
-							            수정
-							        </button>
-							    </div>
+							<!-- 버튼 -->
+							<div class="form-buttons">
+
+								<!-- 삭제 버튼 -->
+								<div class="form-remove">
+									<button type="button" class="btn-cancel" @click="fnRemove">
+										삭제
+									</button>
+								</div>
+
+								<!-- 취소 및 수정 버튼 -->
+								<div class="form-actions">
+									<button type="button" class="btn-cancel" @click="fnCancel">
+										취소
+									</button>
+
+									<button type="button" class="btn-submit" @click="fnProductEdit">
+										수정
+									</button>
+								</div>
+
 							</div>
 
 						</div>
@@ -153,6 +200,7 @@
 
 			<script>
 				const app = Vue.createApp({
+
 					data() {
 						return {
 							contextPath: "${pageContext.request.contextPath}",
@@ -167,16 +215,92 @@
 								productStatus: ""
 							},
 
+							// 카테고리
+							mainCategoryList: [],
+							subCategoryList: [],
+							selectedMainCategoryId: "",
+
+							// 상세 이미지
 							productImageList: [],
+
+							// 썸네일
 							thumbnailImage: null,
 							thumbnailUrl: "",
 							thumbnailPreviewUrl: "",
+
 							dragIndex: null,
 							deleteThumbnail: false
 						};
 					},
 
 					methods: {
+
+						// 대분류 조회
+						fnGetMainCategoryList() {
+							let self = this;
+
+							$.ajax({
+								url: self.contextPath + "/admin/product/category/list.dox",
+								type: "POST",
+								dataType: "json",
+								data: {
+									categoryDepth: 1
+								},
+								success(data) {
+									self.mainCategoryList = Array.isArray(data.categoryList)
+										? data.categoryList
+										: [];
+
+									// 대분류 조회 후 기존 상품 조회
+									self.fnProductInfo();
+								},
+								error(xhr) {
+									console.log(xhr.responseText);
+									alert("대분류를 불러오는 중 오류가 발생했습니다.");
+								}
+							});
+						},
+
+						// 대분류 변경
+						fnMainCategoryChange() {
+							this.info.categoryId = "";
+							this.subCategoryList = [];
+
+							if (!this.selectedMainCategoryId) {
+								return;
+							}
+
+							this.fnGetSubCategoryList();
+						},
+
+						// 소분류 조회
+						fnGetSubCategoryList(callback) {
+							let self = this;
+
+							$.ajax({
+								url: self.contextPath + "/admin/product/category/list.dox",
+								type: "POST",
+								dataType: "json",
+								data: {
+									parentCategoryId: self.selectedMainCategoryId,
+									categoryDepth: 2
+								},
+								success(data) {
+									self.subCategoryList = Array.isArray(data.categoryList)
+										? data.categoryList
+										: [];
+
+									if (callback) {
+										callback();
+									}
+								},
+								error(xhr) {
+									console.log(xhr.responseText);
+									alert("소분류를 불러오는 중 오류가 발생했습니다.");
+								}
+							});
+						},
+
 						// 기존 상품 정보 조회
 						fnProductInfo() {
 							let self = this;
@@ -188,7 +312,6 @@
 								data: {
 									productId: self.productId
 								},
-
 								success(data) {
 									if (!data.info) {
 										alert("상품 정보를 불러오지 못했습니다.");
@@ -196,6 +319,21 @@
 									}
 
 									self.info = data.info;
+
+									// 기존 카테고리 선택
+									let parentCategoryId =
+										data.info.parentCategoryId ||
+										data.info.mainCategoryId ||
+										"";
+
+									self.selectedMainCategoryId = String(parentCategoryId);
+
+									// 기존 소분류 조회 후 기존 ID 선택
+									if (self.selectedMainCategoryId) {
+										self.fnGetSubCategoryList(function () {
+											self.info.categoryId = String(data.info.categoryId);
+										});
+									}
 
 									let imageList = data.info.productImageList || [];
 
@@ -221,7 +359,6 @@
 											};
 										});
 								},
-
 								error(xhr) {
 									console.log(xhr.responseText);
 									alert("상품 정보 조회 중 오류가 발생했습니다.");
@@ -244,7 +381,6 @@
 							this.thumbnailImage = file;
 							this.thumbnailPreviewUrl = URL.createObjectURL(file);
 							this.deleteThumbnail = false;
-							event.target.value = "";
 						},
 
 						// 썸네일 삭제
@@ -258,6 +394,8 @@
 							this.thumbnailImage = null;
 							this.thumbnailPreviewUrl = "";
 							this.deleteThumbnail = true;
+
+							this.$refs.thumbnailInput.value = "";
 						},
 
 						// 새 상세 이미지 추가
@@ -275,8 +413,6 @@
 									previewUrl: URL.createObjectURL(file)
 								});
 							});
-
-							event.target.value = "";
 						},
 
 						// 상세 이미지 교체
@@ -302,8 +438,6 @@
 								file: file,
 								previewUrl: URL.createObjectURL(file)
 							});
-
-							event.target.value = "";
 						},
 
 						// 상세 이미지 삭제
@@ -331,6 +465,7 @@
 
 							let image = this.productImageList.splice(this.dragIndex, 1)[0];
 							this.productImageList.splice(index, 0, image);
+
 							this.dragIndex = null;
 						},
 
@@ -343,8 +478,13 @@
 								return;
 							}
 
+							if (!self.selectedMainCategoryId) {
+								alert("대분류를 선택해 주세요.");
+								return;
+							}
+
 							if (!self.info.categoryId || Number(self.info.categoryId) <= 0) {
-								alert("카테고리 ID를 확인해 주세요.");
+								alert("소분류를 선택해 주세요.");
 								return;
 							}
 
@@ -362,11 +502,15 @@
 
 							formData.append("productId", self.productId);
 							formData.append("productName", self.info.productName);
+
+							// 최종 선택한 소분류 ID 저장
 							formData.append("categoryId", self.info.categoryId);
+
 							formData.append("productDescription", self.info.productDescription || "");
 							formData.append("price", self.info.price);
 							formData.append("stockQuantity", self.info.stockQuantity);
 							formData.append("productStatus", self.info.productStatus);
+
 							formData.append("deleteThumbnail", self.deleteThumbnail);
 
 							// 최종 상세 이미지 목록
@@ -404,16 +548,14 @@
 								data: formData,
 								processData: false,
 								contentType: false,
-
 								success(data) {
 									if (Number(data.result) > 0) {
 										alert("상품이 수정되었습니다.");
-										location.href = "/admin/product/list.do"
+										location.href = self.contextPath + "/admin/product/list.do";
 									} else {
 										alert("상품 수정에 실패했습니다.");
 									}
 								},
-
 								error(xhr) {
 									console.log(xhr.responseText);
 									alert("상품 수정 중 오류가 발생했습니다.");
@@ -426,7 +568,7 @@
 							history.back();
 						},
 
-						// 해당 상품 삭제 
+						// 해당 상품 삭제
 						fnRemove() {
 							let self = this;
 
@@ -435,17 +577,16 @@
 							}
 
 							$.ajax({
-								url: "/admin/product/remove.dox",
+								url: self.contextPath + "/admin/product/remove.dox",
 								type: "POST",
 								dataType: "json",
 								data: {
 									productId: self.productId
 								},
-
 								success(data) {
-									if (data.result == 'success') {
+									if (data.result == "success") {
 										alert("상품이 삭제되었습니다.");
-										location.href = "/admin/product/list.do"
+										location.href = self.contextPath + "/admin/product/list.do";
 									} else {
 										alert("상품 삭제에 실패했습니다.");
 									}
@@ -459,8 +600,8 @@
 					},
 
 					mounted() {
-						// 최초 진입 시 상품 정보 조회
-						this.fnProductInfo();
+						// 최초 진입 시 카테고리 및 상품 정보 조회
+						this.fnGetMainCategoryList();
 					},
 
 					beforeUnmount() {
