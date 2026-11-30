@@ -1,3 +1,4 @@
+
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
     <% Object admFwd=request.getAttribute("jakarta.servlet.forward.request_uri"); 
         String admUri=(admFwd !=null) ? admFwd.toString() : request.getRequestURI();
@@ -9,7 +10,8 @@
         boolean admCoupon=admUri.contains("/admin/coupon") || admUri.contains("/coupon/"); 
         boolean admEvent=admUri.contains("/admin/event"); 
         boolean admPolicy=admUri.contains("/admin/policy"); 
-        boolean admReview=admUri.contains("/admin/review"); %>
+        boolean admReview=admUri.contains("/admin/review");
+        boolean admStatistics = admUri.contains("/admin/statistics"); %>
         <aside class="adm-sidebar">
             <div class="adm-side-title">관리자 페이지<span>ADMIN</span></div>
             <ul class="adm-side-menu">
@@ -24,6 +26,6 @@
                 <li class="<%= admCoupon ? " active" : "" %>"><a href="/admin/coupon/list.do">쿠폰 관리</a></li>
                 <li class="<%= admEvent ? " active" : "" %>"><a href="/admin/event/list.do">이벤트 관리</a></li>
                 <li class="<%= admPolicy ? " active" : "" %>"><a href="/admin/policy/list.do">운영정책 관리</a></li>
-                <li class="pending"><a href="javascript:void(0)">매출 통계</a></li>
+                <li class="<%= admStatistics ? "active" : "" %>"><a href="/admin/statistics/list.do">매출 통계</a></li>
             </ul>
         </aside>

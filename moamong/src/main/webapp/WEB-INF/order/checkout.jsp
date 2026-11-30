@@ -138,9 +138,47 @@
                                         }}원</span></div>
                                         <div class="summary-row"><span>옵션 추가 금액</span><span>+ {{ totalAdditionalAmount.toLocaleString()
                                             }}원</span></div>
-                                            <div class="summary-row">
+                                                                                        <div class="summary-row">
                                                 <span>배송비 (3만원 이상 무료)</span>
                                                 <span>{{ shippingFee === 0 ? '무료 (0원)' : ('+ ' + shippingFee.toLocaleString() + '원') }}</span>
+                                            </div>
+
+                                            <!-- 쿠폰 / 포인트 할인 영역 -->
+                                            <div style="margin:12px 0; padding:12px; background:#faf7f2; border:1px solid #e6dccf; border-radius:8px;">
+                                                <div style="font-size:13px; font-weight:700; color:#765a36; margin-bottom:6px;">
+                                                    🎟️ 쿠폰 적용 (보유 {{ availableCoupons.length }}장)
+                                                </div>
+                                                <select class="shop-input" v-model="selectedMemberCouponId" @change="fnRecalcSummary" style="font-size:13px; padding:8px;">
+                                                    <option :value="null">쿠폰을 선택하지 않음</option>
+                                                    <option v-for="cp in availableCoupons"
+                                                            :key="cp.memberCouponId"
+                                                            :value="cp.memberCouponId"
+                                                            :disabled="(totalProductAmount + totalAdditionalAmount) < cp.minimumOrderAmount">
+                                                        {{ cp.couponName }}
+                                                        ({{ cp.discountType === 'PERCENT' ? cp.discountValue + '% 할인' : Number(cp.discountValue).toLocaleString() + '원 할인' }})
+                                                        {{ (totalProductAmount + totalAdditionalAmount) < cp.minimumOrderAmount ? ' - ' + Number(cp.minimumOrderAmount).toLocaleString() + '원 이상 구매 시' : '' }}
+                                                    </option>
+                                                </select>
+
+                                                <div style="font-size:13px; font-weight:700; color:#765a36; margin:12px 0 6px;">
+                                                    💰 포인트 사용 <span style="font-weight:400; color:#6b6257;">(보유: {{ availablePoint.toLocaleString() }}P)</span>
+                                                </div>
+                                                <div style="display:flex; gap:6px;">
+                                                    <input type="number" class="shop-input" v-model.number="usedPointInput"
+                                                           min="0" :max="availablePoint" placeholder="0"
+                                                           @input="fnOnPointInput" style="font-size:13px; padding:8px;">
+                                                    <button type="button" class="shop-btn" style="white-space:nowrap; padding:0 10px; font-size:12px;"
+                                                            @click="fnUseAllPoint">전액사용</button>
+                                                </div>
+                                            </div>
+
+                                            <div class="summary-row" v-if="discountAmount > 0" style="color:#b85c38;">
+                                                <span>쿠폰 할인</span>
+                                                <span>- {{ discountAmount.toLocaleString() }}원</span>
+                                            </div>
+                                            <div class="summary-row" v-if="usedPoint > 0" style="color:#b85c38;">
+                                                <span>포인트 사용</span>
+                                                <span>- {{ usedPoint.toLocaleString() }}원</span>
                                             </div>
                                             <div class="summary-total">
                                                 <span>최종 결제 금액</span>
@@ -205,6 +243,12 @@
                                             deliveryMemo: "",
                                             lastSavedMemo: ""
                                         },
+                                        availableCoupons: [],
+                                        selectedMemberCouponId: null,
+                                        availablePoint: 0,
+                                        usedPointInput: 0,
+                                        discountAmount: 0,
+                                        usedPoint: 0,
                                         memoPreset: "",
                                         agreeOrder: false,
                                         isPaying: false,
@@ -268,7 +312,10 @@
                                                 self.totalAdditionalAmount = data.totalAdditionalAmount || 0;
                                                 self.shippingFee = data.shippingFee || 0;
                                                 self.finalAmount = data.finalAmount || 0;
-                                                
+
+                                                self.availableCoupons = data.availableCoupons || [];
+                                                self.availablePoint = Number(data.availablePoint || 0);
+
                                                 if (data.defaultAddress) {
                                                     self.fnSelectAddress(data.defaultAddress);
                                                 }
@@ -285,6 +332,18 @@
                                         delete this.extraValues[cartItemId];
                                         this.fnRecalcSummary();
                                     },
+                                    fnOnPointInput() {
+                                        let val = Math.floor(Number(this.usedPointInput) || 0);
+                                        if (val < 0) val = 0;
+                                        this.usedPointInput = val;
+                                        this.fnRecalcSummary();
+                                    },
+                                    fnUseAllPoint() {
+                                        let subTotal = this.totalProductAmount + this.totalAdditionalAmount;
+                                        let maxUsable = Math.max(0, subTotal + this.shippingFee - this.discountAmount);
+                                        this.usedPointInput = Math.min(this.availablePoint, maxUsable);
+                                        this.fnRecalcSummary();
+                                    },
                                     fnRecalcSummary() {
                                         let prodSum = 0;
                                         let optSum = 0;
@@ -299,7 +358,37 @@
                                         this.totalProductAmount = prodSum;
                                         this.totalAdditionalAmount = optSum;
                                         this.shippingFee = subTotal >= 30000 ? 0 : 3000;
-                                        this.finalAmount = subTotal + this.shippingFee;
+
+                                        // 1. 쿠폰 할인 재계산
+                                        let disc = 0;
+                                        if (this.selectedMemberCouponId) {
+                                            let cp = this.availableCoupons.find(c => c.memberCouponId === this.selectedMemberCouponId);
+                                            if (!cp || subTotal < Number(cp.minimumOrderAmount || 0)) {
+                                                this.selectedMemberCouponId = null;
+                                            } else {
+                                                if (cp.discountType === "PERCENT") {
+                                                    disc = Math.floor((subTotal * Number(cp.discountValue)) / 100);
+                                                    let maxDisc = Number(cp.maximumDiscountAmount || 0);
+                                                    if (maxDisc > 0 && disc > maxDisc) disc = maxDisc;
+                                                } else {
+                                                    disc = Number(cp.discountValue);
+                                                }
+                                                if (disc > subTotal) disc = subTotal;
+                                            }
+                                        }
+                                        this.discountAmount = disc;
+
+                                        // 2. 포인트 사용 한도 보정
+                                        let beforePointTotal = subTotal + this.shippingFee - disc;
+                                        let pt = Math.floor(Number(this.usedPointInput) || 0);
+                                        if (pt > this.availablePoint) pt = this.availablePoint;
+                                        if (pt > beforePointTotal) pt = beforePointTotal;
+                                        if (pt < 0) pt = 0;
+                                        this.usedPointInput = pt;
+                                        this.usedPoint = pt;
+
+                                        // 3. 최종 결제 금액
+                                        this.finalAmount = Math.max(0, beforePointTotal - pt);
                                     },
                                     fnSelectAddress(addr) {
                                         this.delivery.recipientName = addr.recipientName || "";
@@ -388,6 +477,9 @@
                                             addressDetail: self.delivery.addressDetail.trim(),
                                             deliveryMemo: self.delivery.deliveryMemo.trim(),
                                             extraValues: self.extraValues,
+                                            extraValues: self.extraValues,
+                                            memberCouponId: self.selectedMemberCouponId,
+                                            usedPoint: self.usedPoint,
                                             impUid: rsp.imp_uid,
                                             payMethod: rsp.pay_method || "KAKAOPAY"
                                         };

@@ -133,4 +133,19 @@ public interface OrderMapper {
 
     // 주문 통계 조회
     OrderStats selectAdminOrderStats();
+    
+    // ==================== 5. 쿠폰 / 포인트 주문 연동 ====================
+    List<HashMap<String, Object>> selectAvailableMemberCoupons(Long memberId);
+
+    HashMap<String, Object> selectUsableMemberCouponOne(@Param("memberId") Long memberId,
+            @Param("memberCouponId") Long memberCouponId);
+
+    int useMemberCoupon(@Param("memberId") Long memberId, @Param("memberCouponId") Long memberCouponId);
+
+    int insertOrderCoupon(HashMap<String, Object> map);
+
+    HashMap<String, Object> selectOrderCouponByOrderId(Long orderId);
+
+    int restoreMemberCoupon(Long memberCouponId);
+
 }

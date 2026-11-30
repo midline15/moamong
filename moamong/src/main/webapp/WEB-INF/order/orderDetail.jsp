@@ -16,6 +16,7 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/sidebar.css">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/footer.css">
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/mypage/mypage.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/mypage/mypageSub.css">
     </head>
 <body>
     <%@ include file="/WEB-INF/common/header.jsp"%>
@@ -24,7 +25,7 @@
         <% request.setAttribute("activeMenu", "order"); %>
         <%@ include file="/WEB-INF/common/mypageSidebar.jsp"%>
 
-        <main class="mp-content">
+                <main class="mp-content">
             <div class="mp-head">
                 <h2>주문 상세</h2>
                 <span class="mp-breadcrumb">마이페이지 &gt; 주문 목록 &gt; 주문 상세</span>
@@ -33,21 +34,21 @@
             <div v-if="order">
                 <!-- 1. 주문 상태 및 상품 목록 -->
                 <div class="mp-card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:13px;">
-                        <strong style="color:#765a36;">{{ statusText(order.orderStatus) }} ({{ order.orderNumber }})</strong>
-                        <span style="color:#9a8f80;">주문일시: {{ order.orderedAt }}</span>
+                    <div class="od-card-top">
+                        <strong class="od-status-title">{{ statusText(order.orderStatus) }} ({{ order.orderNumber }})</strong>
+                        <span class="od-order-date">주문일시: {{ order.orderedAt }}</span>
                     </div>
 
-                    <div v-for="item in items" :key="item.orderItemId" style="display:flex; align-items:flex-start; gap:14px; padding:10px 0; border-top:1px solid #efe7da;">
-                        <img :src="(item.thumbnailUrl && item.thumbnailUrl.trim()) ? item.thumbnailUrl : defaultThumb" @error="fnImgError"
-                             style="width:64px; height:64px; border-radius:6px; object-fit:cover; background:#efe7da;">
-                        <div style="flex:1; font-size:13px;">
+                    <div v-for="item in items" :key="item.orderItemId" class="od-item-row">
+                        <img :src="(item.thumbnailUrl && item.thumbnailUrl.trim()) ? item.thumbnailUrl : defaultThumb"
+                             @error="fnImgError" class="od-item-thumb">
+                        <div class="od-item-body">
                             <strong>{{ item.itemNameSnapshot }}</strong>
-                            <div style="color:#85817b; margin-top:4px;">
+                            <div class="od-item-price">
                                 {{ Number(item.unitPrice).toLocaleString() }}원 × {{ item.quantity }}개 =
-                                <strong style="color:#29251f;">{{ Number(item.lineAmount).toLocaleString() }}원</strong>
+                                <strong>{{ Number(item.lineAmount).toLocaleString() }}원</strong>
                             </div>
-                            <div v-if="item.itemType === 'PACKAGE'" style="margin-top:6px; padding-left:10px; border-left:2px solid #d5c4aa; font-size:12px; color:#5c5346;">
+                            <div v-if="item.itemType === 'PACKAGE'" class="od-pkg-box">
                                 <div v-for="pi in item.packageItems" :key="pi.orderPackageItemId">• [{{ pi.itemRole }}] {{ pi.productNameSnapshot }} (x{{ pi.quantity }})</div>
                                 <div v-for="pe in item.packageExtras" :key="pe.orderPackageExtraId">• [추가옵션] {{ pe.optionNameSnapshot }} <span v-if="pe.optionValue">| "{{ pe.optionValue }}"</span></div>
                             </div>
@@ -57,41 +58,48 @@
 
                 <!-- 2. 배송정보 상세 -->
                 <div class="mp-card">
-                    <h3 style="font-size:15px; margin-bottom:12px; color:#765a36;">배송정보</h3>
-                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
-                        <tr><th style="width:120px; text-align:left; padding:7px 0; color:#85817b;">수령인</th><td>{{ order.recipientName }}</td></tr>
-                        <tr><th style="text-align:left; padding:7px 0; color:#85817b;">연락처</th><td>{{ order.recipientPhone }}</td></tr>
-                        <tr><th style="text-align:left; padding:7px 0; color:#85817b;">배송 주소</th><td>({{ order.postalCode }}) {{ order.addressDefault }} {{ order.addressDetail }}</td></tr>
+                    <h3 class="od-section-title">배송정보</h3>
+                    <table class="od-info-table">
+                        <tr><th>수령인</th><td>{{ order.recipientName }}</td></tr>
+                        <tr><th>연락처</th><td>{{ order.recipientPhone }}</td></tr>
+                        <tr><th>배송 주소</th><td>({{ order.postalCode }}) {{ order.addressDefault }} {{ order.addressDetail }}</td></tr>
                     </table>
                 </div>
 
                 <!-- 2-1. 카톡/문자용 선물 도착 안내 메시지 자동 생성 & 복사 카드 -->
-                <div v-if="order.orderStatus !== 'CANCELED'" class="mp-card" style="background:#faf7f1; border:1px solid #e3d6c1;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <h3 style="font-size:15px; margin:0; color:#765a36;">🎁 선물 받는 분께 보낼 도착 안내 메시지</h3>
+                <div v-if="order.orderStatus !== 'CANCELED'" class="mp-card od-gift-card">
+                    <div class="od-gift-head">
+                        <h3> 선물 받는 분께 보낼 도착 안내 메시지</h3>
                         <button type="button" class="mp-btn mp-btn-gold" @click="fnCopyGiftMessage">
                             {{ copiedGiftMsg ? '복사 완료!' : '카톡/문자 메시지 복사' }}
                         </button>
                     </div>
-                    <pre style="margin:0; padding:12px 14px; background:#fffdf9; border:1px solid #e9dfd1; border-radius:8px; font-family:inherit; font-size:13px; color:#5c5346; line-height:1.65; white-space:pre-wrap;">{{ giftNoticeText }}</pre>
+                    <pre class="od-gift-pre">{{ giftNoticeText }}</pre>
                 </div>
-
 
                 <!-- 3. 결제정보 상세 -->
                 <div class="mp-card">
-                    <h3 style="font-size:15px; margin-bottom:12px; color:#765a36;">결제정보</h3>
-                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
-                        <tr><th style="width:120px; text-align:left; padding:7px 0; color:#85817b;">상품/옵션 금액</th><td>{{ Number(order.totalProductAmount + order.totalAdditionalAmount).toLocaleString() }}원</td></tr>
-                        <tr><th style="text-align:left; padding:7px 0; color:#85817b;">배송비</th><td>{{ Number(order.shippingFee).toLocaleString() }}원</td></tr>
-                        <tr><th style="text-align:left; padding:7px 0; color:#85817b;">최종 결제금액</th><td><strong style="font-size:15px;">{{ Number(order.finalAmount).toLocaleString() }}원</strong> ({{ payment ? payment.payMethod : 'CARD' }})</td></tr>
-                        <tr v-if="order.orderStatus === 'CANCELED' && cancelInfo">
-                            <th style="text-align:left; padding:7px 0; color:#b88b68;">취소/환불 내역</th>
-                            <td style="color:#b88b68;">{{ cancelInfo.cancelReason }} ({{ cancelInfo.createdAt }})</td>
+                    <h3 class="od-section-title">결제정보</h3>
+                    <table class="od-info-table">
+                        <tr><th>상품/옵션 금액</th><td>{{ Number(order.totalProductAmount + order.totalAdditionalAmount).toLocaleString() }}원</td></tr>
+                        <tr><th>배송비</th><td>{{ Number(order.shippingFee).toLocaleString() }}원</td></tr>
+                        <tr v-if="Number(order.discountAmount) > 0" class="od-discount-row">
+                            <th>쿠폰 할인</th>
+                            <td>- {{ Number(order.discountAmount).toLocaleString() }}원</td>
+                        </tr>
+                        <tr v-if="Number(order.usedPoint) > 0" class="od-discount-row">
+                            <th>포인트 사용</th>
+                            <td>- {{ Number(order.usedPoint).toLocaleString() }}원</td>
+                        </tr>
+                        <tr><th>최종 결제금액</th><td><strong class="od-final-amount">{{ Number(order.finalAmount).toLocaleString() }}원</strong> ({{ payment ? payment.payMethod : 'CARD' }})</td></tr>
+                        <tr v-if="order.orderStatus === 'CANCELED' && cancelInfo" class="od-cancel-row">
+                            <th>취소/환불 내역</th>
+                            <td>{{ cancelInfo.cancelReason }} ({{ cancelInfo.createdAt }})</td>
                         </tr>
                     </table>
                 </div>
 
-                <div style="display:flex; justify-content:space-between; margin-top:20px;">
+                <div class="od-bottom-actions">
                     <button class="mp-btn mp-btn-gold" @click="fnGoList">목록으로</button>
                     <button v-if="order.orderStatus === 'PAID' || order.orderStatus === 'PAYMENT_PENDING'"
                             class="mp-btn mp-btn-danger" @click="fnOpenCancelModal">주문 취소</button>
@@ -101,17 +109,16 @@
             <!-- 주문 취소 사유 모달 -->
             <div v-if="showCancelModal" class="mp-modal-backdrop" @click.self="showCancelModal = false">
                 <div class="mp-modal-box">
-                    <h3 style="margin:0 0 14px 0; font-size:17px; color:#765a36;">주문 취소 사유 선택</h3>
-                    <label v-for="r in cancelReasons" :key="r"
-                           style="display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid #efe7da; border-radius:6px; margin-bottom:8px; cursor:pointer; font-size:13px; background:#fff;">
+                    <h3 class="od-modal-title">주문 취소 사유 선택</h3>
+                    <label v-for="r in cancelReasons" :key="r" class="od-reason-item">
                         <input type="radio" :value="r" v-model="selectedReason"><span>{{ r }}</span>
                     </label>
-                    <div v-if="selectedReason === '기타 (직접 입력)'" style="margin-top:8px;">
+                    <div v-if="selectedReason === '기타 (직접 입력)'" class="od-custom-reason-wrap">
                         <textarea v-model="customReason" rows="3" maxlength="200"
-                                  style="width:100%; padding:8px; border:1px solid #e3d6c1; border-radius:6px; font-size:13px;"
+                                  class="od-custom-reason-textarea"
                                   placeholder="취소 사유를 입력해주세요"></textarea>
                     </div>
-                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+                    <div class="od-modal-actions">
                         <button class="mp-btn" @click="showCancelModal = false">닫기</button>
                         <button class="mp-btn mp-btn-danger" :disabled="isCanceling" @click="fnConfirmCancel">
                             {{ isCanceling ? '처리 중...' : '취소 확정' }}
@@ -164,7 +171,8 @@
             fnGoList() { location.href = "/order/list.do"; },
             fnImgError(e) { e.target.style.display = "none"; },
             statusText(s) {
-                const m = { PAYMENT_PENDING: "결제대기", PAID: "결제완료", PREPARING: "상품준비중", SHIPPING: "배송중", DELIVERED: "배송완료", CANCELED: "주문취소" };
+                const m = { PAYMENT_PENDING: "결제대기", PAID: "결제완료", PREPARING: "상품준비중",
+                 SHIPPING: "배송중", DELIVERED: "배송완료", CANCELED: "주문취소", RETURNED: "반품완료" };
                 return m[s] || s;
             },
             statusClass(s) {

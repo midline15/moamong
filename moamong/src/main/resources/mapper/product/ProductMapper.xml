@@ -3,56 +3,68 @@
 <mapper namespace="com.mori.moamong.product.mapper.ProductMapper">
 
 	<select id="selectProductListByMainCategory" resultType="Product">
+		SELECT
+		product_id,
+		product_name,
+		category_id,
+		category_name,
+		price,
+		thumbnailUrl
+		FROM (
+		SELECT
+		p.product_id,
+		p.product_name,
+		p.category_id,
+		c.category_name,
+		p.price,
+		(
+		SELECT pi.image_url
+		FROM PRODUCT_IMAGE pi
+		WHERE pi.product_id = p.product_id
+		AND pi.display_order = 0
+		) AS thumbnailUrl,
+		ROW_NUMBER() OVER (
+		PARTITION BY p.category_id
+		ORDER BY p.created_at DESC
+		) AS rowNum
+		FROM PRODUCT p
+		JOIN CATEGORY c
+		ON p.category_id = c.category_id
+		WHERE c.parent_category_id = #{categoryId}
+		AND c.category_depth = 2
+		) AS productList
+		WHERE rowNum &lt; 5
+		ORDER BY category_id, rowNum
+	</select>
+	<select id="selectProductListBySubCategory" resultType="Product">
     SELECT
-        product_id,
-        product_name,
-        category_id,
-        category_name,
-        price,
-        thumbnailUrl
-    FROM (
-        SELECT
-            p.product_id,
-            p.product_name,
-            p.category_id,
-            c.category_name,
-            p.price,
-            (
-                SELECT pi.image_url
-                FROM PRODUCT_IMAGE pi
-                WHERE pi.product_id = p.product_id
-                AND pi.display_order = 0
-            ) AS thumbnailUrl,
-            ROW_NUMBER() OVER (
-                PARTITION BY p.category_id
-                ORDER BY p.created_at DESC
-            ) AS rowNum
-        FROM PRODUCT p
-        JOIN CATEGORY c
-            ON p.category_id = c.category_id
-        WHERE c.parent_category_id = #{categoryId}
-        AND c.category_depth = 2
-    ) AS productList
-    WHERE rowNum &lt; 5
-    ORDER BY category_id, rowNum
+        P.*,
+        (
+            SELECT PI.image_url
+            FROM PRODUCT_IMAGE PI
+            WHERE PI.product_id = P.product_id
+            AND PI.image_type = 'THUMBNAIL'
+            LIMIT 1
+        ) AS thumbnailUrl
+    FROM PRODUCT P
+    WHERE P.category_id = #{categoryId}
+    <choose>
+        <when test="sortType == 'price'">
+            ORDER BY price
+            <choose>
+                <when test="priceSortOrder == 'DESC'">DESC</when>
+                <otherwise>ASC</otherwise>
+            </choose>
+        </when>
+        <when test="sortType == 'popular'">
+            ORDER BY view_count DESC
+        </when>
+        <otherwise>
+            ORDER BY created_at DESC
+        </otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
 </select>
-	<select id="selectProductListBySubCategory" resultType="Product"> SELECT
-		P.*, ( SELECT PI.image_url FROM PRODUCT_IMAGE PI WHERE PI.product_id =
-		P.product_id AND PI.display_order = 1 ) AS thumbnailUrl FROM PRODUCT P
-		WHERE P.category_id = #{categoryId} <choose>
-			<when test="sortType == 'price'"> ORDER BY price <choose>
-					<when test="priceSortOrder == 'DESC'">DESC</when>
-					<otherwise>ASC</otherwise>
-				</choose>
-			</when>
-			<when test="sortType == 'popular'">
-				ORDER BY view_count DESC
-			</when>
-			<otherwise>
-				ORDER BY created_at DESC
-			</otherwise>
-		</choose>
-		LIMIT #{limit} OFFSET #{offset} </select>
 
 	<select id="selectProductCountBySubCategory" resultType="int">
 		SELECT COUNT(*)
@@ -61,9 +73,15 @@
 	</select>
 
 	<select id="selectProductInfo" resultType="Product">
-		SELECT *
-		FROM PRODUCT
-		WHERE product_id = #{productId}
+
+		SELECT
+		P.*,
+		C.PARENT_CATEGORY_ID AS parentCategoryId
+		FROM PRODUCT P
+		JOIN CATEGORY C
+		ON P.CATEGORY_ID = C.CATEGORY_ID
+		WHERE P.PRODUCT_ID = #{productId}
+
 	</select>
 
 	<select id="selectProductImageList" resultType="ProductImage">
@@ -166,33 +184,64 @@
 
 
 	<!-- 관리자 상품 목록 -->
-	<select id="selectAdminProductList"
-		parameterType="hashmap"
-		resultType="com.mori.moamong.dto.Product"> SELECT P.PRODUCT_ID AS
-		productId, P.CATEGORY_ID AS categoryId, P.PRODUCT_NAME AS productName,
-		P.PRICE AS price, P.STOCK_QUANTITY AS stockQuantity, P.PRODUCT_STATUS AS
-		productStatus, P.CREATED_AT AS createdAt, P.UPDATED_AT AS updatedAt, (
-		SELECT PI.IMAGE_URL FROM PRODUCT_IMAGE PI WHERE PI.PRODUCT_ID =
-		P.PRODUCT_ID AND PI.IMAGE_TYPE = 'THUMBNAIL' LIMIT 1 ) AS thumbnailUrl
-		FROM PRODUCT P<where> AND P.PRODUCT_STATUS != 'DELETE' <if
-				test="productStatus != null and productStatus != ''">
-				AND P.PRODUCT_STATUS = #{productStatus}
-			</if>
+<select id="selectAdminProductList"
+    parameterType="hashmap"
+    resultType="com.mori.moamong.dto.Product">
 
-    <if
-				test="keyword != null and keyword != ''">
-				<choose>
-					<when test="searchType == 'productId'">
-						AND CAST(P.PRODUCT_ID AS CHAR) LIKE CONCAT('%',
-		#{keyword}, '%')
-					</when>
-					<otherwise>
-						AND P.PRODUCT_NAME LIKE CONCAT('%', #{keyword}, '%')
-					</otherwise>
-				</choose>
-			</if>
-		</where>
-		ORDER BY P.CREATED_AT DESC LIMIT #{pageSize} OFFSET #{offset} </select>
+    SELECT
+        P.PRODUCT_ID AS productId,
+        P.CATEGORY_ID AS categoryId,
+        P.PRODUCT_NAME AS productName,
+        P.PRICE AS price,
+        P.STOCK_QUANTITY AS stockQuantity,
+        P.PRODUCT_STATUS AS productStatus,
+        P.CREATED_AT AS createdAt,
+        P.UPDATED_AT AS updatedAt,
+        C.PARENT_CATEGORY_ID AS parentCategoryId,
+        PC.CATEGORY_NAME AS mainCategoryName,
+        C.CATEGORY_NAME AS subCategoryName,
+        (
+            SELECT PI.IMAGE_URL
+            FROM PRODUCT_IMAGE PI
+            WHERE PI.PRODUCT_ID = P.PRODUCT_ID
+            AND PI.IMAGE_TYPE = 'THUMBNAIL'
+            LIMIT 1
+        ) AS thumbnailUrl
+
+    FROM PRODUCT P
+
+    JOIN CATEGORY C
+        ON P.CATEGORY_ID = C.CATEGORY_ID
+
+    JOIN CATEGORY PC
+        ON C.PARENT_CATEGORY_ID = PC.CATEGORY_ID
+
+    <where>
+        P.PRODUCT_STATUS != 'DELETE'
+
+        <if test="productStatus != null and productStatus != ''">
+            AND P.PRODUCT_STATUS = #{productStatus}
+        </if>
+
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="searchType == 'productId'">
+                    AND CAST(P.PRODUCT_ID AS CHAR)
+                    LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <otherwise>
+                    AND P.PRODUCT_NAME
+                    LIKE CONCAT('%', #{keyword}, '%')
+                </otherwise>
+            </choose>
+        </if>
+    </where>
+
+    ORDER BY P.CREATED_AT DESC, P.PRODUCT_ID DESC
+
+    LIMIT #{pageSize} OFFSET #{offset}
+
+</select>
 
 
 	<!-- 관리자 상품 전체 개수 -->

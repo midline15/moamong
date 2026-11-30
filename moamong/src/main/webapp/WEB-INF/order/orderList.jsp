@@ -191,7 +191,6 @@
 					e.target.onerror = null;
 					e.target.src = this.defaultThumb;
 				},
-
 				fnStatusLabel(status) {
 					const map = {
 						PAYMENT_PENDING: "결제대기",
@@ -199,7 +198,8 @@
 						PREPARING: "상품준비중",
 						SHIPPING: "배송중",
 						DELIVERED: "배송완료",
-						CANCELED: "주문취소"
+						CANCELED: "주문취소",
+						RETURNED: "반품완료"
 					};
 					return map[status] || status;
 				},
