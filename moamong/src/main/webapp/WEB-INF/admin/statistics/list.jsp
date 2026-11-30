@@ -1,0 +1,1116 @@
+```jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>매출통계</title>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+    <link rel="stylesheet" href="/css/admin/adminLayout.css">
+    <link rel="stylesheet" href="/css/admin/default.css">
+    <link rel="stylesheet" href="/css/admin/statistics/list.css">
+</head>
+
+<body>
+
+    <%@ include file="/WEB-INF/common/adminHeader.jsp"%>
+
+    <div class="adm-shell">
+
+        <%@ include file="/WEB-INF/common/adminSidebar.jsp"%>
+
+        <main class="adm-main">
+
+            <div id="app">
+
+                <div class="page-title">
+                    <h3>매출통계</h3>
+                </div>
+
+                <div class="breadcrumb">
+                    매출통계
+                </div>
+
+                <div class="content-area">
+
+                    <!-- 탭 메뉴 -->
+                    <div class="statistics-tabs">
+
+                        <button type="button" class="statistics-tab active" data-tab="dashboard">
+                            대시보드
+                        </button>
+
+                        <button type="button" class="statistics-tab" data-tab="sales">
+                            매출 내역
+                        </button>
+
+                    </div>
+
+
+                    <!-- ==================================
+                         1. 대시보드
+                    =================================== -->
+                    <section id="dashboard" class="statistics-content active">
+
+                        <div class="section-heading">
+                            <h4>매출 대시보드</h4>
+                            <p>매출 현황을 한눈에 확인할 수 있습니다.</p>
+                        </div>
+
+                        <!-- 기간 조회 -->
+                        <div class="period-search">
+
+                            <div class="period-buttons">
+
+                                <button type="button" class="period-btn" data-period="today">
+                                    오늘
+                                </button>
+
+                                <button type="button" class="period-btn active" data-period="7days">
+                                    최근 7일
+                                </button>
+
+                                <button type="button" class="period-btn" data-period="thisMonth">
+                                    이번 달
+                                </button>
+
+                                <button type="button" class="period-btn" data-period="lastMonth">
+                                    지난달
+                                </button>
+
+                            </div>
+
+                            <div class="date-search">
+
+                                <input type="date" id="startDate">
+
+                                <span>~</span>
+
+                                <input type="date" id="endDate">
+
+                                <button type="button" id="searchPeriodBtn">
+                                    조회
+                                </button>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- 매출 요약 -->
+                        <div class="statistics-summary">
+
+                            <div class="summary-card">
+                                <span class="summary-label">오늘 매출</span>
+                                <strong id="todaySales">조회 중...</strong>
+                            </div>
+
+                            <div class="summary-card">
+                                <span class="summary-label">이번 달 매출</span>
+                                <strong id="monthSales">조회 중...</strong>
+                            </div>
+
+                            <div class="summary-card">
+                                <span class="summary-label">누적 매출</span>
+                                <strong id="totalSales">조회 중...</strong>
+                            </div>
+
+                            <div class="summary-card">
+                                <span class="summary-label">총 주문 건수</span>
+                                <strong id="totalOrders">조회 중...</strong>
+                            </div>
+
+                        </div>
+
+
+                        <!-- 매출 추이 -->
+                        <div class="chart-section">
+
+                            <div class="section-heading">
+                                <h4>매출 추이</h4>
+                                <p>기간별 매출 변화를 확인합니다.</p>
+                            </div>
+
+                            <div id="salesTrendChart"></div>
+
+                        </div>
+
+
+                        <!-- 상품별 / 카테고리별 -->
+                        <div class="statistics-chart-grid">
+
+                            <div class="chart-section">
+
+                                <div class="section-heading">
+                                    <h4>상품별 매출 순위</h4>
+                                </div>
+
+                                <div id="productSalesChart"></div>
+
+                            </div>
+
+                            <div class="chart-section">
+
+                                <div class="section-heading">
+                                    <h4>카테고리별 매출 비중</h4>
+                                </div>
+
+                                <div id="categorySalesChart"></div>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- ==================================
+                         2. 매출 내역
+                    =================================== -->
+                    <section id="sales" class="statistics-content">
+
+                        <div class="section-heading">
+                            <h4>매출 내역</h4>
+                            <p>주문별 결제 금액과 주문 상태를 확인합니다.</p>
+                        </div>
+
+
+                        <!-- 기간 조회 -->
+                        <div class="period-search">
+
+                            <div class="date-search">
+
+                                <input type="date" id="salesStartDate">
+
+                                <span>~</span>
+
+                                <input type="date" id="salesEndDate">
+
+                                <button type="button" id="salesSearchBtn">
+                                    조회
+                                </button>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- 매출 목록 -->
+                        <div class="table-section">
+
+                            <table class="statistics-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>주문번호</th>
+                                        <th>주문일</th>
+                                        <th>상품명</th>
+                                        <th>결제금액</th>
+                                        <th>결제수단</th>
+                                        <th>주문 상태</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="salesTableBody">
+
+                                    <tr>
+                                        <td colspan="6">
+                                            매출 데이터를 불러오는 중입니다.
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+
+                        <!-- 페이지 이동 -->
+                        <div id="salesPagination" class="sales-pagination"></div>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <!-- ==================================
+         매출통계 JavaScript
+    =================================== -->
+    <script>
+
+        $(document).ready(function () {
+
+            // 차트 객체
+            let salesTrendChart = null;
+            let productSalesChart = null;
+            let categorySalesChart = null;
+
+            // 매출 내역 현재 페이지
+            let salesPageNo = 1;
+
+            // 페이지당 조회 건수
+            const salesPageSize = 10;
+
+
+            // 날짜를 YYYY-MM-DD 형식으로 변환
+            function formatDate(date) {
+
+                let year = date.getFullYear();
+                let month = String(date.getMonth() + 1).padStart(2, '0');
+                let day = String(date.getDate()).padStart(2, '0');
+
+                return year + '-' + month + '-' + day;
+
+            }
+
+
+            // 금액을 원화 형식으로 표시
+            function formatMoney(value) {
+
+                return Number(value || 0).toLocaleString('ko-KR') + '원';
+
+            }
+
+
+            // 주문 상태 한글 표시
+            function getOrderStatus(status) {
+
+                if (status === 'PAID') {
+                    return '결제 완료';
+                }
+
+                if (status === '배송중') {
+                    return '배송중';
+                }
+
+                if (status === 'DELIVERED') {
+                    return '배송 완료';
+                }
+
+                return status || '-';
+
+            }
+
+
+            // 결제수단 표시
+            function getPaymentMethod(method) {
+
+                if (!method) {
+                    return '-';
+                }
+
+                return method;
+
+            }
+
+
+            // 탭 전환
+            $('.statistics-tab').on('click', function () {
+
+                let selectedTab = $(this).data('tab');
+
+                $('.statistics-tab').removeClass('active');
+                $(this).addClass('active');
+
+                $('.statistics-content').removeClass('active');
+                $('#' + selectedTab).addClass('active');
+
+                // 매출 내역 탭을 열면 데이터 조회
+                if (selectedTab === 'sales') {
+
+                    salesPageNo = 1;
+                    loadSalesList();
+
+                }
+
+            });
+
+
+            // ==================================
+            // 대시보드 기간 버튼
+            // ==================================
+
+            $('.period-btn').on('click', function () {
+
+                $('.period-btn').removeClass('active');
+                $(this).addClass('active');
+
+                let period = $(this).data('period');
+
+                let today = new Date();
+                let startDate = new Date(today);
+                let endDate = new Date(today);
+
+                if (period === 'today') {
+
+                    startDate = new Date(today);
+                    endDate = new Date(today);
+
+                } else if (period === '7days') {
+
+                    startDate.setDate(today.getDate() - 6);
+
+                } else if (period === 'thisMonth') {
+
+                    startDate = new Date(
+                        today.getFullYear(),
+                        today.getMonth(),
+                        1
+                    );
+
+                } else if (period === 'lastMonth') {
+
+                    startDate = new Date(
+                        today.getFullYear(),
+                        today.getMonth() - 1,
+                        1
+                    );
+
+                    endDate = new Date(
+                        today.getFullYear(),
+                        today.getMonth(),
+                        0
+                    );
+
+                }
+
+                $('#startDate').val(formatDate(startDate));
+                $('#endDate').val(formatDate(endDate));
+
+                loadDashboard();
+
+            });
+
+
+            // ==================================
+            // 대시보드 데이터 조회
+            // ==================================
+
+            function loadDashboard() {
+
+                let startDate = $('#startDate').val();
+                let endDate = $('#endDate').val();
+
+                if (!startDate || !endDate) {
+
+                    alert('조회할 시작일과 종료일을 선택해 주세요.');
+                    return;
+
+                }
+
+                if (startDate > endDate) {
+
+                    alert('시작일은 종료일보다 늦을 수 없습니다.');
+                    return;
+
+                }
+
+
+                $.ajax({
+
+                    url: '/statistics/dashboard.dox',
+                    type: 'POST',
+
+                    data: {
+                        startDate: startDate,
+                        endDate: endDate
+                    },
+
+                    success: function (result) {
+
+                        console.log('대시보드 데이터:', result);
+
+
+                        // 매출 요약
+                        let todaySales = result.todaySales || {};
+                        let monthSales = result.thisMonthSales || {};
+                        let totalSales = result.totalSales || {};
+
+                        $('#todaySales').text(
+                            formatMoney(todaySales.salesAmount)
+                        );
+
+                        $('#monthSales').text(
+                            formatMoney(monthSales.salesAmount)
+                        );
+
+                        $('#totalSales').text(
+                            formatMoney(totalSales.salesAmount)
+                        );
+
+                        $('#totalOrders').text(
+                            Number(result.totalOrderCount || 0).toLocaleString('ko-KR') + '건'
+                        );
+
+
+                        // 기존 차트 제거
+                        if (salesTrendChart) {
+                            salesTrendChart.destroy();
+                        }
+
+                        if (productSalesChart) {
+                            productSalesChart.destroy();
+                        }
+
+                        if (categorySalesChart) {
+                            categorySalesChart.destroy();
+                        }
+
+
+                        // ==================================
+                        // 매출 추이 차트
+                        // ==================================
+
+                        let trendList = result.salesTrend || [];
+
+                        salesTrendChart = new ApexCharts(
+
+                            document.querySelector('#salesTrendChart'),
+
+                            {
+                                chart: {
+                                    type: 'area',
+                                    height: 350,
+                                    toolbar: {
+                                        show: false
+                                    },
+                                    zoom: {
+                                        enabled: false
+                                    },
+                                    fontFamily: 'Pretendard, sans-serif'
+                                },
+
+                                // 모던 비비드 블루
+                                colors: ['#526FE5'],
+
+                                series: [{
+                                    name: '매출',
+                                    data: trendList.map(function (item) {
+                                        return Number(item.salesAmount || 0);
+                                    })
+                                }],
+
+                                xaxis: {
+                                    categories: trendList.map(function (item) {
+                                        return item.salesDate;
+                                    }),
+                                    axisBorder: {
+                                        show: false
+                                    },
+                                    axisTicks: {
+                                        show: false
+                                    },
+                                    labels: {
+                                        style: {
+                                            colors: '#555D6D',
+                                            fontSize: '12px'
+                                        }
+                                    }
+                                },
+
+                                yaxis: {
+                                    labels: {
+                                        formatter: function (value) {
+                                            return value.toLocaleString('ko-KR') + '원';
+                                        },
+                                        style: {
+                                            colors: '#555D6D'
+                                        }
+                                    }
+                                },
+
+                                stroke: {
+                                    curve: 'smooth',
+                                    width: 4
+                                },
+
+                                fill: {
+                                    type: 'gradient',
+                                    gradient: {
+                                        shadeIntensity: 0.5,
+                                        opacityFrom: 0.38,
+                                        opacityTo: 0.03,
+                                        stops: [0, 90, 100]
+                                    }
+                                },
+
+                                markers: {
+                                    size: 5,
+                                    colors: ['#FFFFFF'],
+                                    strokeColors: '#526FE5',
+                                    strokeWidth: 3,
+                                    hover: {
+                                        size: 8
+                                    }
+                                },
+
+                                grid: {
+                                    borderColor: '#E5EAF2',
+                                    strokeDashArray: 4,
+                                    padding: {
+                                        left: 12,
+                                        right: 20
+                                    }
+                                },
+
+                                tooltip: {
+                                    theme: 'light',
+                                    y: {
+                                        formatter: function (value) {
+                                            return value.toLocaleString('ko-KR') + '원';
+                                        }
+                                    }
+                                },
+
+                                dataLabels: {
+                                    enabled: false
+                                },
+
+                                noData: {
+                                    text: '매출 데이터가 없습니다.'
+                                }
+
+                            }
+
+                        );
+
+                        salesTrendChart.render();
+
+
+                        // ==================================
+                        // 상품별 매출 순위 차트
+                        // ==================================
+
+                        let productList = result.productSalesRank || [];
+
+                        productSalesChart = new ApexCharts(
+
+                            document.querySelector('#productSalesChart'),
+
+                            {
+                                chart: {
+                                    type: 'bar',
+                                    height: 350,
+                                    toolbar: {
+                                        show: false
+                                    },
+                                    fontFamily: 'Pretendard, sans-serif'
+                                },
+
+                                // 모던 비비드 컬러 팔레트
+                                colors: [
+                                    '#526FE5',
+                                    '#20A68B',
+                                    '#F0A43A',
+                                    '#9270D6',
+                                    '#E66F83',
+                                    '#36A6C8',
+                                    '#77B85A',
+                                    '#E78345'
+                                ],
+
+                                series: [{
+                                    name: '매출',
+                                    data: productList.map(function (item) {
+                                        return Number(item.salesAmount || 0);
+                                    })
+                                }],
+
+                                plotOptions: {
+                                    bar: {
+                                        horizontal: true,
+                                        distributed: true,
+                                        borderRadius: 6,
+                                        borderRadiusApplication: 'end',
+                                        barHeight: '65%'
+                                    }
+                                },
+
+                                dataLabels: {
+                                    enabled: true,
+                                    textAnchor: 'start',
+                                    offsetX: 8,
+                                    formatter: function (value) {
+                                        return value.toLocaleString('ko-KR') + '원';
+                                    },
+                                    style: {
+                                        fontSize: '11px',
+                                        colors: ['#292F3B']
+                                    }
+                                },
+
+                                xaxis: {
+                                    categories: productList.map(function (item) {
+                                        return item.productName;
+                                    }),
+                                    labels: {
+                                        formatter: function (value) {
+                                            return Number(value).toLocaleString('ko-KR');
+                                        },
+                                        style: {
+                                            colors: '#555D6D'
+                                        }
+                                    },
+                                    axisBorder: {
+                                        show: false
+                                    },
+                                    axisTicks: {
+                                        show: false
+                                    }
+                                },
+
+                                yaxis: {
+                                    labels: {
+                                        style: {
+                                            colors: '#343B49',
+                                            fontSize: '12px'
+                                        },
+                                        maxWidth: 120
+                                    }
+                                },
+
+                                grid: {
+                                    borderColor: '#E5EAF2',
+                                    strokeDashArray: 4
+                                },
+
+                                legend: {
+                                    show: false
+                                },
+
+                                tooltip: {
+                                    y: {
+                                        formatter: function (value) {
+                                            return value.toLocaleString('ko-KR') + '원';
+                                        }
+                                    }
+                                },
+
+                                noData: {
+                                    text: '매출 데이터가 없습니다.'
+                                }
+
+                            }
+
+                        );
+
+                        productSalesChart.render();
+
+
+                        // ==================================
+                        // 카테고리별 매출 비중 차트
+                        // ==================================
+
+                        let categoryList = result.categorySales || [];
+
+                        categorySalesChart = new ApexCharts(
+
+                            document.querySelector('#categorySalesChart'),
+
+                            {
+                                chart: {
+                                    type: 'donut',
+                                    height: 350,
+                                    fontFamily: 'Pretendard, sans-serif'
+                                },
+
+                                // 모던 비비드 컬러 팔레트
+                                colors: [
+                                    '#526FE5',
+                                    '#20A68B',
+                                    '#F0A43A',
+                                    '#9270D6',
+                                    '#E66F83',
+                                    '#36A6C8',
+                                    '#77B85A',
+                                    '#E78345',
+                                    '#D65C9A',
+                                    '#637A99'
+                                ],
+
+                                series: categoryList.map(function (item) {
+                                    return Number(item.salesAmount || 0);
+                                }),
+
+                                labels: categoryList.map(function (item) {
+                                    return item.categoryName;
+                                }),
+
+                                stroke: {
+                                    width: 3,
+                                    colors: ['#FFFFFF']
+                                },
+
+                                plotOptions: {
+                                    pie: {
+                                        expandOnClick: true,
+                                        donut: {
+                                            size: '68%',
+                                            labels: {
+                                                show: true,
+                                                name: {
+                                                    show: true,
+                                                    fontSize: '13px',
+                                                    color: '#555D6D',
+                                                    offsetY: -8
+                                                },
+                                                value: {
+                                                    show: true,
+                                                    fontSize: '20px',
+                                                    fontWeight: 700,
+                                                    color: '#292F3B',
+                                                    formatter: function (value) {
+                                                        return Number(value).toLocaleString('ko-KR') + '원';
+                                                    }
+                                                },
+                                                total: {
+                                                    show: true,
+                                                    label: '전체 매출',
+                                                    fontSize: '13px',
+                                                    color: '#555D6D',
+                                                    formatter: function (w) {
+                                                        let total = w.globals.seriesTotals.reduce(
+                                                            function (sum, value) {
+                                                                return sum + value;
+                                                            }, 0
+                                                        );
+
+                                                        return total.toLocaleString('ko-KR') + '원';
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+
+                                dataLabels: {
+                                    enabled: true,
+                                    formatter: function (value) {
+                                        return value.toFixed(1) + '%';
+                                    },
+                                    style: {
+                                        fontSize: '12px',
+                                        fontWeight: 600
+                                    },
+                                    dropShadow: {
+                                        enabled: false
+                                    }
+                                },
+
+                                legend: {
+                                    position: 'bottom',
+                                    horizontalAlign: 'center',
+                                    fontSize: '12px',
+                                    labels: {
+                                        colors: '#343B49'
+                                    },
+                                    itemMargin: {
+                                        horizontal: 8,
+                                        vertical: 5
+                                    }
+                                },
+
+                                tooltip: {
+                                    y: {
+                                        formatter: function (value) {
+                                            return value.toLocaleString('ko-KR') + '원';
+                                        }
+                                    }
+                                },
+
+                                noData: {
+                                    text: '매출 데이터가 없습니다.'
+                                }
+
+                            }
+
+                        );
+
+                        categorySalesChart.render();
+
+                    },
+
+                    error: function (xhr, status, error) {
+
+                        console.error('대시보드 조회 실패:', error);
+                        console.error('응답 내용:', xhr.responseText);
+
+                        alert('매출 통계 데이터를 불러오지 못했습니다.');
+
+                    }
+
+                });
+
+            }
+
+
+            // 대시보드 직접 날짜 조회
+            $('#searchPeriodBtn').on('click', function () {
+
+                $('.period-btn').removeClass('active');
+
+                loadDashboard();
+
+            });
+
+
+            // ==================================
+            // 매출 내역 조회
+            // ==================================
+
+            function loadSalesList() {
+
+                let startDate = $('#salesStartDate').val();
+                let endDate = $('#salesEndDate').val();
+
+                if (startDate && endDate && startDate > endDate) {
+
+                    alert('시작일은 종료일보다 늦을 수 없습니다.');
+                    return;
+
+                }
+
+
+                // 조회 중 표시
+                $('#salesTableBody').html(
+                    '<tr><td colspan="6">매출 데이터를 불러오는 중입니다.</td></tr>'
+                );
+
+
+                $.ajax({
+
+                    url: '/statistics/salesList.dox',
+                    type: 'POST',
+
+                    data: {
+                        startDate: startDate,
+                        endDate: endDate,
+                        pageNo: salesPageNo
+                    },
+
+                    success: function (result) {
+
+                        console.log('매출 내역 데이터:', result);
+
+                        let list = result.list || [];
+                        let totalCount = Number(result.totalCount || 0);
+                        let pageNo = Number(result.pageNo || 1);
+                        let pageSize = Number(result.pageSize || salesPageSize);
+
+                        $('#salesTableBody').empty();
+
+
+                        // 조회 결과가 없는 경우
+                        if (list.length === 0) {
+
+                            $('#salesTableBody').append(
+                                $('<tr>').append(
+                                    $('<td>')
+                                        .attr('colspan', 6)
+                                        .text('조회된 매출 내역이 없습니다.')
+                                )
+                            );
+
+                            $('#salesPagination').empty();
+
+                            return;
+
+                        }
+
+
+                        // 매출 목록 출력
+                        list.forEach(function (item) {
+
+                            let row = $('<tr>');
+
+                            row.append(
+                                $('<td>').text(item.orderNumber || '-')
+                            );
+
+                            row.append(
+                                $('<td>').text(item.orderedAt || '-')
+                            );
+
+                            row.append(
+                                $('<td>').text(item.productNames || '-')
+                            );
+
+                            row.append(
+                                $('<td>').text(formatMoney(item.finalAmount))
+                            );
+
+                            row.append(
+                                $('<td>').text(getPaymentMethod(item.paymentMethod))
+                            );
+
+                            row.append(
+                                $('<td>').text(getOrderStatus(item.orderStatus))
+                            );
+
+                            $('#salesTableBody').append(row);
+
+                        });
+
+
+                        // 페이지 버튼 생성
+                        renderSalesPagination(totalCount, pageNo, pageSize);
+
+                    },
+
+                    error: function (xhr, status, error) {
+
+                        console.error('매출 내역 조회 실패:', error);
+                        console.error('응답 내용:', xhr.responseText);
+
+                        $('#salesTableBody').html(
+                            '<tr><td colspan="6">매출 내역을 불러오지 못했습니다.</td></tr>'
+                        );
+
+                        $('#salesPagination').empty();
+
+                    }
+
+                });
+
+            }
+
+
+            // ==================================
+            // 매출 내역 페이지 버튼
+            // ==================================
+
+            function renderSalesPagination(totalCount, pageNo, pageSize) {
+
+                let totalPages = Math.ceil(totalCount / pageSize);
+
+                $('#salesPagination').empty();
+
+                if (totalPages <= 1) {
+                    return;
+                }
+
+
+                let pagination = $('<div>').addClass('sales-pagination-inner');
+
+
+                // 이전 버튼
+                let prevButton = $('<button>')
+                    .attr('type', 'button')
+                    .addClass('sales-page-btn')
+                    .text('이전');
+
+                if (pageNo <= 1) {
+                    prevButton.prop('disabled', true);
+                }
+
+                prevButton.on('click', function () {
+
+                    if (salesPageNo > 1) {
+
+                        salesPageNo--;
+                        loadSalesList();
+
+                    }
+
+                });
+
+                pagination.append(prevButton);
+
+
+                // 페이지 번호
+                for (let i = 1; i <= totalPages; i++) {
+
+                    let pageButton = $('<button>')
+                        .attr('type', 'button')
+                        .addClass('sales-page-btn')
+                        .text(i);
+
+                    if (i === pageNo) {
+                        pageButton.addClass('active');
+                    }
+
+                    pageButton.on('click', function () {
+
+                        salesPageNo = i;
+                        loadSalesList();
+
+                    });
+
+                    pagination.append(pageButton);
+
+                }
+
+
+                // 다음 버튼
+                let nextButton = $('<button>')
+                    .attr('type', 'button')
+                    .addClass('sales-page-btn')
+                    .text('다음');
+
+                if (pageNo >= totalPages) {
+                    nextButton.prop('disabled', true);
+                }
+
+                nextButton.on('click', function () {
+
+                    if (salesPageNo < totalPages) {
+
+                        salesPageNo++;
+                        loadSalesList();
+
+                    }
+
+                });
+
+                pagination.append(nextButton);
+
+                $('#salesPagination').append(pagination);
+
+            }
+
+
+            // 매출 내역 기간 검색
+            $('#salesSearchBtn').on('click', function () {
+
+                salesPageNo = 1;
+                loadSalesList();
+
+            });
+
+
+            // ==================================
+            // 최초 페이지 진입
+            // ==================================
+
+            let today = new Date();
+
+            let start = new Date(today);
+            start.setDate(today.getDate() - 6);
+
+            $('#startDate').val(formatDate(start));
+            $('#endDate').val(formatDate(today));
+
+            // 대시보드 자동 조회
+            loadDashboard();
+
+        });
+
+    </script>
+
+</body>
+
+</html>
+```

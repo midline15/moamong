@@ -1,0 +1,467 @@
+/* ==========================================
+   관리자 매출통계 페이지
+   ========================================== */
+
+/* 전체 영역 */
+.content-area {
+    color: #25231F;
+}
+
+/* 페이지 제목 */
+.page-title {
+    margin-bottom: 28px;
+}
+
+.page-title h3 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 800;
+    color: #201E1A;
+}
+
+.page-title p {
+    margin: 0;
+    color: #625D55;
+    font-size: 14px;
+}
+
+/* ==========================================
+   탭 메뉴
+   ========================================== */
+
+.statistics-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid #CBC6BD;
+}
+
+.statistics-tab {
+    padding: 13px 24px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #625D55;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.statistics-tab:hover {
+    color: #25231F;
+}
+
+.statistics-tab.active {
+    color: #76501F;
+    border-bottom-color: #C58D35;
+}
+
+/* ==========================================
+   탭 콘텐츠
+   ========================================== */
+
+.statistics-content {
+    display: none;
+}
+
+.statistics-content.active {
+    display: block;
+}
+
+/* 섹션 제목 */
+.section-heading {
+    margin-bottom: 18px;
+}
+
+.section-heading h4 {
+    margin: 0 0 7px;
+    color: #25231F;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.section-heading p {
+    margin: 0;
+    color: #625D55;
+    font-size: 13px;
+}
+
+/* ==========================================
+   기간 조회
+   ========================================== */
+
+.period-search {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 22px;
+    padding: 18px 20px;
+    background: #FFFFFF;
+    border: 1px solid #D2CEC6;
+    border-radius: 9px;
+}
+
+.period-buttons {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.period-btn {
+    padding: 8px 15px;
+    border: 1px solid #C9C4BA;
+    border-radius: 5px;
+    background: #FFFFFF;
+    color: #403C35;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.period-btn:hover {
+    background: #F5F0E7;
+    border-color: #B58A4A;
+}
+
+.period-btn.active {
+    background: #B98232;
+    border-color: #A66F25;
+    color: #FFFFFF;
+}
+
+.date-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.date-search input {
+    height: 36px;
+    padding: 0 9px;
+    border: 1px solid #C9C4BA;
+    border-radius: 5px;
+    background: #FFFFFF;
+    color: #25231F;
+    font-size: 13px;
+}
+
+.date-search input:focus {
+    outline: none;
+    border-color: #A87936;
+    box-shadow: 0 0 0 2px rgba(184, 130, 50, 0.15);
+}
+
+.date-search span {
+    color: #625D55;
+}
+
+.date-search button {
+    height: 36px;
+    padding: 0 19px;
+    border: 1px solid #986522;
+    border-radius: 5px;
+    background: #B98232;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.date-search button:hover {
+    background: #986522;
+}
+
+/* ==========================================
+   매출 요약 카드
+   ========================================== */
+
+.statistics-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.summary-card {
+    position: relative;
+    min-width: 0;
+    min-height: 125px;
+    padding: 23px;
+    background: #FFFFFF;
+    border: 1px solid #D2CEC6;
+    border-radius: 10px;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.summary-card:hover {
+    border-color: #B99A6B;
+    transform: translateY(-2px);
+}
+
+.summary-label {
+    display: block;
+    margin-bottom: 17px;
+    color: #625D55;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.summary-card strong {
+    display: block;
+    color: #201E1A;
+    font-size: 25px;
+    font-weight: 800;
+    word-break: break-word;
+}
+
+/* ==========================================
+   차트 영역 공통
+   ========================================== */
+
+.chart-section {
+    min-width: 0;
+    margin-bottom: 25px;
+    padding: 25px 27px;
+    background: #FFFFFF;
+    border: 1px solid #D2CEC6;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(45, 39, 28, 0.035);
+}
+
+/* 차트 제목 영역 */
+.chart-section > .section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 35px;
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #E9E5DE;
+}
+
+.chart-section > .section-heading h4 {
+    margin: 0;
+    color: #25231F;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+/* 차트 제목 설명 */
+.chart-section > .section-heading p {
+    color: #777168;
+    font-size: 12px;
+}
+
+/* 매출 추이 차트 */
+#salesTrendChart {
+    width: 100%;
+    min-height: 350px;
+    padding-top: 5px;
+}
+
+/* 상품별 / 카테고리별 차트 */
+.statistics-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+}
+
+.statistics-chart-grid .chart-section {
+    min-height: 440px;
+    margin-bottom: 25px;
+    padding: 24px;
+}
+
+/* 두 개의 차트 영역 높이 통일 */
+#productSalesChart,
+#categorySalesChart {
+    width: 100%;
+    min-height: 350px;
+}
+
+/* ApexCharts 반응형 */
+.chart-section .apexcharts-canvas {
+    max-width: 100%;
+}
+
+/* 차트 툴팁 */
+.apexcharts-tooltip {
+    border: 1px solid #D2CEC6 !important;
+    box-shadow: 0 4px 14px rgba(45, 39, 28, 0.12) !important;
+}
+
+/* ==========================================
+   매출 내역 테이블
+   ========================================== */
+
+.table-section {
+    overflow-x: auto;
+    margin-top: 20px;
+    padding: 20px;
+    background: #FFFFFF;
+    border: 1px solid #D2CEC6;
+    border-radius: 9px;
+}
+
+.statistics-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.statistics-table thead {
+    background: #F1EFEA;
+}
+
+.statistics-table th {
+    padding: 15px 12px;
+    border-bottom: 1px solid #CFC9BF;
+    color: #292620;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.statistics-table td {
+    padding: 17px 12px;
+    border-bottom: 1px solid #E1DED8;
+    color: #403C35;
+    font-size: 13px;
+}
+
+.statistics-table tbody tr:hover {
+    background: #FAF8F4;
+}
+
+.statistics-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* ==========================================
+   페이지 이동
+   ========================================== */
+
+.sales-pagination {
+    display: flex;
+    justify-content: center;
+    margin-top: 22px;
+}
+
+.sales-pagination-inner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sales-page-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #C9C4BA;
+    border-radius: 5px;
+    background: #FFFFFF;
+    color: #403C35;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sales-page-btn:hover:not(:disabled) {
+    background: #F5F0E7;
+    border-color: #B58A4A;
+}
+
+.sales-page-btn.active {
+    background: #B98232;
+    border-color: #986522;
+    color: #FFFFFF;
+}
+
+.sales-page-btn:disabled {
+    background: #F1F0ED;
+    color: #A5A198;
+    cursor: not-allowed;
+}
+
+/* ==========================================
+   반응형
+   ========================================== */
+
+@media (max-width: 1100px) {
+
+    .statistics-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .statistics-chart-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .statistics-chart-grid .chart-section {
+        min-height: 420px;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .period-search {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .date-search {
+        flex-wrap: wrap;
+    }
+
+    .date-search input {
+        width: 135px;
+    }
+
+    .statistics-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .statistics-tab {
+        flex: 1;
+        padding: 12px 8px;
+        font-size: 13px;
+    }
+
+    .chart-section {
+        padding: 16px;
+    }
+
+    .chart-section > .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    #salesTrendChart {
+        min-height: 300px;
+    }
+
+    .statistics-chart-grid .chart-section {
+        min-height: auto;
+        padding: 16px;
+    }
+
+    #productSalesChart,
+    #categorySalesChart {
+        min-height: 300px;
+    }
+
+    .table-section {
+        padding: 12px;
+    }
+
+}
