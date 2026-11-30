@@ -205,48 +205,83 @@
 							<section class="form-section">
 								<h3>패키지 이미지</h3>
 
-								<div class="form-row">
-									<label>대표 이미지</label>
-									<input type="file" accept="image/*" @change="fnSelectThumbnail">
+								<!-- 대표 이미지 -->
+								<div class="form-row image-form-row">
+									<label>썸네일 이미지</label>
 
-									<div v-if="thumbnailPreview" class="image-preview">
-										<img :src="thumbnailPreview" alt="대표 이미지 미리보기">
-										<button type="button" class="btn btn-delete" @click="fnRemoveThumbnail">
-											이미지 제거
-										</button>
+									<div class="image-upload">
+										<input ref="thumbnailInput" type="file" accept="image/*"
+											@change="fnSelectThumbnail">
+
+										<div v-if="thumbnailFile" class="image-item thumbnail-item">
+											<p>{{ thumbnailFile.name }}</p>
+
+											<img :src="thumbnailPreview" alt="대표 이미지 미리보기">
+
+											<button type="button" class="btn btn-delete" @click="fnRemoveThumbnail">
+												삭제
+											</button>
+										</div>
+
+										<p v-else class="thumbnail-empty">
+											선택한 대표 이미지가 없습니다.
+										</p>
 									</div>
 								</div>
 
-								<div class="form-row">
+								<!-- 상세 이미지 -->
+								<div class="form-row image-form-row">
 									<label>상세 이미지</label>
-									<input type="file" accept="image/*" multiple @change="fnSelectImages">
 
-									<div class="image-list">
-										<div class="image-item" v-for="(image, index) in packageImageList" :key="index">
+									<div class="image-upload">
+										<input ref="packageImageInput" type="file" accept="image/*" multiple
+											@change="fnSelectImages">
 
-											<img :src="image.preview" alt="상세 이미지 미리보기">
+										<p class="image-guide">
+											이미지를 드래그하여 순서를 변경할 수 있습니다.
+										</p>
 
-											<div>
-												<button type="button" @click="fnMoveImage(index, -1)"
-													:disabled="index === 0">▲</button>
+										<div class="image-list">
+											<div v-for="(image, index) in packageImageList" :key="image.preview"
+												class="image-item" :class="{ dragging: draggingImageIndex === index }"
+												draggable="true" @dragstart="fnDragStart(index, $event)"
+												@dragover.prevent @drop.prevent="fnDropImage(index)"
+												@dragend="fnDragEnd">
+												<strong>{{ index + 1 }}번 이미지</strong>
 
-												<button type="button" @click="fnMoveImage(index, 1)"
-													:disabled="index === packageImageList.length - 1">▼</button>
+												<p>{{ image.file.name }}</p>
+
+												<img :src="image.preview" alt="상세 이미지 미리보기">
+
+												<label class="image-replace">
+													이미지 교체
+													<input type="file" accept="image/*"
+														@change="fnReplaceImage(index, $event)">
+												</label>
 
 												<button type="button" class="btn btn-delete"
 													@click="fnRemoveImage(index)">
-													삭제
+													이미지 삭제
 												</button>
 											</div>
 										</div>
+
+										<p v-if="packageImageList.length === 0" class="thumbnail-empty">
+											선택한 상세 이미지가 없습니다.
+										</p>
 									</div>
 								</div>
 							</section>
 
 							<!-- 버튼 -->
 							<div class="form-buttons">
-								<button type="button" class="btn btn-cancel" @click="fnMoveList">취소</button>
-								<button type="button" class="btn btn-save" @click="fnAddPackage">패키지 등록</button>
+								<button type="button" class="btn btn-cancel" @click="fnMoveList">
+									취소
+								</button>
+
+								<button type="button" class="btn btn-save" @click="fnAddPackage">
+									패키지 등록
+								</button>
 							</div>
 
 							<!-- 단품 검색 -->
@@ -279,8 +314,6 @@
 											<tr v-for="product in searchProductList" :key="product.productId">
 												<td>{{ product.productId }}</td>
 												<td>{{ product.productName }}</td>
-
-												<!-- DTO의 price 필드 사용 -->
 												<td>{{ fnFormatPrice(product.price) }}원</td>
 
 												<td>
@@ -317,7 +350,6 @@
 
 			<script>
 				const contextPath = "${pageContext.request.contextPath}";
-
 				const {createApp} = Vue;
 
 				createApp({
@@ -350,10 +382,13 @@
 								{value: "ETC", name: "기타"}
 							],
 
+							// 이미지
 							thumbnailFile: null,
 							thumbnailPreview: "",
 							packageImageList: [],
+							draggingImageIndex: null,
 
+							// 상품 검색
 							showProductModal: false,
 							productKeyword: "",
 							searchProductList: [],
@@ -370,20 +405,25 @@
 					},
 
 					methods: {
+
+						// 가격 형식
 						fnFormatPrice(price) {
 							return Number(price || 0).toLocaleString();
 						},
 
+						// 상품 검색창 열기
 						fnOpenProductSearch() {
 							this.showProductModal = true;
 							this.productPage = 1;
 							this.fnSearchProduct();
 						},
 
+						// 상품 검색창 닫기
 						fnCloseProductSearch() {
 							this.showProductModal = false;
 						},
 
+						// 상품 검색
 						fnSearchProduct() {
 							$.ajax({
 								url: contextPath + "/admin/product/list.dox",
@@ -404,12 +444,15 @@
 							});
 						},
 
+						// 상품 검색 페이지 변경
 						fnChangeProductPage(page) {
 							if (page < 1 || page > this.productTotalPage) return;
+
 							this.productPage = page;
 							this.fnSearchProduct();
 						},
 
+						// 구성 상품 추가
 						fnAddProduct(product) {
 							const exists = this.packageItemList.some(
 								item => String(item.productId) === String(product.productId)
@@ -423,23 +466,23 @@
 							this.packageItemList.push({
 								productId: product.productId,
 								productName: product.productName,
-
-								// 검색 결과의 price를 기존 productPrice 키에 저장
 								productPrice: product.price,
-
 								quantity: 1,
 								itemRole: "MAIN",
 								itemOrder: this.packageItemList.length + 1
 							});
 						},
 
+						// 구성 상품 삭제
 						fnRemoveItem(index) {
 							this.packageItemList.splice(index, 1);
 							this.fnUpdateItemOrder();
 						},
 
+						// 구성 상품 순서 변경
 						fnMoveItem(index, direction) {
 							const target = index + direction;
+
 							if (target < 0 || target >= this.packageItemList.length) return;
 
 							const temp = this.packageItemList[index];
@@ -449,12 +492,14 @@
 							this.fnUpdateItemOrder();
 						},
 
+						// 구성 상품 순서 갱신
 						fnUpdateItemOrder() {
 							this.packageItemList.forEach((item, index) => {
 								item.itemOrder = index + 1;
 							});
 						},
 
+						// 옵션 그룹 추가
 						fnAddExtra() {
 							this.packageExtraList.push({
 								extraType: "",
@@ -464,10 +509,12 @@
 							});
 						},
 
+						// 옵션 그룹 삭제
 						fnRemoveExtra(index) {
 							this.packageExtraList.splice(index, 1);
 						},
 
+						// 옵션 항목 추가
 						fnAddExtraOption(extra) {
 							extra.optionList.push({
 								optionName: "",
@@ -475,23 +522,37 @@
 							});
 						},
 
+						// 옵션 항목 삭제
 						fnRemoveExtraOption(extra, index) {
 							extra.optionList.splice(index, 1);
 						},
 
+						// 대표 이미지 선택
 						fnSelectThumbnail(event) {
 							const file = event.target.files[0];
+
 							if (!file) return;
+
+							if (this.thumbnailPreview) {
+								URL.revokeObjectURL(this.thumbnailPreview);
+							}
 
 							this.thumbnailFile = file;
 							this.thumbnailPreview = URL.createObjectURL(file);
 						},
 
+						// 대표 이미지 삭제
 						fnRemoveThumbnail() {
+							if (this.thumbnailPreview) {
+								URL.revokeObjectURL(this.thumbnailPreview);
+							}
+
 							this.thumbnailFile = null;
 							this.thumbnailPreview = "";
+							this.$refs.thumbnailInput.value = "";
 						},
 
+						// 상세 이미지 선택
 						fnSelectImages(event) {
 							const files = Array.from(event.target.files);
 
@@ -505,23 +566,66 @@
 							event.target.value = "";
 						},
 
+						// 상세 이미지 교체
+						fnReplaceImage(index, event) {
+							const file = event.target.files[0];
+
+							if (!file) return;
+
+							const image = this.packageImageList[index];
+
+							if (image.preview) {
+								URL.revokeObjectURL(image.preview);
+							}
+
+							image.file = file;
+							image.preview = URL.createObjectURL(file);
+
+							event.target.value = "";
+						},
+
+						// 상세 이미지 삭제
 						fnRemoveImage(index) {
+							const image = this.packageImageList[index];
+
+							if (image.preview) {
+								URL.revokeObjectURL(image.preview);
+							}
+
 							this.packageImageList.splice(index, 1);
 						},
 
-						fnMoveImage(index, direction) {
-							const target = index + direction;
-							if (target < 0 || target >= this.packageImageList.length) return;
+						// 이미지 드래그 시작
+						fnDragStart(index, event) {
+							this.draggingImageIndex = index;
 
-							const temp = this.packageImageList[index];
-							this.packageImageList[index] = this.packageImageList[target];
-							this.packageImageList[target] = temp;
+							event.dataTransfer.effectAllowed = "move";
+							event.dataTransfer.setData("text/plain", String(index));
 						},
 
+						// 이미지 드래그 위치 변경
+						fnDropImage(index) {
+							const from = this.draggingImageIndex;
+
+							if (from === null || from === index) return;
+
+							const image = this.packageImageList.splice(from, 1)[0];
+							this.packageImageList.splice(index, 0, image);
+
+							this.draggingImageIndex = null;
+						},
+
+						// 이미지 드래그 종료
+						fnDragEnd() {
+							this.draggingImageIndex = null;
+						},
+
+						// 목록 이동
 						fnMoveList() {
 							location.href = contextPath + "/admin/package/list.do";
 						},
 
+						// 패키지 등록
 						fnAddPackage() {
 							if (!this.packageInfo.packageName.trim()) {
 								alert("패키지명을 입력하세요.");
@@ -543,7 +647,9 @@
 								return;
 							}
 
-							if (this.packageItemList.some(item => !Number.isInteger(item.quantity) || item.quantity < 1)) {
+							if (this.packageItemList.some(item =>
+								!Number.isInteger(item.quantity) || item.quantity < 1
+							)) {
 								alert("구성 상품의 수량을 확인하세요.");
 								return;
 							}
@@ -561,10 +667,12 @@
 							formData.append("packagePurposeList", JSON.stringify(this.packagePurposeList));
 							formData.append("packageExtraList", JSON.stringify(this.packageExtraList));
 
+							// 대표 이미지
 							if (this.thumbnailFile) {
 								formData.append("thumbnailImage", this.thumbnailFile);
 							}
 
+							// 상세 이미지
 							this.packageImageList.forEach(item => {
 								formData.append("packageImageList", item.file);
 							});
@@ -588,7 +696,21 @@
 								}
 							});
 						}
+					},
+
+					// 미리보기 URL 정리
+					beforeUnmount() {
+						if (this.thumbnailPreview) {
+							URL.revokeObjectURL(this.thumbnailPreview);
+						}
+
+						this.packageImageList.forEach(image => {
+							if (image.preview) {
+								URL.revokeObjectURL(image.preview);
+							}
+						});
 					}
+
 				}).mount("#app");
 			</script>
 

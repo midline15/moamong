@@ -16,6 +16,11 @@ public class Product {
     private Long viewCount;
     private String createdAt;
     private String updatedAt;
+    
+    // 카테고리 관리용
+    private Long parentCategoryId;
+    private String mainCategoryName;
+    private String subCategoryName;
 
     //이미지 관리용
     private String thumbnailUrl;

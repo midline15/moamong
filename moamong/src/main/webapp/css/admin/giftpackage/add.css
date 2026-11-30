@@ -194,45 +194,136 @@
 	max-width: 300px;
 }
 
-/* 이미지 */
-.admin-package-add .image-preview {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 10px;
-	margin-top: 12px;
+
+/* 이미지 영역 */
+.admin-package-add .image-form-row {
+    align-items: flex-start;
 }
 
-.admin-package-add .image-preview img {
-	width: 180px;
-	height: 180px;
-	object-fit: cover;
-	border: 1px solid #eee;
-	border-radius: 6px;
+.admin-package-add .image-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
 }
 
+/* 파일 선택 */
+.admin-package-add .image-upload > input[type="file"] {
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 13px;
+}
+
+/* 이미지 안내 */
+.admin-package-add .image-guide {
+    margin: 0;
+    color: #888;
+    font-size: 13px;
+}
+
+/* 이미지 카드 목록 */
 .admin-package-add .image-list {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 15px;
-	margin-top: 15px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    margin-top: 10px;
 }
 
+/* 이미지 카드 */
 .admin-package-add .image-item {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	padding: 10px;
-	border: 1px solid #eee;
-	border-radius: 6px;
+    display: flex;
+    flex: 0 0 170px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 170px;
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fafafa;
+    box-sizing: border-box;
 }
 
-.admin-package-add .image-item img {
-	width: 150px;
-	height: 150px;
-	object-fit: cover;
-	border-radius: 5px;
+/* 카드 제목 */
+.admin-package-add .image-item strong {
+    font-size: 13px;
+    font-weight: 600;
 }
+
+/* 파일명 */
+.admin-package-add .image-item p {
+    width: 100%;
+    min-height: 30px;
+    margin: 0;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* 이미지 미리보기 */
+.admin-package-add .image-item img {
+    display: block;
+    width: 140px;
+    height: 135px;
+    object-fit: contain;
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
+    background: #fff;
+}
+
+/* 썸네일 카드 */
+.admin-package-add .thumbnail-item {
+    margin-top: 0;
+}
+
+/* 이미지 교체 */
+.admin-package-add .image-replace {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    color: #555;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.admin-package-add .image-replace input[type="file"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 6px;
+    font-size: 12px;
+}
+
+/* 이미지 버튼 */
+.admin-package-add .image-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 100%;
+}
+
+.admin-package-add .image-buttons button {
+    cursor: pointer;
+}
+
+.admin-package-add .image-buttons .btn-delete {
+    width: 100%;
+}
+
+/* 이미지 없음 */
+.admin-package-add .thumbnail-empty {
+    margin: 0;
+    color: #888;
+    font-size: 13px;
+}
+
 
 /* 하단 버튼 영역 */
 .admin-package-add .form-buttons {
@@ -383,4 +474,27 @@
 		flex: 1;
 		justify-content: flex-end;
 	}
+}
+
+
+/* 이미지 드래그 */
+.admin-package-add .image-list .image-item {
+    cursor: grab;
+    transition: opacity 0.2s, border-color 0.2s;
+}
+
+.admin-package-add .image-list .image-item:active {
+    cursor: grabbing;
+}
+
+.admin-package-add .image-list .image-item.dragging {
+    opacity: 0.4;
+    border: 1px dashed #555;
+}
+
+/* 카드 내부 조작 요소 */
+.admin-package-add .image-list .image-item input,
+.admin-package-add .image-list .image-item button,
+.admin-package-add .image-list .image-item label {
+    cursor: pointer;
 }
