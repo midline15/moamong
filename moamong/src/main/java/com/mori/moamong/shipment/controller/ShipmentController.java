@@ -58,4 +58,26 @@ public class ShipmentController {
         return shipmentService.getShipmentHistory(shipmentId);
     }
 
+    // 자동 배송조회 테스트
+    @RequestMapping(value = "/shipment/testTracking.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> testTracking() {
+
+        HashMap<String, Object> resultMap = new HashMap<>();
+
+        try {
+            shipmentService.updateTrackingStatus();
+
+            resultMap.put("result", "success");
+            resultMap.put("message", "배송조회 테스트 성공");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            resultMap.put("result", "fail");
+            resultMap.put("message", "배송조회 테스트 실패");
+        }
+
+        return resultMap;
+    }
 }

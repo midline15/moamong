@@ -11,12 +11,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mori.moamong.dto.Shipment;
 import com.mori.moamong.dto.ShipmentHistory;
 import com.mori.moamong.order.service.OrderService;
 import com.mori.moamong.shipment.mapper.ShipmentMapper;
@@ -47,7 +49,7 @@ public class ShipmentService {
         try {
 
             // 1. 테스트 운송장 번호 지정
-            String trackingNumber = "CA123456789KR";
+            String trackingNumber = map.get("trackingNumber").toString();
 
             // 2. 주문 ID 가져오기
             Long orderId = Long.parseLong(map.get("orderId").toString());
@@ -113,13 +115,11 @@ public class ShipmentService {
             }
 
             // 7. 주문 상태 변경
-            String orderStatus = shipmentStatus.equals("DELIVERED")
-                    ? "DELIVERED"
-                    : shipmentStatus.equals("RETURNED")
-                            ? "RETURNED"
-                            : "배송중";
+            if (shipmentStatus.equals("SHIPPING")
+                    || shipmentStatus.equals("DELIVERED")) {
 
-            orderService.updateAdminOrderStatus(orderId, orderStatus);
+                orderService.updateAdminOrderStatus(orderId, shipmentStatus);
+            }
 
             // 8. 결과 반환
             resultMap.put("result", "success");
@@ -196,5 +196,125 @@ public class ShipmentService {
         }
 
         return resultMap;
+    }
+
+    // 자동 배송조회 대상 목록 조회
+    public List<Shipment> getTrackingShipmentList() {
+        try {
+            return shipmentMapper.selectTrackingShipmentList();
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("배송조회 대상 목록 조회에 실패했습니다.", e);
+        }
+    }
+
+    // 자동 배송조회 및 주문 상태 업데이트
+    // @Scheduled(cron = "0 0 * * * *")
+    public void updateTrackingStatus() {
+
+        try {
+
+            // 1. 배송조회 대상 목록 가져오기
+            List<Shipment> shipmentList = getTrackingShipmentList();
+
+            // 2. 배송 건별로 조회
+            for (Shipment shipment : shipmentList) {
+
+                try {
+
+                    // 3. 택배넷 배송조회
+                    String trackingInfo = getTrackingInfo(shipment.getTrackingNumber());
+
+                    // 4. 응답 JSON 파싱
+                    JsonNode trackingJson = objectMapper.readTree(trackingInfo);
+
+                    // 배송 이력 저장
+                    JsonNode events = trackingJson.path("events");
+
+                    for (JsonNode event : events) {
+
+                        HashMap<String, Object> historyMap = new HashMap<>();
+
+                        historyMap.put("shipmentId", shipment.getShipmentId());
+                        historyMap.put("occurredAt", event.path("occurred_at_raw").asText());
+                        historyMap.put("location", event.path("location").asText());
+                        historyMap.put("statusText", event.path("status_text").asText());
+                        historyMap.put("stage", event.path("stage").asText());
+                        historyMap.put("timePrecision", event.path("time_precision").asText());
+
+                        int count = shipmentMapper.selectShipmentHistoryCount(historyMap);
+
+                        if (count == 0) {
+                            shipmentMapper.insertShipmentHistory(historyMap);
+                        }
+                    }
+
+                    String statusCode = trackingJson.path("status").path("code").asText();
+
+                    // 5. 택배넷 상태를 모아몽 상태로 변환
+                    String shipmentStatus;
+
+                    switch (statusCode) {
+                        case "accepted":
+                            shipmentStatus = "REGISTERED";
+                            break;
+
+                        case "in_transit":
+                        case "at_destination_terminal":
+                        case "out_for_delivery":
+                            shipmentStatus = "SHIPPING";
+                            break;
+
+                        case "delivered":
+                            shipmentStatus = "DELIVERED";
+                            break;
+
+                        case "returned":
+                            shipmentStatus = "RETURNED";
+                            break;
+
+                        default:
+                            System.out.println("처리할 수 없는 배송 상태: " + statusCode);
+                            continue;
+                    }
+
+                    // 6. 배송 상태가 변경된 경우에만 DB 업데이트
+                    if (!shipmentStatus.equals(shipment.getShipmentStatus())) {
+
+                        HashMap<String, Object> map = new HashMap<>();
+
+                        map.put("orderId", shipment.getOrderId());
+                        map.put("shipmentStatus", shipmentStatus);
+
+                        shipmentMapper.updateShipmentStatus(map);
+
+                        // 7. 주문 상태 업데이트
+                        if (shipmentStatus.equals("SHIPPING")
+                                || shipmentStatus.equals("DELIVERED")) {
+
+                            orderService.updateAdminOrderStatus(
+                                    shipment.getOrderId(),
+                                    shipmentStatus);
+                        }
+
+                        System.out.println(
+                                "배송 상태 변경: "
+                                        + shipment.getTrackingNumber()
+                                        + " / "
+                                        + shipmentStatus);
+                    }
+
+                } catch (Exception e) {
+
+                    // 특정 배송 건에서 오류가 나도 다음 배송 건은 계속 조회
+                    e.printStackTrace();
+                }
+            }
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+            throw new RuntimeException("자동 배송조회에 실패했습니다.", e);
+        }
     }
 }

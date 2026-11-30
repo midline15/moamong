@@ -5,6 +5,9 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.mori.moamong.dto.Order;
+import com.mori.moamong.dto.OrderStats;
+
 @Mapper
 public interface OrderMapper {
 
@@ -117,11 +120,17 @@ public interface OrderMapper {
     int toggleOrderItemReviewed(Long orderItemId);
 
     // 관리자 전체 주문 목록 조회
-    List<HashMap<String, Object>> selectAdminOrderList(HashMap<String, Object> map);
+    List<Order> selectAdminOrderList(HashMap<String, Object> map);
 
     // 관리자 전체 주문 개수 조회
     int selectAdminOrderCount();
 
     // 관리자 주문 상태 변경
     int updateAdminOrderStatus(HashMap<String, Object> map);
+
+    // 주문 상태 알림 발송을 위한 주문 정보 조회
+    Order selectOrderNotificationInfo(HashMap<String, Object> map);
+
+    // 주문 통계 조회
+    OrderStats selectAdminOrderStats();
 }

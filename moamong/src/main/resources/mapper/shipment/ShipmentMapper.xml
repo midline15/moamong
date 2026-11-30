@@ -30,12 +30,18 @@
         )
     </insert>
 
-    <!-- 배송 상태 변경 -->
+    <!-- 배송 상태 및 배송 시각 변경 -->
     <update id="updateShipmentStatus" parameterType="hashmap">
         UPDATE SHIPMENT
         SET shipment_status = #{shipmentStatus},
+            shipped_at = CASE
+                WHEN #{shipmentStatus} IN ('SHIPPING', 'DELIVERED')
+                THEN COALESCE(shipped_at, NOW())
+                ELSE shipped_at
+            END,
             delivered_at = CASE
-                WHEN #{shipmentStatus} = 'DELIVERED' THEN NOW()
+                WHEN #{shipmentStatus} = 'DELIVERED'
+                THEN COALESCE(delivered_at, NOW())
                 ELSE delivered_at
             END
         WHERE order_id = #{orderId}
@@ -77,5 +83,32 @@
         WHERE shipment_id = #{shipmentId}
         ORDER BY occurred_at ASC
 
+    </select>
+
+    <!-- 자동 배송조회 대상 목록 -->
+    <select id="selectTrackingShipmentList"
+            resultType="Shipment">
+        SELECT
+            shipment_id AS shipmentId,
+            order_id AS orderId,
+            tracking_number AS trackingNumber,
+            courier_name AS courierName,
+            courier_code AS courierCode,
+            shipment_status AS shipmentStatus
+        FROM SHIPMENT
+        WHERE shipment_status IN ('REGISTERED', 'SHIPPING')
+          AND tracking_number IS NOT NULL
+          AND tracking_number != ''
+        ORDER BY shipment_id ASC
+    </select>
+
+    <!-- 배송 이력 중복 확인 -->
+    <select id="selectShipmentHistoryCount" parameterType="hashmap" resultType="int">
+        SELECT COUNT(*)
+        FROM SHIPMENT_HISTORY
+        WHERE shipment_id = #{shipmentId}
+        AND occurred_at = #{occurredAt}
+        AND location = #{location}
+        AND status_text = #{statusText}
     </select>
 </mapper>
