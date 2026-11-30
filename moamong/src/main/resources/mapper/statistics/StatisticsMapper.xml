@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mori.moamong.statistics.mapper.StatisticsMapper">
+
+    <!-- ==========================================
+         매출 통계
+         매출 기준: ORDERS.FINAL_AMOUNT
+         유효 주문: PAID, 배송중, DELIVERED
+         시간 기준: DB UTC 저장 / 한국 시간 조회
+         ========================================== -->
+
+
+    <!-- 오늘 매출 -->
+    <select id="selectTodaySales" resultType="hashmap">
+        SELECT
+            IFNULL(SUM(final_amount), 0) AS salesAmount
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+          AND ordered_at >= DATE_SUB(
+                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR),
+                INTERVAL 9 HOUR
+          )
+          AND ordered_at &lt; DATE_SUB(
+                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR) + INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+          )
+    </select>
+
+
+    <!-- 이번 달 매출 -->
+    <select id="selectThisMonthSales" resultType="hashmap">
+        SELECT
+            IFNULL(SUM(final_amount), 0) AS salesAmount
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+          AND ordered_at >= DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ),
+                INTERVAL 9 HOUR
+          )
+          AND ordered_at &lt; DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ) + INTERVAL 1 MONTH,
+                INTERVAL 9 HOUR
+          )
+    </select>
+
+
+    <!-- 누적 매출 -->
+    <select id="selectTotalSales" resultType="hashmap">
+        SELECT
+            IFNULL(SUM(final_amount), 0) AS salesAmount
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+    </select>
+
+
+    <!-- 전체 유효 주문 건수 -->
+    <select id="selectTotalOrderCount" resultType="int">
+        SELECT
+            COUNT(*)
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+    </select>
+
+
+    <!-- 일별 매출 추이 -->
+    <select id="selectSalesTrend" parameterType="hashmap" resultType="hashmap">
+        SELECT
+            DATE_FORMAT(
+                DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d'
+            ) AS salesDate,
+            IFNULL(SUM(final_amount), 0) AS salesAmount
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+          AND ordered_at >= DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{startDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ),
+                INTERVAL 9 HOUR
+          )
+          AND ordered_at &lt; DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{endDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ) + INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+          )
+        GROUP BY DATE_FORMAT(
+            DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+            '%Y-%m-%d'
+        )
+        ORDER BY salesDate ASC
+    </select>
+
+
+    <!-- 단품 상품별 매출 순위 -->
+    <select id="selectProductSalesRank" parameterType="hashmap" resultType="hashmap">
+        SELECT
+            oi.product_id AS productId,
+            oi.item_name_snapshot AS productName,
+            SUM(oi.quantity) AS totalQuantity,
+            SUM(oi.line_amount) AS salesAmount
+        FROM ORDER_ITEM oi
+        INNER JOIN ORDERS o
+            ON oi.order_id = o.order_id
+        WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND o.final_amount IS NOT NULL
+          AND oi.product_id IS NOT NULL
+          AND oi.line_amount IS NOT NULL
+          AND o.ordered_at >= DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{startDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ),
+                INTERVAL 9 HOUR
+          )
+          AND o.ordered_at &lt; DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{endDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ) + INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+          )
+        GROUP BY
+            oi.product_id,
+            oi.item_name_snapshot
+        ORDER BY salesAmount DESC
+        LIMIT 10
+    </select>
+
+
+    <!-- 패키지별 매출 순위 -->
+    <select id="selectPackageSalesRank" parameterType="hashmap" resultType="hashmap">
+        SELECT
+            oi.package_id AS packageId,
+            oi.item_name_snapshot AS packageName,
+            SUM(oi.quantity) AS totalQuantity,
+            SUM(oi.line_amount) AS salesAmount
+        FROM ORDER_ITEM oi
+        INNER JOIN ORDERS o
+            ON oi.order_id = o.order_id
+        WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND o.final_amount IS NOT NULL
+          AND oi.package_id IS NOT NULL
+          AND oi.line_amount IS NOT NULL
+          AND o.ordered_at >= DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{startDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ),
+                INTERVAL 9 HOUR
+          )
+          AND o.ordered_at &lt; DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{endDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ) + INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+          )
+        GROUP BY
+            oi.package_id,
+            oi.item_name_snapshot
+        ORDER BY salesAmount DESC
+        LIMIT 10
+    </select>
+
+
+    <!-- 카테고리별 매출 비중
+         단품 상품만 집계하고 패키지는 제외 -->
+    <select id="selectCategorySales" parameterType="hashmap" resultType="hashmap">
+        SELECT
+            c.category_id AS categoryId,
+            c.category_name AS categoryName,
+            IFNULL(SUM(oi.line_amount), 0) AS salesAmount
+        FROM ORDER_ITEM oi
+        INNER JOIN ORDERS o
+            ON oi.order_id = o.order_id
+        INNER JOIN PRODUCT p
+            ON oi.product_id = p.product_id
+        INNER JOIN CATEGORY c
+            ON p.category_id = c.category_id
+        WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND o.final_amount IS NOT NULL
+          AND oi.product_id IS NOT NULL
+          AND oi.line_amount IS NOT NULL
+          AND o.ordered_at >= DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{startDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ),
+                INTERVAL 9 HOUR
+          )
+          AND o.ordered_at &lt; DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{endDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ) + INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+          )
+        GROUP BY
+            c.category_id,
+            c.category_name
+        ORDER BY salesAmount DESC
+    </select>
+
+
+    <!-- 최근 매출 내역 -->
+    <select id="selectRecentSales" resultType="hashmap">
+        SELECT
+            order_id AS orderId,
+            order_number AS orderNumber,
+            DATE_FORMAT(
+                DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s'
+            ) AS orderedAt,
+            final_amount AS finalAmount,
+            order_status AS orderStatus
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+        ORDER BY ordered_at DESC
+        LIMIT 5
+    </select>
+
+
+    <!-- ==========================================
+         매출 내역
+         ========================================== -->
+
+
+    <!-- 매출 내역 목록 -->
+    <select id="selectSalesList" parameterType="hashmap" resultType="hashmap">
+        SELECT
+            o.order_id AS orderId,
+            o.order_number AS orderNumber,
+
+            <!-- 주문에 포함된 상품명 및 수량 -->
+            (
+                SELECT GROUP_CONCAT(
+                    CONCAT(oi.item_name_snapshot, ' × ', oi.quantity)
+                    ORDER BY oi.order_item_id
+                    SEPARATOR ', '
+                )
+                FROM ORDER_ITEM oi
+                WHERE oi.order_id = o.order_id
+            ) AS productNames,
+
+            DATE_FORMAT(
+                DATE_ADD(o.ordered_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s'
+            ) AS orderedAt,
+
+            o.final_amount AS finalAmount,
+            o.order_status AS orderStatus,
+
+            (
+                SELECT p.payment_method
+                FROM PAYMENT p
+                WHERE p.order_id = o.order_id
+                ORDER BY p.payment_id DESC
+                LIMIT 1
+            ) AS paymentMethod
+
+        FROM ORDERS o
+        WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND o.final_amount IS NOT NULL
+
+        <if test="startDate != null and startDate != ''">
+            AND o.ordered_at >= DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{startDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ),
+                INTERVAL 9 HOUR
+            )
+        </if>
+
+        <if test="endDate != null and endDate != ''">
+            AND o.ordered_at &lt; DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{endDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ) + INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+            )
+        </if>
+
+        ORDER BY o.ordered_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+
+    <!-- 매출 내역 전체 건수 -->
+    <select id="selectSalesCount" parameterType="hashmap" resultType="int">
+        SELECT
+            COUNT(*)
+        FROM ORDERS o
+        WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND o.final_amount IS NOT NULL
+
+        <if test="startDate != null and startDate != ''">
+            AND o.ordered_at >= DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{startDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ),
+                INTERVAL 9 HOUR
+            )
+        </if>
+
+        <if test="endDate != null and endDate != ''">
+            AND o.ordered_at &lt; DATE_SUB(
+                STR_TO_DATE(
+                    CONCAT(#{endDate}, ' 00:00:00'),
+                    '%Y-%m-%d %H:%i:%s'
+                ) + INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+            )
+        </if>
+    </select>
+
+</mapper>

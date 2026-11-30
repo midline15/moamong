@@ -148,4 +148,12 @@ public class AdminController {
 
 		return "/admin/review/list";
 	}
+
+
+    // 관리자 콘솔 - 매출통계 화면
+	@RequestMapping("/admin/statistics/list.do")
+	public String statisticslist(Model model) throws Exception {
+
+		return "/admin/statistics/list";
+	}
 }
