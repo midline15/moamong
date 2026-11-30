@@ -1,13 +1,17 @@
-
 /* ==========================================
    관리자 리뷰 관리 페이지
    ========================================== */
 
 /* 전체 영역 */
 .content-area {
-    width: 100%;
-    padding: 24px 0;
-    color: #38342f;
+    color: #1f1e1d;
+}
+
+/* 페이지 제목 - 리뷰 관리 */
+.page-title h3 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #24211D;
 }
 
 /* ==========================================
@@ -23,27 +27,27 @@
 
 .stats-card {
     background: #fff;
-    border: 1px solid #e9e3d9;
+    border: 1px solid #DDD3C5;
     border-radius: 10px;
     padding: 22px 24px;
-    box-shadow: 0 2px 8px rgba(60, 45, 25, 0.04);
+    box-shadow: 0 2px 8px rgba(60, 45, 25, 0.06);
 }
 
 .stats-title {
     font-size: 14px;
-    color: #888074;
+    color: #74685A;
     margin-bottom: 12px;
 }
 
 .stats-value {
     font-size: 15px;
-    color: #777064;
+    color: #685D50;
 }
 
 .stats-value strong {
     font-size: 28px;
     font-weight: 700;
-    color: #38342f;
+    color: #302A24;
     margin-right: 4px;
 }
 
@@ -53,7 +57,7 @@
 
 .review-search {
     background: #fff;
-    border: 1px solid #e9e3d9;
+    border: 1px solid #DDD3C5;
     border-radius: 10px;
     padding: 24px;
     margin-bottom: 28px;
@@ -63,7 +67,7 @@
     font-size: 17px;
     font-weight: 700;
     margin-bottom: 22px;
-    color: #38342f;
+    color: #302A24;
 }
 
 .search-row {
@@ -84,7 +88,7 @@
 .search-item label {
     font-size: 13px;
     font-weight: 600;
-    color: #6f685e;
+    color: #625649;
 }
 
 .search-item input,
@@ -92,17 +96,17 @@
     width: 100%;
     height: 40px;
     padding: 0 12px;
-    border: 1px solid #ded8ce;
+    border: 1px solid #D3C6B5;
     border-radius: 6px;
     background: #fff;
-    color: #38342f;
+    color: #302A24;
     font-size: 13px;
     outline: none;
 }
 
 .search-item input:focus,
 .search-item select:focus {
-    border-color: #a58b68;
+    border-color: #94744D;
 }
 
 .search-buttons {
@@ -123,13 +127,13 @@
 
 .btn-reset {
     background: #fff;
-    border: 1px solid #d8d0c4;
-    color: #625b51;
+    border: 1px solid #D3C6B5;
+    color: #5B5044;
 }
 
 .btn-search {
-    background: #9b8261;
-    border: 1px solid #9b8261;
+    background: #8B704F;
+    border: 1px solid #8B704F;
     color: #fff;
 }
 
@@ -139,7 +143,7 @@
 
 .review-list {
     background: #fff;
-    border: 1px solid #e9e3d9;
+    border: 1px solid #DDD3C5;
     border-radius: 10px;
     padding: 24px;
 }
@@ -154,12 +158,12 @@
 .list-header h3 {
     font-size: 17px;
     font-weight: 700;
-    color: #38342f;
+    color: #302A24;
 }
 
 .list-header span {
     font-size: 13px;
-    color: #8b8275;
+    color: #74685A;
 }
 
 /* 테이블 */
@@ -171,26 +175,26 @@
 }
 
 .review-table th {
-    background: #f7f4ef;
-    color: #655d52;
+    background: #E8E8E6;
+    color: #514F4B;
     font-weight: 600;
     padding: 15px 10px;
-    border-top: 1px solid #e9e3d9;
-    border-bottom: 1px solid #e9e3d9;
+    border-top: 1px solid #D6D5D2;
+    border-bottom: 1px solid #D6D5D2;
     text-align: center;
 }
 
 .review-table td {
     padding: 16px 10px;
-    border-bottom: 1px solid #eeeae4;
-    color: #514b43;
+    border-bottom: 1px solid #DCDAD6;
+    color: #484038;
     text-align: center;
     vertical-align: middle;
     word-break: break-word;
 }
 
 .review-table tbody tr:hover {
-    background: #fcfaf7;
+    background: #FAF7F2;
 }
 
 /* 열 너비 */
@@ -227,9 +231,6 @@
    ========================================== */
 
 .product-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     text-align: left !important;
 }
 
@@ -238,7 +239,7 @@
     height: 48px;
     object-fit: cover;
     border-radius: 6px;
-    border: 1px solid #eee8df;
+    border: 1px solid #E8E0D6;
     flex-shrink: 0;
 }
 
@@ -248,14 +249,14 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    background: #f5f2ed;
+    background: #F0EBE3;
     border-radius: 6px;
-    color: #aaa196;
+    color: #8B8073;
     font-size: 10px;
     flex-shrink: 0;
 }
 
-.product-info > div {
+.product-info>div {
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -270,7 +271,7 @@
 
 .product-type {
     font-size: 10px;
-    color: #a18b6d;
+    color: #94744D;
 }
 
 /* ==========================================
@@ -283,7 +284,7 @@
 }
 
 .review-rating span {
-    color: #d4a34c;
+    color: #C58D32;
 }
 
 /* ==========================================
@@ -296,7 +297,7 @@
 
 .review-text {
     line-height: 1.6;
-    color: #514b43;
+    color: #484038;
     overflow-wrap: anywhere;
 }
 
@@ -312,7 +313,7 @@
     height: 42px;
     object-fit: cover;
     border-radius: 5px;
-    border: 1px solid #eee8df;
+    border: 1px solid #E8E0D6;
 }
 
 .more-images {
@@ -322,8 +323,8 @@
     width: 42px;
     height: 42px;
     border-radius: 5px;
-    background: #f2eee8;
-    color: #796c5c;
+    background: #EAE2D7;
+    color: #6B5945;
     font-size: 12px;
     font-weight: 600;
 }
@@ -341,13 +342,13 @@
 }
 
 .status-badge.active {
-    background: #edf3eb;
-    color: #65815d;
+    background: #E1EAF4;
+    color: #4B6F96;
 }
 
 .status-badge.hidden {
-    background: #f6ece8;
-    color: #a66e5c;
+    background: #F2E1DA;
+    color: #9B614D;
 }
 
 /* ==========================================
@@ -363,16 +364,18 @@
     cursor: pointer;
 }
 
+/* 숨김 버튼 */
 .btn-hide {
-    background: #fff;
-    border: 1px solid #d9b8ad;
-    color: #a56d5d;
+    background: #F5E5D5;
+    border: 1px solid #D8B28D;
+    color: #986440;
 }
 
+/* 복구 버튼 */
 .btn-restore {
-    background: #f4f0e8;
-    border: 1px solid #d9cbb6;
-    color: #816c4f;
+    background: #E4EFE5;
+    border: 1px solid #AAC7AD;
+    color: #4D7655;
 }
 
 /* ==========================================
@@ -391,17 +394,17 @@
     min-width: 34px;
     height: 34px;
     padding: 0 10px;
-    border: 1px solid #e3ddd3;
+    border: 1px solid #DDD3C5;
     border-radius: 5px;
     background: #fff;
-    color: #71695e;
+    color: #685D50;
     font-size: 12px;
     cursor: pointer;
 }
 
 .pagination button.active {
-    background: #9b8261;
-    border-color: #9b8261;
+    background: #8B704F;
+    border-color: #8B704F;
     color: #fff;
 }
 
@@ -442,4 +445,44 @@
         align-items: stretch;
     }
 
+}
+
+/* 리뷰 테이블 행 및 셀 경계선 정렬 */
+.review-table {
+    border-collapse: collapse;
+}
+
+.review-table td {
+    border-bottom: 1px solid #E8E0D6;
+}
+
+/* 리뷰 사진 영역 */
+.review-images {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+/* 화면에서 제거 버튼 */
+.btn-remove-screen {
+    padding: 7px 10px;
+    margin-top: 5px;
+    border-radius: 5px;
+    background: #F2E1DA;
+    border: 1px solid #D5A99A;
+    color: #8F5143;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-remove-screen:hover {
+    background: #EBD2C9;
+}
+
+/* 삭제된 리뷰 상태 */
+.status-badge.deleted {
+    background: #E8E5E1;
+    color: #625B54;
 }

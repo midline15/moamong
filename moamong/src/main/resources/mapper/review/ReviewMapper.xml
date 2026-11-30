@@ -500,7 +500,7 @@
     </select>
 
 
-    <!-- 관리자 리뷰 상태 변경 -->
+        <!-- 관리자 리뷰 상태 변경 및 복구 -->
     <update id="updateAdminReviewStatus"
         parameterType="hashmap">
 
@@ -509,7 +509,6 @@
             REVIEW_STATUS = #{reviewStatus},
             UPDATED_AT = NOW()
         WHERE REVIEW_ID = #{reviewId}
-          AND REVIEW_STATUS != 'DELETE'
 
     </update>
 

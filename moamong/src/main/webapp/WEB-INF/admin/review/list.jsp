@@ -36,7 +36,7 @@
                 </div>
 
                 <div class="breadcrumb">
-                    상품 관리 / 리뷰 관리
+                    리뷰 관리
                 </div>
 
                 <div class="content-area">
@@ -96,6 +96,7 @@
                                     <option value="">전체 상태</option>
                                     <option value="ACTIVE">정상</option>
                                     <option value="HIDDEN">숨김</option>
+                                    <option value="DELETE">삭제</option>
                                 </select>
                             </div>
 
@@ -251,7 +252,7 @@
                                     <td>
                                         <span
                                             class="status-badge"
-                                            :class="review.reviewStatus === 'ACTIVE' ? 'active' : 'hidden'">
+                                            :class="fnStatusClass(review.reviewStatus)">
 
                                             {{ fnStatusName(review.reviewStatus) }}
 
@@ -281,6 +282,25 @@
                                             @click="fnChangeStatus(review, 'DELETE')">
                                             삭제
                                         </button>
+
+                                        <!-- 삭제된 리뷰 관리 -->
+                                        <template v-if="review.reviewStatus === 'DELETE'">
+
+                                            <!-- 삭제된 리뷰 복구 -->
+                                            <button
+                                                class="btn-restore"
+                                                @click="fnChangeStatus(review, 'ACTIVE')">
+                                                복구
+                                            </button>
+
+                                            <!-- 관리자 화면에서만 제거 -->
+                                            <button
+                                                class="btn-remove-screen"
+                                                @click="fnRemoveFromScreen(review)">
+                                                화면에서 제거
+                                            </button>
+
+                                        </template>
 
                                     </td>
 
@@ -348,7 +368,6 @@
 
         const app = Vue.createApp({
 
-            // 화면 데이터
             data() {
 
                 return {
@@ -383,7 +402,6 @@
 
             },
 
-            // 계산된 데이터
             computed: {
 
                 // 전체 페이지 수
@@ -422,7 +440,6 @@
 
             },
 
-            // 화면 함수
             methods: {
 
                 // 관리자 리뷰 목록 조회
@@ -526,6 +543,19 @@
 
                 },
 
+                // 리뷰 상태별 배지 CSS
+                fnStatusClass(status) {
+
+                    const classMap = {
+                        ACTIVE: "active",
+                        HIDDEN: "hidden",
+                        DELETE: "deleted"
+                    };
+
+                    return classMap[status] || "";
+
+                },
+
                 // 리뷰 상태 변경
                 fnChangeStatus(review, status) {
 
@@ -536,7 +566,7 @@
                     } else if (status === "ACTIVE") {
                         message = "이 리뷰를 다시 정상 상태로 복구하시겠습니까?";
                     } else if (status === "DELETE") {
-                        message = "이 리뷰를 삭제 처리하시겠습니까?\n삭제 후에는 기본 리뷰 목록에서 조회되지 않습니다.";
+                        message = "이 리뷰를 삭제 처리하시겠습니까?\n삭제 후에는 삭제 상태로 목록에 표시됩니다.";
                     }
 
                     if (!confirm(message)) {
@@ -582,6 +612,30 @@
                     });
 
                 },
+
+
+
+
+                // 삭제된 리뷰를 현재 화면에서만 제거
+                fnRemoveFromScreen(review) {
+
+                    if (!confirm("이 리뷰를 현재 화면 목록에서 제거하시겠습니까?\nDB 데이터는 삭제되지 않습니다.")) {
+                        return;
+                    }
+
+                    // 현재 화면의 리뷰 목록에서 해당 리뷰만 제외
+                    this.reviewList = this.reviewList.filter(item => {
+                        return item.reviewId !== review.reviewId;
+                    });
+
+                    // 화면에 표시되는 전체 개수도 1 감소
+                    this.totalCount = Math.max(0, this.totalCount - 1);
+
+                    alert("현재 화면에서 리뷰가 제거되었습니다.");
+                },
+
+
+
 
                 // 검색
                 fnSearch() {
@@ -631,7 +685,6 @@
 
             },
 
-            // 최초 실행
             mounted() {
 
                 this.fnList();
