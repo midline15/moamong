@@ -569,12 +569,7 @@
 
                 // 장바구니 담기
                 fnAddCart: function () {
-
                     let self = this;
-
-                    if (!confirm("장바구니에 패키지를 담으시겠습니까?")) {
-                        return;
-                    }
 
                     // 패키지 구성 상품 선택 정보
                     let packageItems = self.packageItems.map(function (item) {
@@ -584,12 +579,16 @@
                         };
                     });
 
-                    // 패키지 추가 옵션 선택 정보
-                    let packageExtras = self.packageExtras.map(function (extra) {
-                        return {
-                            packageExtraOptionId: self.selectedPackageExtras[extra.packageExtraId]
-                        };
-                    });
+                    // 패키지 추가 옵션 선택 정보 (미선택 옵션 제외)
+                    let packageExtras = self.packageExtras
+                        .filter(function (extra) {
+                            return self.selectedPackageExtras[extra.packageExtraId];
+                        })
+                        .map(function (extra) {
+                            return {
+                                packageExtraOptionId: self.selectedPackageExtras[extra.packageExtraId]
+                            };
+                        });
 
                     // 서버 전송 데이터
                     let param = {
@@ -607,17 +606,27 @@
                         data: JSON.stringify(param),
                         success: function (data) {
                             if (data.result === "success") {
-                                alert(data.message);
+                                if (confirm((data.message || "장바구니에 패키지가 담겼습니다.") + "\n장바구니로 이동하시겠습니까?")) {
+                                    location.href = "${pageContext.request.contextPath}/cart/list.do";
+                                }
                             } else {
                                 alert(data.message || "장바구니 담기에 실패했습니다.");
+                                if (data.message && data.message.indexOf("로그인") !== -1) {
+                                    location.href = "${pageContext.request.contextPath}/member/login.do";
+                                }
                             }
                         },
                         error: function (xhr) {
-                            alert(JSON.parse(xhr.responseText).message);
+                            if (xhr.status === 401) {
+                                alert("로그인이 필요한 서비스입니다.");
+                                location.href = "${pageContext.request.contextPath}/member/login.do";
+                            } else {
+                                alert("장바구니 담기 중 오류가 발생했습니다.");
+                            }
                         }
                     });
-
                 },
+
 
                 // 구매하기
                 fnBuy: function () {

@@ -481,10 +481,6 @@
                 fnAddCart: function () {
                     let self = this;
 
-                    if (!confirm("장바구니에 상품을 담으시겠습니까?")) {
-                        return;
-                    }
-
                     let param = {
                         productId: self.productId,
                         quantity: self.quantity
@@ -496,16 +492,24 @@
                         type: "POST",
                         data: param,
                         success: function (data) {
-
                             if (data.result === "success") {
-                                alert(data.message);
+                                if (confirm((data.message || "장바구니에 상품이 담겼습니다.") + "\n장바구니로 이동하시겠습니까?")) {
+                                    location.href = "${pageContext.request.contextPath}/cart/list.do";
+                                }
                             } else {
                                 alert(data.message || "장바구니 담기에 실패했습니다.");
+                                if (data.message && data.message.indexOf("로그인") !== -1) {
+                                    location.href = "${pageContext.request.contextPath}/member/login.do";
+                                }
                             }
-
                         },
                         error: function (xhr) {
-                            alert(xhr.responseText);
+                            if (xhr.status === 401) {
+                                alert("로그인이 필요한 서비스입니다.");
+                                location.href = "${pageContext.request.contextPath}/member/login.do";
+                            } else {
+                                alert("장바구니 담기 중 오류가 발생했습니다.");
+                            }
                         }
                     });
                 },

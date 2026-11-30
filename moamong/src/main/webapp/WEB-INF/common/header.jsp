@@ -137,24 +137,26 @@
 <script>
 (function() {
     const typeMap = { 
-        COUPON: "쿠폰", 
+        COUPON: "쿠폰",
+        POINT: "포인트",
         ORDER: "주문", 
         DELIVERY: "배송현황", 
         RETURN: "반품", 
         INQUIRY: "고객센터", 
-        REVIEW: "리뷰", 
+        REVIEW: "리뷰",
         SECURITY: "보안" 
     };
 
-    function getNotiTargetUrl(item) {
+        function getNotiTargetUrl(item) {
         const type = item.notificationType;
         const relId = item.relatedId;
-        if (type === "COUPON") return "/member/myCoupon.do";
+        if (type === "COUPON") return "/coupon/mylist.do";
+        if (type === "POINT") return "/point/history.do";
         if (type === "ORDER" || type === "DELIVERY") {
             return relId ? ("/order/detail.do?orderId=" + relId) : "/order/list.do";
         }
         if (type === "RETURN") return "/order/cancel-list.do";
-        if (type === "INQUIRY") return "/inquiry/myList.do";
+        if (type === "INQUIRY") return relId ? ("/inquiry/view.do?inqId=" + relId) : "/inquiry/list.do";
         if (type === "REVIEW") return "/review/myReview.do";
         if (type === "SECURITY") return "/member/edit.do";
         return "/notification/list.do";
