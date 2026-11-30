@@ -1,9 +1,11 @@
+
 package com.mori.moamong.product.controller;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 public class ProductController {
 	private final ProductService productService;
 	private final CategoryService categoryService;
+	private final Environment environment;
 
 	// 상품 카테고리별 목록으로 이동
 	@RequestMapping("/product/list.do")
@@ -137,6 +140,10 @@ public class ProductController {
 	public String add(Model model, @RequestParam HashMap<String, Object> map,
 			@RequestParam(value = "productImageList", required = false) MultipartFile[] productImageList,
 			@RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage) throws Exception {
+
+		System.out.println("max-file-size: " + environment.getProperty("spring.servlet.multipart.max-file-size"));
+
+		System.out.println("max-request-size: " + environment.getProperty("spring.servlet.multipart.max-request-size"));
 
 		HashMap<String, Object> resultMap = new HashMap<String, Object>();
 

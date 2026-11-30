@@ -36,23 +36,35 @@
 		WHERE rowNum &lt; 5
 		ORDER BY category_id, rowNum
 	</select>
-	<select id="selectProductListBySubCategory" resultType="Product"> SELECT
-		P.*, ( SELECT PI.image_url FROM PRODUCT_IMAGE PI WHERE PI.product_id =
-		P.product_id AND PI.display_order = 1 ) AS thumbnailUrl FROM PRODUCT P
-		WHERE P.category_id = #{categoryId} <choose>
-			<when test="sortType == 'price'"> ORDER BY price <choose>
-					<when test="priceSortOrder == 'DESC'">DESC</when>
-					<otherwise>ASC</otherwise>
-				</choose>
-			</when>
-			<when test="sortType == 'popular'">
-				ORDER BY view_count DESC
-			</when>
-			<otherwise>
-				ORDER BY created_at DESC
-			</otherwise>
-		</choose>
-		LIMIT #{limit} OFFSET #{offset} </select>
+	<select id="selectProductListBySubCategory" resultType="Product">
+    SELECT
+        P.*,
+        (
+            SELECT PI.image_url
+            FROM PRODUCT_IMAGE PI
+            WHERE PI.product_id = P.product_id
+            AND PI.image_type = 'THUMBNAIL'
+            LIMIT 1
+        ) AS thumbnailUrl
+    FROM PRODUCT P
+    WHERE P.category_id = #{categoryId}
+    <choose>
+        <when test="sortType == 'price'">
+            ORDER BY price
+            <choose>
+                <when test="priceSortOrder == 'DESC'">DESC</when>
+                <otherwise>ASC</otherwise>
+            </choose>
+        </when>
+        <when test="sortType == 'popular'">
+            ORDER BY view_count DESC
+        </when>
+        <otherwise>
+            ORDER BY created_at DESC
+        </otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+</select>
 
 	<select id="selectProductCountBySubCategory" resultType="int">
 		SELECT COUNT(*)

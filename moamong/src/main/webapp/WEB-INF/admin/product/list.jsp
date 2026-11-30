@@ -356,8 +356,7 @@
                         },
 
                         error: function(xhr, status, error) {
-                            console.log(xhr.responseText);
-                            console.log(error);
+                    
 
                             self.productList = [];
                             self.totalCount = 0;
