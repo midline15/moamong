@@ -13,7 +13,6 @@
 		<script src="/js/page-change.js"></script>
 
 		<link rel="stylesheet" href="/css/admin/adminLayout.css">
-		<link rel="stylesheet" href="/css/admin/default.css">
 		<link rel="stylesheet" href="/css/admin/member/list.css">
 	</head>
 

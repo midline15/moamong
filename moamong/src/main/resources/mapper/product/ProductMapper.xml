@@ -3,38 +3,39 @@
 <mapper namespace="com.mori.moamong.product.mapper.ProductMapper">
 
 	<select id="selectProductListByMainCategory" resultType="Product">
-		SELECT
-		product_id,
-		product_name,
-		category_id,
-		category_name,
-		thumbnailUrl
-		FROM (
-		SELECT
-		p.product_id,
-		p.product_name,
-		p.category_id,
-		c.category_name,
-		(
-		SELECT pi.image_url
-		FROM PRODUCT_IMAGE pi
-		WHERE pi.product_id = p.product_id
-		AND pi.display_order = 0
-		) AS thumbnailUrl,
-		ROW_NUMBER() OVER (
-		PARTITION BY p.category_id
-		ORDER BY p.created_at DESC
-		) AS rowNum
-		FROM PRODUCT p
-		JOIN CATEGORY c
-		ON p.category_id = c.category_id
-		WHERE c.parent_category_id = #{categoryId}
-		AND c.category_depth = 2
-		) AS productList
-		WHERE rowNum &lt;= 5
-		ORDER BY category_id, rowNum
-	</select>
-
+    SELECT
+        product_id,
+        product_name,
+        category_id,
+        category_name,
+        price,
+        thumbnailUrl
+    FROM (
+        SELECT
+            p.product_id,
+            p.product_name,
+            p.category_id,
+            c.category_name,
+            p.price,
+            (
+                SELECT pi.image_url
+                FROM PRODUCT_IMAGE pi
+                WHERE pi.product_id = p.product_id
+                AND pi.display_order = 0
+            ) AS thumbnailUrl,
+            ROW_NUMBER() OVER (
+                PARTITION BY p.category_id
+                ORDER BY p.created_at DESC
+            ) AS rowNum
+        FROM PRODUCT p
+        JOIN CATEGORY c
+            ON p.category_id = c.category_id
+        WHERE c.parent_category_id = #{categoryId}
+        AND c.category_depth = 2
+    ) AS productList
+    WHERE rowNum &lt; 5
+    ORDER BY category_id, rowNum
+</select>
 	<select id="selectProductListBySubCategory" resultType="Product"> SELECT
 		P.*, ( SELECT PI.image_url FROM PRODUCT_IMAGE PI WHERE PI.product_id =
 		P.product_id AND PI.display_order = 1 ) AS thumbnailUrl FROM PRODUCT P

@@ -123,15 +123,24 @@
 									등록된 상세 이미지가 없습니다.
 								</p>
 							</section>
+							<!--버튼 -->
 							<div class="form-buttons">
-								<div class="form-actions">
-									<button type="button" class="btn-cancel" @click="fnCancel">취소</button>
-									<button type="button" class="btn-submit" @click="fnProductEdit">상품 수정</button>
-								</div>
+							    <!-- 왼쪽 삭제 버튼 -->
+							    <div class="form-remove">
+							        <button type="button" class="btn-cancel" @click="fnRemove">
+							            삭제
+							        </button>
+							    </div>
 
-								<div class="form-remove">
-									<button type="button" class="btn-cancel" @click="fnRemove">상품삭제</button>
-								</div>
+							    <!-- 오른쪽 취소 및 수정 버튼 -->
+							    <div class="form-actions">
+							        <button type="button" class="btn-cancel" @click="fnCancel">
+							            취소
+							        </button>
+							        <button type="button" class="btn-submit" @click="fnProductEdit">
+							            수정
+							        </button>
+							    </div>
 							</div>
 
 						</div>
