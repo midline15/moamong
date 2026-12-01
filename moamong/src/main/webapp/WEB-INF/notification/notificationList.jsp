@@ -124,13 +124,16 @@
             fnTypeLabel(t) { 
                 return { 
                     COUPON: "쿠폰", 
+                    POINT: "포인트",
                     ORDER: "주문", 
                     DELIVERY: "배송 정보", 
                     RETURN: "반품", 
+                    REVIEW: "리뷰",
                     SECURITY: "보안",
                     INQUIRY: "고객센터" 
                 }[t] || t; 
             },
+
             fnLoad() {
                 let self = this;
                 $.post("/notification/list.dox", { tab: this.tab }, function(res) {

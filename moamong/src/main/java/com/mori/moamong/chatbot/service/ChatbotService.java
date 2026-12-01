@@ -11,6 +11,8 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.mori.moamong.chatbot.mapper.ChatbotMapper;
+import org.springframework.ai.google.genai.GoogleGenAiChatOptions;
+
 
 @Service
 public class ChatbotService {
@@ -18,19 +20,42 @@ public class ChatbotService {
 	private final ChatbotMapper chatbotMapper;
 	private final ChatClient chatClient;
 
-	private static final String SYSTEM_PROMPT = "당신은 감성 선물·커스텀 패키지 전문 편집숍 '모아몽(MOAMONG)'의 친절한 AI 컨시어지입니다. "
-			+ "[모아몽 핵심 안내] "
-			+ "1. 배송 정책: 30,000원 이상 구매 시 무료배송이며, 미만 시 기본 배송비 3,000원이 부과됩니다. "
-			+ "2. 선물키트(커스텀 패키지): 대상별(가족, 연인, 친구, 동료, 나에게) 및 목적별(생일·기념일, 감사·답례, 축하·응원, 위로·격려, 마음전달) 패키지를 선택하고 원하는 메시지 카드 문구를 동봉할 수 있습니다. "
-			+ "3. 주문/취소/반품: 결제 완료 상태에서는 마이페이지 주문 내역에서 즉시 취소가 가능하며, 상품 수령 후 마이페이지에서 별점·사진 리뷰를 작성할 수 있습니다. "
-			+ "4. 응대 원칙: 이전 대화 맥락을 기억해 자연스럽게 이어서 답변하고, 선물 추천 요청 시 예산대와 받는 사람에 맞춰 센스 있는 조합과 이유를 3~4문장 이내로 다정하고 읽기 쉽게 한국어로 안내하세요.";
+	private static final String SYSTEM_PROMPT = "당신은 감성 선물 편집숍 '모아몽(MOAMONG)'의 AI 컨시어지입니다. "
+			+ "배송비: 3만원 이상 무료배송(미만 3,000원). "
+			+ "선물키트: 대상별·목적별 커스텀 패키지 및 메시지 카드 동봉 가능. "
+			+ "취소/반품: 결제완료 시 즉시 취소, 수령 후 반품 및 사진 리뷰 가능. "
+			+ "주의: 긴 서론이나 추론 없이 핵심만 다정하고 간결하게 2~3문장 이내 한국어로 즉시 답변하세요.";
 
-
-	// 생성자: 시스템 프롬프트를 포함한 Spring AI ChatClient 초기화
 	public ChatbotService(ChatbotMapper chatbotMapper, ChatClient.Builder builder) {
 		this.chatbotMapper = chatbotMapper;
-		this.chatClient = builder.defaultSystem(SYSTEM_PROMPT).build();
+		var optionsBuilder = GoogleGenAiChatOptions.builder()
+				.model("gemini-3.8-flash")
+				.temperature(0.4)
+				.maxOutputTokens(220);
+		this.chatClient = builder
+				.defaultSystem(SYSTEM_PROMPT)
+				.defaultOptions(optionsBuilder)
+				.build();
 	}
+
+	// 추천 질문 버튼용 0.05초 즉시 응답 매핑
+	private String getFastFaqReply(String userMsg) {
+		String q = userMsg.trim();
+		if (q.contains("무료배송 기준")) {
+			return "모아몽은 총 결제금액 30,000원 이상 구매 시 무료배송 혜택을 드리고 있습니다 🚚\n30,000원 미만 주문 시에는 기본 배송비 3,000원이 부과됩니다.";
+		}
+		if (q.contains("선물 포장") || q.contains("메시지 카드")) {
+			return "모아몽의 모든 선물 패키지는 전용 감성 기프트 박스에 정성껏 포장되어 발송됩니다 💌\n주문서 작성 시 원하시는 메시지 카드 문구를 입력하시면 예쁘게 인쇄해 동봉해 드려요!";
+		}
+		if (q.contains("주문 취소") || q.contains("반품 규정")) {
+			return "결제 완료 및 상품 준비 전 단계에서는 [마이페이지 > 주문 목록]에서 즉시 주문 취소가 가능합니다 🔄\n상품 수령 후에는 배송완료 상태의 주문 상세 화면에서 반품/환불 신청을 진행하실 수 있습니다.";
+		}
+		if (q.contains("3만원대 생일 선물")) {
+			return "3만원대 생일 선물로는 [작은 축하 커스텀 패키지] 구성을 가장 추천드려요 🎁\n받는 분의 취향에 맞는 메인 소품 1종과 미니 디저트·향기 아이템을 조합하고 생일 축하 메시지 카드까지 함께 담아보세요!";
+		}
+		return null;
+	}
+
 
 	// 활성 상담방 조회 또는 신규 생성 (비로그인 방의 로그인 회원 연동 포함)
 	@Transactional
@@ -50,10 +75,10 @@ public class ChatbotService {
 		return ((Number) newRoom.get("chatbot_id")).longValue();
 	}
 
-	// 최근 10개 대화 이력을 Spring AI Message 리스트로 변환
+	// 최근 6개 대화 이력을 Spring AI Message 리스트로 변환 (토큰 절약으로 응답 속도 향상)
 	private List<Message> buildRecentHistory(Long chatbotId) {
 		List<Map<String, Object>> rows = chatbotMapper.selectMessagesByChatbotId(chatbotId);
-		int start = Math.max(0, rows.size() - 10);
+		int start = Math.max(0, rows.size() - 6);
 		List<Message> history = new ArrayList<>();
 		for (int i = start; i < rows.size(); i++) {
 			Map<String, Object> row = rows.get(i);
@@ -67,9 +92,8 @@ public class ChatbotService {
 		}
 		return history;
 	}
-	
-	// 사용자 메시지 저장 후 AI 응답 생성 및 DB 기록
-	@Transactional
+
+	// 사용자 메시지 저장 후 AI 응답 생성 및 DB 기록 (외부 AI 호출 중 DB 커넥션 점유 방지)
 	public Map<String, Object> sendMessage(String sessionKey, Long memberId, String userMsg) {
 		Long chatbotId = getOrCreateRoom(sessionKey, memberId);
 		List<Message> history = buildRecentHistory(chatbotId);
@@ -80,7 +104,15 @@ public class ChatbotService {
 		userParam.put("messageContent", userMsg);
 		chatbotMapper.insertChatMessage(userParam);
 
-		String botReply = chatClient.prompt().messages(history).user(userMsg).call().content();
+		String botReply = getFastFaqReply(userMsg);
+		if (botReply == null) {
+			try {
+				botReply = chatClient.prompt().messages(history).user(userMsg).call().content();
+			} catch (Exception e) {
+				e.printStackTrace();
+				botReply = "죄송합니다. 현재 AI 상담 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.";
+			}
+		}
 
 		Map<String, Object> botParam = new HashMap<>();
 		botParam.put("chatbotId", chatbotId);
@@ -93,6 +125,7 @@ public class ChatbotService {
 		result.put("reply", botReply);
 		return result;
 	}
+
 
 	// 현재 활성 상담방의 전체 대화 내역 조회
 	public List<Map<String, Object>> getChatHistory(String sessionKey) {

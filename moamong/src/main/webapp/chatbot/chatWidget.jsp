@@ -173,6 +173,7 @@
                             message: text
                         })
                     })
+
                     .then(function(r) {
                         return r.json();
                     })
@@ -189,6 +190,14 @@
                             message_content: reply
                         });
 
+                        self.scrollBottom();
+                    })
+                    .catch(function() {
+                        self.loading = false;
+                        self.messages.push({
+                            sender_type: "BOT",
+                            message_content: "일시적인 통신 오류가 발생했습니다. 다시 시도해 주세요."
+                        });
                         self.scrollBottom();
                     });
                 },
