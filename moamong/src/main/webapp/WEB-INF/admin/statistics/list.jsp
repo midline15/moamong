@@ -11,7 +11,6 @@
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 
     <link rel="stylesheet" href="/css/admin/adminLayout.css">
-    <link rel="stylesheet" href="/css/admin/default.css">
     <link rel="stylesheet" href="/css/admin/statistics/list.css">
 </head>
 
@@ -436,7 +435,6 @@
 
                     success: function (result) {
 
-                        console.log('대시보드 데이터:', result);
 
                         // ==================================
                         // 매출 및 주문 요약 데이터
@@ -1086,8 +1084,6 @@
                     },
 
                     success: function (result) {
-
-                        console.log('매출 내역 데이터:', result);
 
                         let list = result.list || [];
                         let totalCount = Number(result.totalCount || 0);

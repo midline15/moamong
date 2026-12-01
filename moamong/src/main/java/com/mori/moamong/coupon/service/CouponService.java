@@ -346,29 +346,42 @@ public class CouponService {
 
 
 
-
-
-
     // 신규 회원가입 시 자동으로 웰컴쿠폰 발급
-    public void issueSignupCoupons(Long memberId) {
+    @Transactional(rollbackFor = Exception.class)
+    public int issueSignupCoupons(Long memberId) {
 
         // 발급 대상으로 설정된 활성 웰컴쿠폰 조회
         List<HashMap<String, Object>> couponList =
                 couponMapper.selectSignupCouponList();
 
         if (couponList == null || couponList.isEmpty()) {
-            return;
+            return 0;
         }
 
-        // 조회된 웰컴쿠폰을 신규 회원에게 각각 발급
+        // 신규 회원에게 웰컴쿠폰 발급
         HashMap<String, Object> map = new HashMap<>();
         map.put("memberId", memberId);
 
+        int issuedCount = 0;
+
         for (HashMap<String, Object> coupon : couponList) {
             map.put("couponId", coupon.get("couponId"));
-            couponMapper.insertSignupCoupon(map);
+
+            // 실제 발급 성공 건수 누적
+            int count = couponMapper.insertSignupCoupon(map);
+
+            if (count > 0) {
+                issuedCount += count;
+            }
         }
+
+        return issuedCount;
     }
+
+
+
+
+
 
     // 쿠폰 발급 회원 목록
     public HashMap<String, Object> getIssuedMemberList(HashMap<String, Object> map) {
