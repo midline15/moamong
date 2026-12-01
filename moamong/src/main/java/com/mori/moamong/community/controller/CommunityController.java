@@ -104,6 +104,24 @@ public class CommunityController {
         return new Gson().toJson(resultMap);
     }
 
+    // 게시글 수정 (본인 글만)
+    @RequestMapping(value = "/community/update.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String update(Model model, HttpSession session, @RequestParam HashMap<String, Object> map) throws Exception {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+
+        long memberId = getMemberId(session);
+        if (memberId == 0) {
+            resultMap.put("result", "fail");
+            resultMap.put("msg", "로그인이 필요합니다.");
+            return new Gson().toJson(resultMap);
+        }
+        map.put("memberId", memberId); // 서버에서 다시 지정
+        resultMap = communityService.modifyPost(map);
+
+        return new Gson().toJson(resultMap);
+    }
+
     // 게시글 삭제 (본인 글 또는 관리자)
     @RequestMapping(value = "/community/delete.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody
@@ -188,6 +206,25 @@ public class CommunityController {
         map.put("memberId", memberId);
         map.put("isAdmin", isAdmin(memberId) ? "Y" : "N"); // 서버에서 다시 지정
         resultMap = communityService.removeComment(map);
+
+        return new Gson().toJson(resultMap);
+    }
+
+    // 댓글 수정 (본인 댓글만)
+    @RequestMapping(value = "/community/comment-update.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String commentUpdate(Model model, HttpSession session, @RequestParam HashMap<String, Object> map)
+            throws Exception {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+
+        long memberId = getMemberId(session);
+        if (memberId == 0) {
+            resultMap.put("result", "fail");
+            resultMap.put("msg", "로그인이 필요합니다.");
+            return new Gson().toJson(resultMap);
+        }
+        map.put("memberId", memberId); // 서버에서 다시 지정
+        resultMap = communityService.modifyComment(map);
 
         return new Gson().toJson(resultMap);
     }

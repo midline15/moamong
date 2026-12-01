@@ -76,4 +76,13 @@ public interface CommunityMapper {
     // 글에 붙은 상품 목록 (여러 게시글 한 번에)
     List<HashMap<String, Object>> selectPostProductList(HashMap<String, Object> map);
 
+    // 게시글 수정 (본인 글만)
+    int updatePost(HashMap<String, Object> map);
+
+    // 게시글 해시태그 전체 삭제 (수정 시 다시 등록하기 위해)
+    int deletePostHashtag(HashMap<String, Object> map);
+
+    // 댓글 수정 (본인 댓글 + 답글 없을 때만)
+    int updateComment(HashMap<String, Object> map);
+
 }
