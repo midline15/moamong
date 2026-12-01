@@ -83,6 +83,7 @@
 										<th style="width: 130px;">소분류</th>
 										<th style="width: 120px;">판매 가격</th>
 										<th style="width: 90px;">재고</th>
+										<th style="width: 90px;">판매량</th>					
 										<th style="width: 100px;">판매 상태</th>
 										<th style="width: 130px;">등록일</th>
 										<th style="width: 90px;">관리</th>
@@ -123,6 +124,10 @@
 										<td>
 											{{ Number(product.stockQuantity || 0).toLocaleString() }}
 										</td>
+										
+										<td>
+										    {{ Number(product.totalSales || 0).toLocaleString() }}
+										</td>
 
 										<td>
 											<span class="status" :class="fnStatusClass(product.productStatus)">
@@ -144,7 +149,7 @@
 									</tr>
 
 									<tr v-if="productList.length === 0">
-										<td colspan="10" class="empty-list">
+										<td colspan="11" class="empty-list">
 											조회된 상품이 없습니다.
 										</td>
 									</tr>

@@ -202,70 +202,151 @@
 
 
 	<!-- 관리자 패키지 목록 -->
-	<select id="selectAdminPackageList"
-		parameterType="hashmap"
-		resultType="hashmap"> SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME
-		AS packageName, P.PACKAGE_GRADE AS packageGrade, P.PACKAGE_PRICE AS
-		packagePrice, P.PACKAGE_STATUS AS packageStatus, P.VIEW_COUNT AS
-		viewCount, P.CREATED_AT AS createdAt, ( SELECT PI.IMAGE_URL FROM
-		PACKAGE_IMAGE PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID ORDER BY
-		PI.DISPLAY_ORDER ASC, PI.IMAGE_ID ASC LIMIT 1 ) AS thumbnailUrl FROM
-		PACKAGE P WHERE P.PACKAGE_STATUS != 'DELETE' <if
-			test="packageStatus != null and packageStatus != ''">
-			AND P.PACKAGE_STATUS = #{packageStatus}
-		</if>
+<select id="selectAdminPackageList"
+    parameterType="hashmap"
+    resultType="hashmap">
 
-        <if
-			test="keyword != null and keyword != ''">
-			<choose>
-				<when test="searchType == 'packageName'">
-					AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-				</when>
-				<when test="searchType == 'packageId'">
-					AND CAST(P.PACKAGE_ID AS CHAR) LIKE CONCAT('%', #{keyword},
-		'%')
-				</when>
-				<otherwise>
-					AND (
-					P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-					OR CAST(P.PACKAGE_ID AS CHAR) LIKE CONCAT('%', #{keyword},
-		'%')
-					)
-				</otherwise>
-			</choose>
-		</if>
-		ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC LIMIT #{pageSize} OFFSET
-		#{offset} </select>
+    SELECT
+        P.PACKAGE_ID AS packageId,
+        P.PACKAGE_NAME AS packageName,
+        P.PACKAGE_GRADE AS packageGrade,
+        P.PACKAGE_PRICE AS packagePrice,
+        P.PACKAGE_STATUS AS packageStatus,
+        P.VIEW_COUNT AS viewCount,
+        P.CREATED_AT AS createdAt,
 
+        (
+		    SELECT PI.IMAGE_URL
+		    FROM PACKAGE_IMAGE PI
+		    WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+		      AND PI.IMAGE_TYPE = 'THUMBNAIL'
+		    ORDER BY PI.DISPLAY_ORDER ASC, PI.IMAGE_ID ASC
+		    LIMIT 1
+		) AS thumbnailUrl,
 
-	<!-- 관리자 패키지 전체 개수 -->
-	<select id="selectAdminPackageCount"
-		parameterType="hashmap"
-		resultType="int"> SELECT COUNT(*) FROM PACKAGE P WHERE P.PACKAGE_STATUS
-		!= 'DELETE' <if test="packageStatus != null and packageStatus != ''">
-			AND P.PACKAGE_STATUS = #{packageStatus}
-		</if>
+        (
+            SELECT IFNULL(SUM(OI.QUANTITY), 0)
+            FROM ORDER_ITEM OI
+            INNER JOIN ORDERS O
+                ON O.ORDER_ID = OI.ORDER_ID
+            WHERE OI.PACKAGE_ID = P.PACKAGE_ID
+              AND O.ORDER_STATUS NOT IN ('CANCELED', 'RETURNED')
+        ) AS totalSales
 
-        <if
-			test="keyword != null and keyword != ''">
-			<choose>
-				<when test="searchType == 'packageName'">
-					AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-				</when>
-				<when test="searchType == 'packageId'">
-					AND CAST(P.PACKAGE_ID AS CHAR) LIKE CONCAT('%', #{keyword},
-		'%')
-				</when>
-				<otherwise>
-					AND (
-					P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-					OR CAST(P.PACKAGE_ID AS CHAR) LIKE CONCAT('%', #{keyword},
-		'%')
-					)
-				</otherwise>
-			</choose>
-		</if>
-	</select>
+    FROM PACKAGE P
+
+    WHERE P.PACKAGE_STATUS != 'DELETE'
+
+    <!-- 기본 구성 상품이 정확히 4개인 패키지만 조회 -->
+    AND (
+        SELECT COUNT(*)
+        FROM PACKAGE_ITEM PI
+        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+    ) = 4
+
+    <!-- 구성 상품 중 구매 불가능한 상품이 없어야 함 -->
+    AND NOT EXISTS (
+        SELECT 1
+        FROM PACKAGE_ITEM PI
+        LEFT JOIN PRODUCT PR
+            ON PI.PRODUCT_ID = PR.PRODUCT_ID
+        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+          AND (
+              PR.PRODUCT_ID IS NULL
+              OR PR.PRODUCT_STATUS != 'SELLING'
+              OR PR.STOCK_QUANTITY &lt;= 0
+          )
+    )
+
+    <if test="packageStatus != null and packageStatus != ''">
+        AND P.PACKAGE_STATUS = #{packageStatus}
+    </if>
+
+    <if test="keyword != null and keyword != ''">
+        <choose>
+            <when test="searchType == 'packageName'">
+                AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+
+            <when test="searchType == 'packageId'">
+                AND CAST(P.PACKAGE_ID AS CHAR)
+                    LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+
+            <otherwise>
+                AND (
+                    P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+                    OR CAST(P.PACKAGE_ID AS CHAR)
+                        LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </otherwise>
+        </choose>
+    </if>
+
+    ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC
+
+    LIMIT #{pageSize} OFFSET #{offset}
+
+</select>
+
+<!-- 관리자 패키지 전체 개수 -->
+<select id="selectAdminPackageCount"
+    parameterType="hashmap"
+    resultType="int">
+
+    SELECT COUNT(*)
+
+    FROM PACKAGE P
+
+    WHERE P.PACKAGE_STATUS != 'DELETE'
+
+    <!-- 기본 구성 상품이 정확히 4개인 패키지만 조회 -->
+    AND (
+        SELECT COUNT(*)
+        FROM PACKAGE_ITEM PI
+        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+    ) = 4
+
+    <!-- 구성 상품 중 구매 불가능한 상품이 없어야 함 -->
+    AND NOT EXISTS (
+        SELECT 1
+        FROM PACKAGE_ITEM PI
+        LEFT JOIN PRODUCT PR
+            ON PI.PRODUCT_ID = PR.PRODUCT_ID
+        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+          AND (
+              PR.PRODUCT_ID IS NULL
+              OR PR.PRODUCT_STATUS != 'SELLING'
+              OR PR.STOCK_QUANTITY &lt;= 0
+          )
+    )
+
+    <if test="packageStatus != null and packageStatus != ''">
+        AND P.PACKAGE_STATUS = #{packageStatus}
+    </if>
+
+    <if test="keyword != null and keyword != ''">
+        <choose>
+            <when test="searchType == 'packageName'">
+                AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+
+            <when test="searchType == 'packageId'">
+                AND CAST(P.PACKAGE_ID AS CHAR)
+                    LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+
+            <otherwise>
+                AND (
+                    P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+                    OR CAST(P.PACKAGE_ID AS CHAR)
+                        LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </otherwise>
+        </choose>
+    </if>
+
+</select>
 
 
 	<!-- 패키지 기본 정보 등록 -->

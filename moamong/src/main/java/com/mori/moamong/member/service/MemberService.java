@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mori.moamong.dto.Member;
 import com.mori.moamong.member.mapper.MemberMapper;
 import com.mori.moamong.notification.service.NotificationService;
+import com.mori.moamong.coupon.service.CouponService;
 
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +19,13 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class MemberService {
-	private final MemberMapper memberMapper;
+    private final MemberMapper memberMapper;
 	private final HttpSession session;
 	private final PasswordEncoder passwordEncoder;
 	private final NotificationService notificationService;
+
+	// 회원가입 완료 후 웰컴쿠폰 자동 발급 서비스
+	private final CouponService couponService;
 
 	@org.springframework.beans.factory.annotation.Value("${spring.mail.host}")
 	private String mailHost;
@@ -34,12 +38,16 @@ public class MemberService {
 
 	@org.springframework.beans.factory.annotation.Value("${spring.mail.password}")
 	private String mailPassword;
+	
+	@org.springframework.beans.factory.annotation.Value("${portone.api.key}")
+	private String portoneApiKey;
 
+	@org.springframework.beans.factory.annotation.Value("${portone.api.secret}")
+	private String portoneApiSecret;
 
 	public List<Map<String, Object>> findAll() {
 		return memberMapper.findAll();
 	}
-	
 
 	// 멤버 조회 (로그인 5회 연속 실패 시 1분 잠금 방어 포함)
 	public HashMap<String, Object> login(HashMap<String, Object> map) {
@@ -162,7 +170,6 @@ public class MemberService {
 		return resultMap;
 	}
 
-
 	// 회원가입용 활성 약관 목록 조회 (POLICY 테이블 연동)
 	public HashMap<String, Object> getJoinPolicies() {
 		HashMap<String, Object> resultMap = new HashMap<>();
@@ -199,6 +206,72 @@ public class MemberService {
 		return resultMap;
 	}
 
+	// 포트원 REST API로 imp_uid의 실제 인증된 휴대폰 번호 조회
+	public HashMap<String, Object> getCertificationPhone(String impUid) {
+		HashMap<String, Object> resultMap = new HashMap<>();
+		try {
+			org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
+
+			// 1. 액세스 토큰 발급
+			org.springframework.http.HttpHeaders tokenHeaders = new org.springframework.http.HttpHeaders();
+			tokenHeaders.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+
+			HashMap<String, String> tokenReq = new HashMap<>();
+			tokenReq.put("imp_key", portoneApiKey != null ? portoneApiKey.trim() : "");
+			tokenReq.put("imp_secret", portoneApiSecret != null ? portoneApiSecret.trim() : "");
+
+			org.springframework.http.HttpEntity<HashMap<String, String>> tokenEntity = new org.springframework.http.HttpEntity<>(
+					tokenReq, tokenHeaders);
+
+			String tokenUrl = "https://" + "api.iamport.kr/users/getToken";
+			org.springframework.http.ResponseEntity<String> tokenRes = restTemplate.postForEntity(tokenUrl, tokenEntity,
+					String.class);
+
+			com.google.gson.JsonObject tokenJson = com.google.gson.JsonParser.parseString(tokenRes.getBody())
+					.getAsJsonObject();
+			String accessToken = tokenJson.getAsJsonObject("response").get("access_token").getAsString();
+
+			// 2. 본인인증 단건 조회 (/certifications/{imp_uid})
+			org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+			headers.set("Authorization", "Bearer " + accessToken);
+			org.springframework.http.HttpEntity<Void> entity = new org.springframework.http.HttpEntity<>(headers);
+
+			String certUrl = "https://" + "api.iamport.kr/certifications/" + impUid.trim();
+			org.springframework.http.ResponseEntity<String> certRes = restTemplate.exchange(certUrl,
+					org.springframework.http.HttpMethod.GET, entity, String.class);
+
+			System.out.println("[포트원 본인인증 원본 응답] " + certRes.getBody());
+
+			com.google.gson.JsonObject certJson = com.google.gson.JsonParser.parseString(certRes.getBody())
+					.getAsJsonObject();
+			com.google.gson.JsonObject responseObj = certJson.getAsJsonObject("response");
+
+			String rawPhone = (responseObj != null && responseObj.has("phone")
+					&& !responseObj.get("phone").isJsonNull()) ? responseObj.get("phone").getAsString() : "";
+
+			// 숫자만 추출 후 010-0000-0000 포맷 변환
+			String digits = rawPhone.replaceAll("[^0-9]", "");
+			if (digits.length() == 11) {
+				rawPhone = digits.substring(0, 3) + "-" + digits.substring(3, 7) + "-" + digits.substring(7);
+			} else if (digits.length() == 10) {
+				rawPhone = digits.substring(0, 3) + "-" + digits.substring(3, 6) + "-" + digits.substring(6);
+			}
+
+			if (!rawPhone.isEmpty()) {
+				resultMap.put("result", "success");
+				resultMap.put("phone", rawPhone);
+			} else {
+				resultMap.put("result", "fail");
+				resultMap.put("message", "테스트 인증 환경에서 휴대폰 번호가 반환되지 않았습니다. 직접 번호를 입력해주세요.");
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+			resultMap.put("result", "fail");
+			resultMap.put("message", "본인인증 검증 중 오류가 발생했습니다.");
+		}
+		return resultMap;
+	}
+
 	// 회원가입 처리
 	public HashMap<String, Object> join(HashMap<String, Object> map) {
 		HashMap<String, Object> resultMap = new HashMap<>();
@@ -208,7 +281,7 @@ public class MemberService {
 			String memberName = (String) map.get("memberName");
 			String email = (String) map.get("email");
 			String phone = String.valueOf(map.getOrDefault("phone", "")).trim();
-			
+
 			if (phone.isEmpty()) {
 				resultMap.put("result", "fail");
 				resultMap.put("message", "휴대폰 본인인증을 완료해주세요.");
@@ -268,6 +341,37 @@ public class MemberService {
 			int res = memberMapper.insertMember(map);
 
 			if (res > 0) {
+
+				// 신규 회원의 MEMBER_ID를 이용해 웰컴쿠폰 자동 발급
+                try {
+                    Long newMemberId = Long.valueOf(String.valueOf(map.get("memberId")));
+
+                    int issuedCount = couponService.issueSignupCoupons(newMemberId);
+
+                    // 웰컴쿠폰이 실제 발급된 경우에만 알림 발송
+                    if (issuedCount > 0) {
+                        try {
+                            notificationService.sendNotification(
+                                    newMemberId,
+                                    "COUPON",
+                                    "웰컴쿠폰이 발급되었습니다.",
+                                    "회원가입을 축하합니다! 웰컴쿠폰 " + issuedCount
+                                            + "장이 발급되었습니다. 내 쿠폰함에서 확인해 보세요!",
+                                    null
+                            );
+                        } catch (Exception notificationException) {
+                            System.out.println("웰컴쿠폰 알림 발송 오류: "
+                                    + notificationException.getMessage());
+                        }
+                    }
+
+                } catch (Exception couponException) {
+                    // 쿠폰 발급에 실패해도 회원가입은 정상 완료 처리
+                    System.out.println("웰컴쿠폰 발급 오류: "
+                            + couponException.getMessage());
+                }
+
+
 				resultMap.put("result", "success");
 				resultMap.put("message", "회원가입이 완료되었습니다.");
 			} else {
@@ -286,22 +390,22 @@ public class MemberService {
 
 	// 마이페이지 내 정보 진입 전 비밀번호 재확인
 	public HashMap<String, Object> verifyPassword(Long memberId, String password) {
-	    HashMap<String, Object> resultMap = new HashMap<>();
-	    if (password == null || password.trim().isEmpty()) {
-	        resultMap.put("result", "fail");
-	        resultMap.put("message", "비밀번호를 입력해주세요.");
-	        return resultMap;
-	    }
-	    Member member = memberMapper.selectMemberById(memberId);
-	    if (member == null || !passwordEncoder.matches(password, member.getPassword())) {
-	        resultMap.put("result", "fail");
-	        resultMap.put("message", "비밀번호가 일치하지 않습니다.");
-	        return resultMap;
-	    }
-	    resultMap.put("result", "success");
-	    return resultMap;
+		HashMap<String, Object> resultMap = new HashMap<>();
+		if (password == null || password.trim().isEmpty()) {
+			resultMap.put("result", "fail");
+			resultMap.put("message", "비밀번호를 입력해주세요.");
+			return resultMap;
+		}
+		Member member = memberMapper.selectMemberById(memberId);
+		if (member == null || !passwordEncoder.matches(password, member.getPassword())) {
+			resultMap.put("result", "fail");
+			resultMap.put("message", "비밀번호가 일치하지 않습니다.");
+			return resultMap;
+		}
+		resultMap.put("result", "success");
+		return resultMap;
 	}
-	
+
 	// 마이페이지 내 정보 조회 (+ MEMBERSHIP_GRADE 우선 적용 및 누적 구매금액 기반 등급 산출)
 	public HashMap<String, Object> getMyInfo(Long memberId) {
 		HashMap<String, Object> resultMap = new HashMap<>();
@@ -446,7 +550,7 @@ public class MemberService {
 			resultMap.put("message", "현재 비밀번호와 다른 새 비밀번호를 입력해주세요.");
 			return resultMap;
 		}
-		
+
 		try {
 			Long memberId = Long.valueOf(String.valueOf(map.get("memberId")));
 
@@ -467,14 +571,9 @@ public class MemberService {
 			if (res > 0) {
 				resultMap.put("result", "success");
 				resultMap.put("message", "비밀번호가 변경되었습니다.");
-				
-				notificationService.sendNotification(
-				        memberId,
-				        "SECURITY",
-				        "비밀번호가 변경되었습니다.",
-				        "회원님의 계정 비밀번호가 안전하게 변경되었습니다. 본인이 아닌 경우 즉시 확인해주세요.",
-				        memberId
-				);
+
+				notificationService.sendNotification(memberId, "SECURITY", "비밀번호가 변경되었습니다.",
+						"회원님의 계정 비밀번호가 안전하게 변경되었습니다. 본인이 아닌 경우 즉시 확인해주세요.", memberId);
 
 			} else {
 				resultMap.put("result", "fail");
@@ -550,25 +649,28 @@ public class MemberService {
 				props.put("mail.smtp.starttls.enable", "true");
 			}
 
-			jakarta.mail.Session mailSession = jakarta.mail.Session.getInstance(props, new jakarta.mail.Authenticator() {
-				@Override
-				protected jakarta.mail.PasswordAuthentication getPasswordAuthentication() {
-					return new jakarta.mail.PasswordAuthentication(mailUsername, mailPassword);
-				}
-			});
+			jakarta.mail.Session mailSession = jakarta.mail.Session.getInstance(props,
+					new jakarta.mail.Authenticator() {
+						@Override
+						protected jakarta.mail.PasswordAuthentication getPasswordAuthentication() {
+							return new jakarta.mail.PasswordAuthentication(mailUsername, mailPassword);
+						}
+					});
 
 			jakarta.mail.internet.MimeMessage message = new jakarta.mail.internet.MimeMessage(mailSession);
 			message.setFrom(new jakarta.mail.internet.InternetAddress(mailUsername, "모아몽 (MOAMONG)", "UTF-8"));
-			message.setRecipients(jakarta.mail.Message.RecipientType.TO, jakarta.mail.internet.InternetAddress.parse(email));
+			message.setRecipients(jakarta.mail.Message.RecipientType.TO,
+					jakarta.mail.internet.InternetAddress.parse(email));
 			message.setSubject("[모아몽] 계정 찾기 이메일 인증번호 안내", "UTF-8");
 			message.setContent(
 					"<div style='font-family:sans-serif; padding:24px; border:1px solid #e3d6c1; border-radius:8px; max-width:480px;'>"
-					+ "<h2 style='color:#765a36; margin:0 0 12px;'>모아몽 이메일 본인인증</h2>"
-					+ "<p style='color:#5c5346; font-size:14px;'>아래 6자리 인증번호를 화면에 입력해주세요. (유효시간 3분)</p>"
-					+ "<div style='font-size:28px; font-weight:700; letter-spacing:6px; color:#765a36; background:#faf7f1; padding:14px; text-align:center; border-radius:6px; margin:16px 0;'>"
-					+ code + "</div>"
-					+ "<p style='color:#85817b; font-size:12px;'>본인이 요청하지 않은 경우 이 메일을 무시하셔도 됩니다.</p>"
-					+ "</div>", "text/html; charset=UTF-8");
+							+ "<h2 style='color:#765a36; margin:0 0 12px;'>모아몽 이메일 본인인증</h2>"
+							+ "<p style='color:#5c5346; font-size:14px;'>아래 6자리 인증번호를 화면에 입력해주세요. (유효시간 3분)</p>"
+							+ "<div style='font-size:28px; font-weight:700; letter-spacing:6px; color:#765a36; background:#faf7f1; padding:14px; text-align:center; border-radius:6px; margin:16px 0;'>"
+							+ code + "</div>"
+							+ "<p style='color:#85817b; font-size:12px;'>본인이 요청하지 않은 경우 이 메일을 무시하셔도 됩니다.</p>"
+							+ "</div>",
+					"text/html; charset=UTF-8");
 
 			jakarta.mail.Transport.send(message);
 
@@ -586,7 +688,6 @@ public class MemberService {
 		}
 		return resultMap;
 	}
-
 
 	// 이메일 6자리 인증번호 검증
 	public HashMap<String, Object> verifyAccountAuthCode(String email, String code) {
@@ -618,7 +719,7 @@ public class MemberService {
 		resultMap.put("message", "이메일 인증이 완료되었습니다.");
 		return resultMap;
 	}
-	
+
 	// 아이디 찾기 (이름 + 이메일)
 	public HashMap<String, Object> findLoginId(HashMap<String, Object> map) {
 		HashMap<String, Object> resultMap = new HashMap<>();
@@ -724,11 +825,12 @@ public class MemberService {
 				resultMap.put("message", "새 비밀번호는 4자 이상 입력해주세요.");
 				return resultMap;
 			}
-			
-			if (newPwd == null || !newPwd.matches("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?]).{8,}$")) {
-			    resultMap.put("result", "fail");
-			    resultMap.put("message", "새 비밀번호는 영문, 숫자, 특수문자를 포함해 8자 이상이어야 합니다.");
-			    return resultMap;
+
+			if (newPwd == null || !newPwd
+					.matches("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?]).{8,}$")) {
+				resultMap.put("result", "fail");
+				resultMap.put("message", "새 비밀번호는 영문, 숫자, 특수문자를 포함해 8자 이상이어야 합니다.");
+				return resultMap;
 			}
 
 			// 재검증 (직접 API 호출 악용 방지)
@@ -833,54 +935,55 @@ public class MemberService {
 		}
 		return resultMap;
 	}
-	
+
 	// 소셜 회원 본인인증 전화번호 저장
-		public HashMap<String, Object> updateSocialPhone(Long memberId, String phone) {
-			HashMap<String, Object> res = new HashMap<>();
-			if (phone == null || phone.trim().isEmpty()) {
-				res.put("result", "fail");
-				res.put("message", "휴대폰 본인인증을 완료해주세요.");
-				return res;
-			}
-			memberMapper.updateMemberPhone(memberId, phone.trim());
-			res.put("result", "success");
-			res.put("message", "휴대폰 번호 인증이 완료되었습니다.");
+	public HashMap<String, Object> updateSocialPhone(Long memberId, String phone) {
+		HashMap<String, Object> res = new HashMap<>();
+		if (phone == null || phone.trim().isEmpty()) {
+			res.put("result", "fail");
+			res.put("message", "휴대폰 본인인증을 완료해주세요.");
 			return res;
 		}
-		// 마이페이지 - 내 작성글 목록 조회
-		public HashMap<String, Object> getMyPosts(Long memberId) {
-			HashMap<String, Object> res = new HashMap<>();
-			res.put("result", "success");
-			res.put("list", memberMapper.selectMyCommunityPosts(memberId));
-			return res;
-		}
+		memberMapper.updateMemberPhone(memberId, phone.trim());
+		res.put("result", "success");
+		res.put("message", "휴대폰 번호 인증이 완료되었습니다.");
+		return res;
+	}
 
-		// 마이페이지 - 내 작성글 삭제
-		@Transactional
-		public HashMap<String, Object> removeMyPost(Long memberId, Long postId) {
-			HashMap<String, Object> res = new HashMap<>();
-			int cnt = memberMapper.deleteMyCommunityPost(memberId, postId);
-			res.put("result", cnt > 0 ? "success" : "fail");
-			res.put("message", cnt > 0 ? "작성글이 삭제되었습니다." : "삭제할 수 없는 게시글입니다.");
-			return res;
-		}
+	// 마이페이지 - 내 작성글 목록 조회
+	public HashMap<String, Object> getMyPosts(Long memberId) {
+		HashMap<String, Object> res = new HashMap<>();
+		res.put("result", "success");
+		res.put("list", memberMapper.selectMyCommunityPosts(memberId));
+		return res;
+	}
 
-		// 마이페이지 - 내 댓글 목록 조회
-		public HashMap<String, Object> getMyComments(Long memberId) {
-			HashMap<String, Object> res = new HashMap<>();
-			res.put("result", "success");
-			res.put("list", memberMapper.selectMyCommunityComments(memberId));
-			return res;
-		}
+	// 마이페이지 - 내 작성글 삭제
+	@Transactional
+	public HashMap<String, Object> removeMyPost(Long memberId, Long postId) {
+		HashMap<String, Object> res = new HashMap<>();
+		int cnt = memberMapper.deleteMyCommunityPost(memberId, postId);
+		res.put("result", cnt > 0 ? "success" : "fail");
+		res.put("message", cnt > 0 ? "작성글이 삭제되었습니다." : "삭제할 수 없는 게시글입니다.");
+		return res;
+	}
 
-		// 마이페이지 - 내 댓글 삭제
-		@Transactional
-		public HashMap<String, Object> removeMyComment(Long memberId, Long commentId) {
-			HashMap<String, Object> res = new HashMap<>();
-			int cnt = memberMapper.deleteMyCommunityComment(memberId, commentId);
-			res.put("result", cnt > 0 ? "success" : "fail");
-			res.put("message", cnt > 0 ? "댓글이 삭제되었습니다." : "삭제할 수 없는 댓글입니다.");
-			return res;
-		}
+	// 마이페이지 - 내 댓글 목록 조회
+	public HashMap<String, Object> getMyComments(Long memberId) {
+		HashMap<String, Object> res = new HashMap<>();
+		res.put("result", "success");
+		res.put("list", memberMapper.selectMyCommunityComments(memberId));
+		return res;
+	}
+
+	// 마이페이지 - 내 댓글 삭제
+	@Transactional
+	public HashMap<String, Object> removeMyComment(Long memberId, Long commentId) {
+		HashMap<String, Object> res = new HashMap<>();
+		int cnt = memberMapper.deleteMyCommunityComment(memberId, commentId);
+		res.put("result", cnt > 0 ? "success" : "fail");
+		res.put("message", cnt > 0 ? "댓글이 삭제되었습니다." : "삭제할 수 없는 댓글입니다.");
+		return res;
+	}
 
 }

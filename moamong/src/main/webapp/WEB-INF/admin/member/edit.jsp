@@ -13,7 +13,6 @@
 		<script src="/js/page-change.js"></script>
 
 		<link rel="stylesheet" href="/css/admin/adminLayout.css">
-		<link rel="stylesheet" href="/css/admin/default.css">
 		<link rel="stylesheet" href="/css/admin/member/edit.css">
 	</head>
 
@@ -543,7 +542,6 @@
 
 							success: function (data) {
 
-								console.log("회원 상세 조회 결과:", data);
 
 								if (data.result === "success") {
 

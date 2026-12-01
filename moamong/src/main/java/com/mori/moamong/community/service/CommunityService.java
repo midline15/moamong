@@ -275,6 +275,70 @@ public class CommunityService {
         }
     }
 
+        // 게시글 수정 (본인 글만, 해시태그는 본문에서 다시 뽑아 교체)
+    @Transactional
+    public HashMap<String, Object> modifyPost(HashMap<String, Object> map) {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        try {
+            String content = String.valueOf(map.getOrDefault("postContent", "")).trim();
+
+            if (content.length() > MAX_CONTENT) {
+                resultMap.put("result", "fail");
+                resultMap.put("msg", "내용은 " + MAX_CONTENT + "자까지 입력할 수 있습니다.");
+                return resultMap;
+            }
+
+            // 본문에서 해시태그 뽑기 (중복 제거)
+            LinkedHashSet<String> tags = new LinkedHashSet<String>();
+            Matcher m = TAG_PATTERN.matcher(content);
+            while (m.find() && tags.size() < MAX_TAG) {
+                tags.add(m.group(1));
+            }
+
+            // 본문에서는 해시태그를 빼고 저장
+            String text = TAG_PATTERN.matcher(content).replaceAll("").replaceAll("[ \\t]{2,}", " ").trim();
+
+            if (text.isEmpty()) {
+                resultMap.put("result", "fail");
+                resultMap.put("msg", "내용을 입력해주세요.");
+                return resultMap;
+            }
+
+            String title = text.split("\n")[0].trim();
+            if (title.length() > 50)
+                title = title.substring(0, 50);
+
+            map.put("postTitle", title);
+            map.put("postContent", text);
+
+            // 본인 글이 아니거나 삭제/숨김 글이면 0건
+            if (communityMapper.updatePost(map) == 0) {
+                resultMap.put("result", "fail");
+                resultMap.put("msg", "수정할 수 없는 게시글입니다.");
+                return resultMap;
+            }
+
+            // 해시태그 교체
+            communityMapper.deletePostHashtag(map);
+            for (String tag : tags) {
+                HashMap<String, Object> tagMap = new HashMap<String, Object>();
+                tagMap.put("postId", map.get("postId"));
+                tagMap.put("tagName", tag);
+                communityMapper.insertPostHashtag(tagMap);
+            }
+
+            // 화면에서 바로 갱신할 수 있게 저장된 값을 내려줌
+            resultMap.put("postContent", text);
+            resultMap.put("tagList", new ArrayList<String>(tags));
+            resultMap.put("result", "success");
+        } catch (Exception e) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            resultMap.put("result", "fail");
+            e.printStackTrace();
+        }
+        return resultMap;
+    }
+
     // 게시글 삭제 (본인 글 또는 관리자, 상태만 DELETED 로 변경)
     public HashMap<String, Object> removePost(HashMap<String, Object> map) {
         HashMap<String, Object> resultMap = new HashMap<String, Object>();
@@ -374,6 +438,39 @@ public class CommunityService {
             communityMapper.insertComment(map);
 
             resultMap.put("commentCnt", communityMapper.selectCommentCnt(map));
+            resultMap.put("result", "success");
+        } catch (Exception e) {
+            resultMap.put("result", "fail");
+            e.printStackTrace();
+        }
+        return resultMap;
+    }
+
+        // 댓글 수정 (본인 댓글만, 답글이 달린 댓글은 수정 불가)
+    public HashMap<String, Object> modifyComment(HashMap<String, Object> map) {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        try {
+            String content = String.valueOf(map.getOrDefault("commentContent", "")).trim();
+
+            if (content.isEmpty()) {
+                resultMap.put("result", "fail");
+                resultMap.put("msg", "댓글 내용을 입력해주세요.");
+                return resultMap;
+            }
+            if (content.length() > MAX_COMMENT) {
+                resultMap.put("result", "fail");
+                resultMap.put("msg", "댓글은 " + MAX_COMMENT + "자까지 입력할 수 있습니다.");
+                return resultMap;
+            }
+            map.put("commentContent", content);
+
+            if (communityMapper.updateComment(map) == 0) {
+                resultMap.put("result", "fail");
+                resultMap.put("msg", "수정할 수 없는 댓글입니다. (답글이 달린 댓글은 수정할 수 없어요)");
+                return resultMap;
+            }
+
+            resultMap.put("commentContent", content);
             resultMap.put("result", "success");
         } catch (Exception e) {
             resultMap.put("result", "fail");

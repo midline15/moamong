@@ -83,7 +83,7 @@
                                     <select id="productStatus" v-model="info.productStatus">
                                         <option value="SELLING">판매중</option>
                                         <option value="SOLD_OUT">품절</option>
-                                        <option value="STOP">판매중지</option>
+                                        <option value="HIDDEN">숨김</option>
                                     </select>
                                 </div>
                             </section>
@@ -406,32 +406,11 @@
 
                             let formData = self.fnCreateFormData();
 
-                            // 업로드 파일 크기 확인
-                            console.log("=== 이미지 업로드 확인 ===");
-
-                            console.log("상세 이미지 개수:",
-                                formData.getAll("productImageList").length);
-
-                            formData.getAll("productImageList").forEach(function (file) {
-                                console.log(
-                                    file.name,
-                                    (file.size / 1024 / 1024).toFixed(2) + "MB"
-                                );
-                            });
-
+                           
                             let thumbnail = formData.get("thumbnailImage");
 
                             if (thumbnail instanceof File) {
-                                console.log("썸네일:",
-                                    thumbnail.name,
-                                    (thumbnail.size / 1024 / 1024).toFixed(2) + "MB");
-                                console.log("=== 요청 데이터 크기 ===");
-
-                                console.log("상품 설명 크기:",
-                                    (new Blob([formData.get("productDescription")]).size / 1024 / 1024).toFixed(2) + "MB");
-
-                                console.log("미리보기 목록 크기:",
-                                    (new Blob([formData.get("previewUrlList")]).size / 1024 / 1024).toFixed(2) + "MB");
+                              
                             }
 
                             $.ajax({

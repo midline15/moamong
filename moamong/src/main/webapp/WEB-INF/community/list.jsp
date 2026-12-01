@@ -84,13 +84,13 @@
                                 <!-- 구매 상품 선택 패널 -->
                                 <div class="cm-buy" v-if="showPurchase">
                                     <div class="cm-buy-head">
-                                        <strong>최근 7일 구매 상품</strong>
+                                        <strong>최근 7일 배송완료 상품</strong>
                                         <span>최대 3개까지 선택할 수 있어요 ({{ pickedList.length }}/3)</span>
                                     </div>
 
                                     <div class="cm-buy-empty" v-if="buyLoading">구매 내역을 불러오는 중...</div>
                                     <div class="cm-buy-empty" v-else-if="buyList.length == 0">
-                                        최근 7일간 구매한 상품이 없습니다.
+                                        최근 7일간 배송완료 된 상품이 없습니다.
                                     </div>
 
                                     <div class="cm-buy-wrap" v-else>
@@ -213,6 +213,8 @@
                                         <button type="button"
                                             @click.stop="menuId = (menuId == p.postId ? null : p.postId)">&middot;&middot;&middot;</button>
                                         <ul v-if="menuId == p.postId">
+                                            <li v-if="p.memberId == memberId"><a href="javascript:;"
+                                                    @click="fnEditStart(p)">수정</a></li>
                                             <li><a href="javascript:;" @click="fnDelete(p)">삭제</a></li>
                                         </ul>
                                     </div>
@@ -227,8 +229,17 @@
                                             :alt="img.imageOriginName">
                                     </div>
 
-                                    <!-- 내용 -->
-                                    <p class="cm-text">{{ p.postContent }}</p>
+                                    <!-- 내용 (수정 중이면 입력창) -->
+                                    <div class="cm-edit" v-if="p.editing">
+                                        <textarea v-model="p.editText" rows="4" maxlength="1000"></textarea>
+                                        <div class="cm-edit-btns">
+                                            <button type="button" class="cm-cancel" @click="fnEditCancel(p)">취소</button>
+                                            <button type="button" class="cm-submit"
+                                                :disabled="p.saving || p.editText.trim() == ''"
+                                                @click="fnEditSave(p)">저장</button>
+                                        </div>
+                                    </div>
+                                    <p class="cm-text" v-else>{{ p.postContent }}</p>
                                     <!-- 첨부된 구매 상품 -->
                                     <div class="cm-products" v-if="p.productList && p.productList.length > 0">
                                         <a class="cm-product" v-for="b in p.productList" :key="b.itemType + b.itemId"
@@ -309,10 +320,23 @@
                                                             <p class="cm-c-text deleted"
                                                                 v-else-if="c.commentStatus == 'DELETED'">삭제된 댓글입니다.
                                                             </p>
+                                                            <div class="cm-edit" v-else-if="c.editing">
+                                                                <input type="text" v-model="c.editText" maxlength="1000"
+                                                                    @keyup.enter="fnCommentEditSave(p, c)">
+                                                                <div class="cm-edit-btns">
+                                                                    <button type="button" class="cm-cancel"
+                                                                        @click="fnCommentEditCancel(c)">취소</button>
+                                                                    <button type="button" class="cm-submit"
+                                                                        :disabled="c.saving || c.editText.trim() == ''"
+                                                                        @click="fnCommentEditSave(p, c)">저장</button>
+                                                                </div>
+                                                            </div>
                                                             <p class="cm-c-text" v-else>{{ c.commentContent }}</p>
                                                             <div class="cm-c-btns" v-if="c.commentStatus == 'ACTIVE'">
                                                                 <a href="javascript:;" v-if="isLogin"
                                                                     @click="fnReply(p, c, $event)">답글</a>
+                                                                <a href="javascript:;" v-if="fnCanEdit(p, c)"
+                                                                    @click="fnCommentEditStart(c)">수정</a>
                                                                 <a href="javascript:;" class="del"
                                                                     v-if="c.memberId == memberId || isAdmin"
                                                                     @click="fnCommentDelete(p, c)">삭제</a>
@@ -337,12 +361,26 @@
                                                                 <p class="cm-c-text deleted"
                                                                     v-if="r.commentStatus == 'HIDDEN'">관리자에 의해 삭제된
                                                                     댓글입니다.</p>
+                                                                <div class="cm-edit" v-else-if="r.editing">
+                                                                    <input type="text" v-model="r.editText"
+                                                                        maxlength="1000"
+                                                                        @keyup.enter="fnCommentEditSave(p, r)">
+                                                                    <div class="cm-edit-btns">
+                                                                        <button type="button" class="cm-cancel"
+                                                                            @click="fnCommentEditCancel(r)">취소</button>
+                                                                        <button type="button" class="cm-submit"
+                                                                            :disabled="r.saving || r.editText.trim() == ''"
+                                                                            @click="fnCommentEditSave(p, r)">저장</button>
+                                                                    </div>
+                                                                </div>
                                                                 <p class="cm-c-text" v-else>{{ r.commentContent }}
                                                                 </p>
                                                                 <div class="cm-c-btns"
                                                                     v-if="r.commentStatus == 'ACTIVE'">
                                                                     <a href="javascript:;" v-if="isLogin"
                                                                         @click="fnReply(p, r, $event)">답글</a>
+                                                                    <a href="javascript:;" v-if="fnCanEdit(p, r)"
+                                                                        @click="fnCommentEditStart(r)">수정</a>
                                                                     <a href="javascript:;" class="del"
                                                                         v-if="r.memberId == memberId || isAdmin"
                                                                         @click="fnCommentDelete(p, r)">삭제</a>
@@ -486,6 +524,9 @@
                                     p.cPosting = false;     // 댓글 등록 중
                                     p.commentText = "";     // 입력 중인 댓글
                                     p.replyTo = null;       // 답글 대상 { id, name }
+                                    p.editing = false;      // 수정 중인지
+                                    p.editText = "";        // 수정 중인 내용
+                                    p.saving = false;       // 수정 저장 중
                                 });
                                 self.postList = self.postList.concat(data.list);
                                 self.cnt = data.cnt;
@@ -591,6 +632,56 @@
                     });
                 },
 
+                // 글 수정 시작 (해시태그는 본문 뒤에 붙여서 같이 수정)
+                fnEditStart: function (p) {
+                    let self = this;
+                    self.menuId = null;
+                    let tags = (p.tagList || []).map(function (t) { return "#" + t; }).join(" ");
+                    p.editText = p.postContent + (tags ? "\n" + tags : "");
+                    p.editing = true;
+                },
+
+                // 글 수정 취소
+                fnEditCancel: function (p) {
+                    p.editing = false;
+                    p.editText = "";
+                },
+
+                // 글 수정 저장 (본인 글만, 서버에서도 다시 검사함)
+                fnEditSave: function (p) {
+                    let self = this;
+                    if (p.saving) return;
+                    if (p.editText.trim() == "") {
+                        alert("내용을 입력해주세요.");
+                        return;
+                    }
+                    p.saving = true;
+
+                    $.ajax({
+                        url: "/community/update.dox",
+                        dataType: "json",
+                        type: "POST",
+                        data: { postId: p.postId, postContent: p.editText },
+
+                        success: function (data) {
+                            console.log(data);
+                            if (data.result == "success") {
+                                p.postContent = data.postContent;
+                                p.tagList = data.tagList;
+                                p.editing = false;
+                            } else {
+                                alert(data.msg || "수정에 실패했습니다.");
+                            }
+                        },
+                        error: function () {
+                            alert("수정 중 오류가 발생했습니다.");
+                        },
+                        complete: function () {
+                            p.saving = false;
+                        }
+                    });
+                },
+
                 // 글 삭제 (본인 글 또는 관리자)
                 fnDelete: function (p) {
                     let self = this;
@@ -676,6 +767,11 @@
                         success: function (data) {
                             console.log(data);
                             if (data.result == "success") {
+                                data.list.forEach(function (c) {
+                                    c.editing = false;   // 수정 중인지
+                                    c.editText = "";     // 수정 중인 내용
+                                    c.saving = false;    // 수정 저장 중
+                                });
                                 p.comments = data.list;
                                 p.loaded = true;
                             } else {
@@ -769,6 +865,62 @@
                             } else {
                                 alert(data.msg || "삭제에 실패했습니다.");
                             }
+                        }
+                    });
+                },
+
+                // 댓글 수정 가능 여부 (본인 + ACTIVE + 최상위 댓글이면 살아있는 답글이 없어야 함)
+                fnCanEdit: function (p, c) {
+                    if (!this.isLogin || c.memberId != this.memberId || c.commentStatus != 'ACTIVE') return false;
+                    if (c.parentCommentId) return true;   // 답글은 항상 수정 가능
+                    return !p.comments.some(function (x) {
+                        return x.parentCommentId == c.commentId && x.commentStatus == 'ACTIVE';
+                    });
+                },
+
+                // 댓글 수정 시작
+                fnCommentEditStart: function (c) {
+                    c.editText = c.commentContent;
+                    c.editing = true;
+                },
+
+                // 댓글 수정 취소
+                fnCommentEditCancel: function (c) {
+                    c.editing = false;
+                    c.editText = "";
+                },
+
+                // 댓글 수정 저장 (서버에서도 다시 검사함)
+                fnCommentEditSave: function (p, c) {
+                    let self = this;
+                    if (c.saving) return;
+                    if (c.editText.trim() == "") {
+                        alert("댓글 내용을 입력해주세요.");
+                        return;
+                    }
+                    c.saving = true;
+
+                    $.ajax({
+                        url: "/community/comment-update.dox",
+                        dataType: "json",
+                        type: "POST",
+                        data: { commentId: c.commentId, postId: p.postId, commentContent: c.editText },
+
+                        success: function (data) {
+                            console.log(data);
+                            if (data.result == "success") {
+                                c.commentContent = data.commentContent;
+                                c.editing = false;
+                            } else {
+                                alert(data.msg || "수정에 실패했습니다.");
+                                self.fnCommentList(p);   // 그 사이 답글이 달렸을 수 있으니 새로고침
+                            }
+                        },
+                        error: function () {
+                            alert("수정 중 오류가 발생했습니다.");
+                        },
+                        complete: function () {
+                            c.saving = false;
                         }
                     });
                 },

@@ -186,20 +186,20 @@
 		)
 	</insert>
 	
-	<!-- 8. 재고 차감 -->
-	<update id="decreaseProductStock">
-		UPDATE PRODUCT
-		SET
-			stock_quantity = IF(stock_quantity &gt;= #{deductQty}, stock_quantity - #{deductQty}, stock_quantity),
-			product_status = CASE
-				WHEN stock_quantity = #{deductQty} THEN 'SOLD_OUT'
-				ELSE product_status
-			END,
-			updated_at = NOW()
-		WHERE product_id = #{productId}
-		  AND product_status = 'SELLING'
-		  AND stock_quantity &gt;= #{deductQty}
-	</update>
+  <!-- 8. 재고 차감 -->
+  <update id="decreaseProductStock">
+    UPDATE PRODUCT
+    SET
+        product_status = CASE
+            WHEN stock_quantity = #{deductQty} THEN 'SOLD_OUT'
+            ELSE product_status
+        END,
+        stock_quantity = stock_quantity - #{deductQty},
+        updated_at = NOW()
+    WHERE product_id = #{productId}
+      AND product_status = 'SELLING'
+      AND stock_quantity >= #{deductQty}
+  </update>
 
 	<!-- 9. 주문 취소 시 재고 복구 -->
 	<update id="increaseProductStock">

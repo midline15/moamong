@@ -16,123 +16,151 @@ import com.mori.moamong.coupon.service.CouponService;
 @Controller
 public class CouponController {
 
-	@Autowired
-	CouponService couponService;
+    @Autowired
+    CouponService couponService;
 
-	// 마이페이지 - 내 쿠폰 조회
-	@RequestMapping("/coupon/mylist.do")
-	public String myCouponList(
-			@RequestParam(value = "memberId", required = false) Long memberId,
-			jakarta.servlet.http.HttpSession session,
-			Model model) {
-		if (memberId == null && session.getAttribute("sessionId") != null) {
-			memberId = Long.parseLong(String.valueOf(session.getAttribute("sessionId")));
-		}
-		if (memberId == null) return "redirect:/member/login.do";
-		model.addAttribute("memberId", memberId);
-		return "coupon/MyCouponList";
-	}
+    // 마이페이지 - 내 쿠폰 조회
+    @RequestMapping("/coupon/mylist.do")
+    public String myCouponList(
+            @RequestParam(value = "memberId", required = false) Long memberId,
+            jakarta.servlet.http.HttpSession session,
+            Model model) {
 
-	// 마이페이지 쿠폰 조회 - 본인 세션 강제 적용
-	@RequestMapping("/coupon/mylist.dox")
-	@ResponseBody
-	public Map<String, Object> getMyCouponList(
-			@RequestParam(value = "memberId", required = false) Long memberId,
-			jakarta.servlet.http.HttpSession session) {
+        if (memberId == null && session.getAttribute("sessionId") != null) {
+            memberId = Long.parseLong(String.valueOf(session.getAttribute("sessionId")));
+        }
 
-		Object sessionId = session.getAttribute("sessionId");
-		if (sessionId == null) {
-			Map<String, Object> fail = new HashMap<>();
-			fail.put("result", "fail");
-			fail.put("message", "로그인이 필요합니다.");
-			return fail;
-		}
+        if (memberId == null) return "redirect:/member/login.do";
 
-		HashMap<String, Object> map = new HashMap<>();
-		map.put("memberId", Long.parseLong(String.valueOf(sessionId)));
+        model.addAttribute("memberId", memberId);
 
-		return couponService.geCouponList(map);
-	}
+        return "coupon/MyCouponList";
+    }
 
+    // 마이페이지 쿠폰 조회 - 본인 세션 강제 적용
+    @RequestMapping("/coupon/mylist.dox")
+    @ResponseBody
+    public Map<String, Object> getMyCouponList(
+            @RequestParam(value = "memberId", required = false) Long memberId,
+            jakarta.servlet.http.HttpSession session) {
 
-	// 관리자 쿠폰 목록 조회
-	@RequestMapping(value = "/coupon/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> getCouponList(@RequestParam HashMap<String, Object> map) {
+        Object sessionId = session.getAttribute("sessionId");
 
-		return couponService.getCouponList(map);
-	}
+        if (sessionId == null) {
+            Map<String, Object> fail = new HashMap<>();
+            fail.put("result", "fail");
+            fail.put("message", "로그인이 필요합니다.");
+            return fail;
+        }
 
-	// 쿠폰 상세 조회
-	@RequestMapping(value = "/coupon/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> getCoupon(@RequestParam HashMap<String, Object> map) {
+        HashMap<String, Object> map = new HashMap<>();
+        map.put("memberId", Long.parseLong(String.valueOf(sessionId)));
 
-		return couponService.getCoupon(map);
-	}
+        return couponService.geCouponList(map);
+    }
 
-	// 쿠폰 등록
-	@RequestMapping(value = "/coupon/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> addCoupon(@RequestParam HashMap<String, Object> map) {
+    // 관리자 쿠폰 목록 조회
+    @RequestMapping(value = "/coupon/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> getCouponList(@RequestParam HashMap<String, Object> map) {
 
-		return couponService.addCoupon(map);
-	}
+        return couponService.getCouponList(map);
+    }
 
-	// 쿠폰 수정
-	@RequestMapping(value = "/coupon/edit.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> editCoupon(@RequestParam HashMap<String, Object> map) {
+    // 쿠폰 상세 조회
+    @RequestMapping(value = "/coupon/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> getCoupon(@RequestParam HashMap<String, Object> map) {
 
-		return couponService.editCoupon(map);
-	}
+        return couponService.getCoupon(map);
+    }
 
-	// 쿠폰 삭제
-	@RequestMapping(value = "/coupon/remove.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> removeCoupon(@RequestParam HashMap<String, Object> map) {
+    // 쿠폰 등록
+    @RequestMapping(value = "/coupon/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> addCoupon(@RequestParam HashMap<String, Object> map) {
 
-		return couponService.removeCoupon(map);
-	}
+        return couponService.addCoupon(map);
+    }
 
-	// 회원 검색
-	@RequestMapping(value = "/coupon/member/search.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> searchMember(@RequestParam HashMap<String, Object> map) {
+    // 쿠폰 수정
+    @RequestMapping(value = "/coupon/edit.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> editCoupon(@RequestParam HashMap<String, Object> map) {
 
-		return couponService.searchMember(map);
-	}
+        return couponService.editCoupon(map);
+    }
 
-	// 쿠폰 발급
-	@RequestMapping(value = "/coupon/issue.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> issueCoupon(@RequestParam HashMap<String, Object> map) {
+    // 쿠폰 삭제
+    @RequestMapping(value = "/coupon/remove.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> removeCoupon(@RequestParam HashMap<String, Object> map) {
 
-		return couponService.issueCoupon(map);
-	}
+        return couponService.removeCoupon(map);
+    }
 
-	// 발급 회원 목록
-	@RequestMapping(value = "/coupon/issued/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> getIssuedMemberList(@RequestParam HashMap<String, Object> map) {
+    // 회원 검색
+    @RequestMapping(value = "/coupon/member/search.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> searchMember(@RequestParam HashMap<String, Object> map) {
 
-		return couponService.getIssuedMemberList(map);
-	}
+        return couponService.searchMember(map);
+    }
 
-	// 회원 쿠폰 개별 회수
-	@RequestMapping(value = "/coupon/revoke.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> revokeMemberCoupon(@RequestParam HashMap<String, Object> map) {
+    // 회원 등급별 회원 수 조회
+    @RequestMapping(value = "/coupon/grade/count.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> getGradeMemberCount(@RequestParam HashMap<String, Object> map) {
 
-		return couponService.revokeMemberCoupon(map);
-	}
+        HashMap<String, Object> result = new HashMap<>();
 
-	// 사용 가능한 쿠폰 일괄 회수
-	@RequestMapping(value = "/coupon/revoke/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public HashMap<String, Object> revokeAllMemberCoupon(@RequestParam HashMap<String, Object> map) {
+        if (map.get("gradeName") == null || map.get("gradeName").toString().isBlank()) {
+            result.put("result", "fail");
+            result.put("message", "회원 등급을 선택하세요.");
+            return result;
+        }
 
-		return couponService.revokeAllMemberCoupon(map);
-	}
+        // 선택한 등급의 회원 수 조회
+        int count = couponService.getGradeMemberCount(map);
+
+        result.put("count", count);
+        result.put("result", "success");
+
+        return result;
+    }
+
+   
+
+    // 쿠폰 발급
+    @RequestMapping(value = "/coupon/issue.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> issueCoupon(@RequestParam HashMap<String, Object> map) {
+
+        return couponService.issueCoupon(map);
+    }
+
+    // 발급 회원 목록
+    @RequestMapping(value = "/coupon/issued/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> getIssuedMemberList(@RequestParam HashMap<String, Object> map) {
+
+        return couponService.getIssuedMemberList(map);
+    }
+
+    // 회원 쿠폰 개별 회수
+    @RequestMapping(value = "/coupon/revoke.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> revokeMemberCoupon(@RequestParam HashMap<String, Object> map) {
+
+        return couponService.revokeMemberCoupon(map);
+    }
+
+    // 사용 가능한 쿠폰 일괄 회수
+    @RequestMapping(value = "/coupon/revoke/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public HashMap<String, Object> revokeAllMemberCoupon(@RequestParam HashMap<String, Object> map) {
+
+        return couponService.revokeAllMemberCoupon(map);
+    }
 
 }
