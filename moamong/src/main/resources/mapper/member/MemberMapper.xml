@@ -53,7 +53,8 @@
 	</select>
 
 	<!-- 6. 일반 회원가입 -->
-	<insert id="insertMember" parameterType="hashmap">
+	<insert id="insertMember" parameterType="hashmap"
+        useGeneratedKeys="true" keyProperty="memberId">
 		INSERT INTO MEMBER (
 			login_id,
 			password,

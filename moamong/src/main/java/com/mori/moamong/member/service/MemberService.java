@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mori.moamong.dto.Member;
 import com.mori.moamong.member.mapper.MemberMapper;
 import com.mori.moamong.notification.service.NotificationService;
+import com.mori.moamong.coupon.service.CouponService;
 
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +19,13 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class MemberService {
-	private final MemberMapper memberMapper;
+    private final MemberMapper memberMapper;
 	private final HttpSession session;
 	private final PasswordEncoder passwordEncoder;
 	private final NotificationService notificationService;
+
+	// 회원가입 완료 후 웰컴쿠폰 자동 발급 서비스
+	private final CouponService couponService;
 
 	@org.springframework.beans.factory.annotation.Value("${spring.mail.host}")
 	private String mailHost;
@@ -337,6 +341,37 @@ public class MemberService {
 			int res = memberMapper.insertMember(map);
 
 			if (res > 0) {
+
+				// 신규 회원의 MEMBER_ID를 이용해 웰컴쿠폰 자동 발급
+                try {
+                    Long newMemberId = Long.valueOf(String.valueOf(map.get("memberId")));
+
+                    int issuedCount = couponService.issueSignupCoupons(newMemberId);
+
+                    // 웰컴쿠폰이 실제 발급된 경우에만 알림 발송
+                    if (issuedCount > 0) {
+                        try {
+                            notificationService.sendNotification(
+                                    newMemberId,
+                                    "COUPON",
+                                    "웰컴쿠폰이 발급되었습니다.",
+                                    "회원가입을 축하합니다! 웰컴쿠폰 " + issuedCount
+                                            + "장이 발급되었습니다. 내 쿠폰함에서 확인해 보세요!",
+                                    null
+                            );
+                        } catch (Exception notificationException) {
+                            System.out.println("웰컴쿠폰 알림 발송 오류: "
+                                    + notificationException.getMessage());
+                        }
+                    }
+
+                } catch (Exception couponException) {
+                    // 쿠폰 발급에 실패해도 회원가입은 정상 완료 처리
+                    System.out.println("웰컴쿠폰 발급 오류: "
+                            + couponException.getMessage());
+                }
+
+
 				resultMap.put("result", "success");
 				resultMap.put("message", "회원가입이 완료되었습니다.");
 			} else {

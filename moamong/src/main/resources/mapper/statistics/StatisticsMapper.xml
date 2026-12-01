@@ -29,6 +29,24 @@
     </select>
 
 
+    <!-- 어제 매출 -->
+    <select id="selectYesterdaySales" resultType="hashmap">
+        SELECT
+            IFNULL(SUM(final_amount), 0) AS salesAmount
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+          AND ordered_at >= DATE_SUB(
+                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR) - INTERVAL 1 DAY,
+                INTERVAL 9 HOUR
+          )
+          AND ordered_at &lt; DATE_SUB(
+                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR),
+                INTERVAL 9 HOUR
+          )
+    </select>
+
+
     <!-- 이번 달 매출 -->
     <select id="selectThisMonthSales" resultType="hashmap">
         SELECT
@@ -53,6 +71,30 @@
     </select>
 
 
+    <!-- 지난달 매출 -->
+    <select id="selectLastMonthSales" resultType="hashmap">
+        SELECT
+            IFNULL(SUM(final_amount), 0) AS salesAmount
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+          AND ordered_at >= DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ) - INTERVAL 1 MONTH,
+                INTERVAL 9 HOUR
+          )
+          AND ordered_at &lt; DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ),
+                INTERVAL 9 HOUR
+          )
+    </select>
+
+
     <!-- 누적 매출 -->
     <select id="selectTotalSales" resultType="hashmap">
         SELECT
@@ -63,13 +105,61 @@
     </select>
 
 
-    <!-- 전체 유효 주문 건수 -->
+    <!-- 전체 누적 유효 주문 건수 -->
     <select id="selectTotalOrderCount" resultType="int">
         SELECT
             COUNT(*)
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
           AND final_amount IS NOT NULL
+    </select>
+
+
+    <!-- 이번 달 유효 주문 건수 -->
+    <select id="selectThisMonthOrderCount" resultType="int">
+        SELECT
+            COUNT(*)
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+          AND ordered_at >= DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ),
+                INTERVAL 9 HOUR
+          )
+          AND ordered_at &lt; DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ) + INTERVAL 1 MONTH,
+                INTERVAL 9 HOUR
+          )
+    </select>
+
+
+    <!-- 지난달 유효 주문 건수 -->
+    <select id="selectLastMonthOrderCount" resultType="int">
+        SELECT
+            COUNT(*)
+        FROM ORDERS
+        WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
+          AND final_amount IS NOT NULL
+          AND ordered_at >= DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ) - INTERVAL 1 MONTH,
+                INTERVAL 9 HOUR
+          )
+          AND ordered_at &lt; DATE_SUB(
+                DATE_FORMAT(
+                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    '%Y-%m-01'
+                ),
+                INTERVAL 9 HOUR
+          )
     </select>
 
 
@@ -241,11 +331,15 @@
          ========================================== -->
 
 
-    <!-- 매출 내역 목록 -->
+   
+         <!-- 매출 내역 목록 -->
     <select id="selectSalesList" parameterType="hashmap" resultType="hashmap">
         SELECT
             o.order_id AS orderId,
             o.order_number AS orderNumber,
+
+            <!-- 주문자 이름 -->
+            m.member_name AS memberName,
 
             <!-- 주문에 포함된 상품명 및 수량 -->
             (
@@ -275,8 +369,13 @@
             ) AS paymentMethod
 
         FROM ORDERS o
+
+        <!-- 주문자 정보를 가져오기 위해 회원 테이블 연결 -->
+        INNER JOIN MEMBER m
+            ON o.member_id = m.member_id
+
         WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND o.final_amount IS NOT NULL
+        AND o.final_amount IS NOT NULL
 
         <if test="startDate != null and startDate != ''">
             AND o.ordered_at >= DATE_SUB(
@@ -330,6 +429,28 @@
                 INTERVAL 9 HOUR
             )
         </if>
+    </select>
+
+
+    <!-- 회원가입 추이 조회 (날짜별 신규 가입 회원 수) -->
+    <select id="selectMemberJoinTrend" resultType="hashmap">
+        SELECT
+            DATE_ADD(created_at, INTERVAL 9 HOUR) AS joinDate,
+            COUNT(*) AS joinCount
+        FROM MEMBER
+        WHERE role = 'MEMBER'
+          AND created_at IS NOT NULL
+        <if test="startDate != null and startDate != ''">
+            AND created_at >= DATE_SUB(CONCAT(#{startDate}, ' 00:00:00'), INTERVAL 9 HOUR)
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND created_at &lt; DATE_SUB(
+                DATE_ADD(CONCAT(#{endDate}, ' 00:00:00'), INTERVAL 1 DAY),
+                INTERVAL 9 HOUR
+            )
+        </if>
+        GROUP BY DATE(DATE_ADD(created_at, INTERVAL 9 HOUR))
+        ORDER BY joinDate ASC
     </select>
 
 </mapper>
