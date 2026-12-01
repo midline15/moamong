@@ -1,3 +1,4 @@
+
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 	<!DOCTYPE html>
 	<html lang="ko">
@@ -10,7 +11,6 @@
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/product/add.css">
 		<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
-
 	</head>
 
 	<body>
@@ -82,7 +82,7 @@
 									<select id="productStatus" v-model="info.productStatus">
 										<option value="SELLING">판매중</option>
 										<option value="SOLD_OUT">품절</option>
-										<option value="STOP">판매중지</option>
+										<option value="HIDDEN">숨김</option>
 									</select>
 								</div>
 							</section>
@@ -135,6 +135,7 @@
 
 			<script>
 				const app = Vue.createApp({
+
 					data() {
 						return {
 							contextPath: "${pageContext.request.contextPath}",
@@ -163,6 +164,7 @@
 					},
 
 					methods: {
+
 						// 기본 상품정보 표
 						fnGetProductInfoTable() {
 							return `
@@ -293,13 +295,11 @@
 							for (let i = 0; i < files.length; i++) {
 								let file = files[i];
 
-								// 이미지 파일만 허용
 								if (!file.type.startsWith("image/")) {
 									alert("이미지 파일만 등록할 수 있습니다.");
 									continue;
 								}
 
-								// 5MB 제한
 								if (file.size > 5 * 1024 * 1024) {
 									alert("이미지는 5MB 이하만 등록할 수 있습니다.");
 									continue;
@@ -328,14 +328,12 @@
 						// FormData 생성
 						fnCreateFormData() {
 							let self = this;
-
 							let productDescription = $("#productDescription").summernote("code");
-
 							let formData = new FormData();
 
 							formData.append("productName", self.info.productName);
 							formData.append("categoryId", self.info.categoryId);
-							formData.append("productDescription", productDescription);//
+							formData.append("productDescription", productDescription);
 							formData.append("price", self.info.price);
 							formData.append("stockQuantity", self.info.stockQuantity);
 							formData.append("productStatus", self.info.productStatus);
@@ -372,10 +370,8 @@
 							return formData;
 						},
 
-
 						// 상품 등록
 						fnProductAdd() {
-
 							let self = this;
 
 							if (!self.info.productName || !self.info.productName.trim()) {
@@ -407,9 +403,7 @@
 
 							// 업로드 파일 크기 확인
 							console.log("=== 이미지 업로드 확인 ===");
-
-							console.log("상세 이미지 개수:",
-								formData.getAll("productImageList").length);
+							console.log("상세 이미지 개수:", formData.getAll("productImageList").length);
 
 							formData.getAll("productImageList").forEach(function (file) {
 								console.log(
@@ -421,55 +415,46 @@
 							let thumbnail = formData.get("thumbnailImage");
 
 							if (thumbnail instanceof File) {
-								console.log("썸네일:",
+								console.log(
+									"썸네일:",
 									thumbnail.name,
-									(thumbnail.size / 1024 / 1024).toFixed(2) + "MB");
-									console.log("=== 요청 데이터 크기 ===");
-
-									console.log("상품 설명 크기:",
-									    (new Blob([formData.get("productDescription")]).size / 1024 / 1024).toFixed(2) + "MB");
-
-									console.log("미리보기 목록 크기:",
-									    (new Blob([formData.get("previewUrlList")]).size / 1024 / 1024).toFixed(2) + "MB");
+									(thumbnail.size / 1024 / 1024).toFixed(2) + "MB"
+								);
 							}
 
+							console.log("=== 요청 데이터 크기 ===");
+							console.log(
+								"상품 설명 크기:",
+								(new Blob([formData.get("productDescription")]).size / 1024 / 1024).toFixed(2) + "MB"
+							);
+							console.log(
+								"미리보기 목록 크기:",
+								(new Blob([formData.get("previewUrlList")]).size / 1024 / 1024).toFixed(2) + "MB"
+							);
+
 							$.ajax({
-
 								url: self.contextPath + "/product/add.dox",
-
 								type: "POST",
-
 								dataType: "json",
-
 								data: formData,
-
 								processData: false,
-
 								contentType: false,
 
 								success(data) {
-
 									if (Number(data.result) > 0) {
 										alert("상품이 등록되었습니다.");
 										location.href = self.contextPath + "/admin/product/list.do";
 									} else {
 										alert("상품 등록에 실패했습니다.");
 									}
-
 								},
 
 								error(xhr) {
-
 									console.log(xhr.responseText);
-
 									alert("상품 등록 중 오류가 발생했습니다.");
-
 								}
-
 							});
-
 						},
-
 
 						// 취소
 						fnCancel() {
@@ -485,6 +470,7 @@
 							height: 400,
 							lang: "ko-KR",
 							placeholder: "상품 상세 설명을 입력해주세요.",
+
 							toolbar: [
 								["style", ["style"]],
 								["font", ["bold", "italic", "underline", "clear"]],
@@ -496,6 +482,7 @@
 								["insert", ["link", "picture"]],
 								["view", ["fullscreen", "codeview"]]
 							],
+
 							callbacks: {
 								onImageUpload(files) {
 									self.fnSummernoteImageUpload(files);
@@ -531,6 +518,7 @@
 
 				app.mount("#app");
 			</script>
+
 	</body>
 
 	</html>

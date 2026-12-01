@@ -1,3 +1,4 @@
+
 package com.mori.moamong.product.service;
 
 import lombok.RequiredArgsConstructor;
@@ -28,15 +29,18 @@ import com.mori.moamong.product.mapper.ProductMapper;
 @RequiredArgsConstructor
 @Service
 public class ProductService {
+
 	private final ProductMapper productMapper;
 
 	public List<Product> getProductListByMainCategory(HashMap<String, Object> map) {
 		List<Product> list = new ArrayList<>();
+
 		try {
 			list = productMapper.selectProductListByMainCategory(map);
 		} catch (Exception e) {
 			System.out.println(e.getMessage());
 		}
+
 		return list;
 	}
 
@@ -71,23 +75,43 @@ public class ProductService {
 		return totalCount;
 	}
 
+	// 상품 정보 조회 (관리자용)
 	public Product getProductInfo(HashMap<String, Object> map) {
-		Product info = new Product();
 
 		try {
-			info = productMapper.selectProductInfo(map);
+			Product info = productMapper.selectProductInfo(map);
 
 			if (info != null) {
 				info.setProductImageList(productMapper.selectProductImageList(map));
 			}
 
+			return info;
+
 		} catch (Exception e) {
 			System.out.println(e.getMessage());
+			return null;
 		}
-
-		return info;
 	}
 
+	// 상품 정보 조회 (고객용)
+	public Product getCustomerProductInfo(HashMap<String, Object> map) {
+
+		try {
+			Product info = productMapper.selectCustomerProductInfo(map);
+
+			if (info != null) {
+				info.setProductImageList(productMapper.selectProductImageList(map));
+			}
+
+			return info;
+
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+			return null;
+		}
+	}
+
+	// 상품 조회수 증가
 	public void updateProductViewCount(HashMap<String, Object> map) {
 		try {
 			productMapper.updateProductViewCount(map);
@@ -104,8 +128,15 @@ public class ProductService {
 		List<HashMap<String, Object>> imageList = new ArrayList<>();
 
 		try {
+			// 등록 가능한 상태값 확인
+			validateProductStatus(map, false);
+
 			// 상품 상세 설명 임시 보관
 			String productDescription = (String) map.get("productDescription");
+
+			if (productDescription == null) {
+				productDescription = "";
+			}
 
 			// 상세 이미지 미리보기 URL 목록 가져오기
 			String previewUrlJson = (String) map.get("previewUrlList");
@@ -114,6 +145,14 @@ public class ProductService {
 
 			// 상세 이미지 미리보기 URL 목록 개수 확인
 			if (productImageList != null && productImageList.length > 0) {
+				int uploadCount = 0;
+
+				for (MultipartFile file : productImageList) {
+					if (file != null && !file.isEmpty()) {
+						uploadCount++;
+					}
+				}
+
 				if (previewUrlList == null || previewUrlList.length != productImageList.length) {
 					throw new RuntimeException("상세 이미지 파일 정보가 일치하지 않습니다.");
 				}
@@ -128,7 +167,6 @@ public class ProductService {
 			// 상세 이미지의 미리보기 URL을 실제 업로드 경로로 변경
 			if (productImageList != null && previewUrlList != null) {
 
-				// 썸네일 이미지가 있으면 첫 번째 이미지 정보는 건너뜀
 				int imageMapIndex = thumbnailImage != null && !thumbnailImage.isEmpty() ? 1 : 0;
 
 				for (int i = 0; i < productImageList.length; i++) {
@@ -138,16 +176,13 @@ public class ProductService {
 						continue;
 					}
 
-					// 업로드된 이미지 정보 가져오기
 					HashMap<String, Object> imageMap = imageList.get(imageMapIndex++);
 
-					// 미리보기 URL을 실제 업로드 경로로 변경
 					productDescription = productDescription.replace(previewUrlList[i],
 							imageMap.get("imageUrl").toString());
 				}
 			}
 
-			// 변경된 상품 상세 설명 설정
 			map.put("productDescription", productDescription);
 
 			// 상품 등록
@@ -282,7 +317,6 @@ public class ProductService {
 					throw new RuntimeException("파일 확장자와 이미지 형식이 일치하지 않습니다.");
 				}
 
-				// 이미지 데이터 확인
 				reader.read(0);
 
 			} finally {
@@ -292,7 +326,7 @@ public class ProductService {
 
 		String fileName = UUID.randomUUID().toString() + extension;
 
-		HashMap<String, Object> imageMap = new HashMap<String, Object>();
+		HashMap<String, Object> imageMap = new HashMap<>();
 
 		imageMap.put("imageUrl", "/resources/upload/product/" + fileName);
 		imageMap.put("imageOriginName", originalName);
@@ -301,14 +335,13 @@ public class ProductService {
 		imageMap.put("imageType", imageType);
 		imageMap.put("displayOrder", displayOrder);
 
-		// 이미지 목록에 추가
 		imageList.add(imageMap);
 
-		// 이미지 저장
 		File saveFile = new File(uploadPath + fileName);
 		file.transferTo(saveFile);
 	}
 
+	// 상품 수정 및 이미지 교체
 	@Transactional(rollbackFor = Exception.class)
 	public int editProduct(HashMap<String, Object> map, MultipartFile thumbnailImage,
 			MultipartFile[] productImageList) {
@@ -316,11 +349,35 @@ public class ProductService {
 		List<File> deleteFileList = new ArrayList<>();
 
 		try {
+			// 상품 ID 확인
+			if (map.get("productId") == null) {
+				throw new RuntimeException("상품 정보가 없습니다.");
+			}
+
+			// 기존 상품 조회
+			Product oldProduct = productMapper.selectProductInfo(map);
+
+			if (oldProduct == null) {
+				throw new RuntimeException("상품 정보를 찾을 수 없습니다.");
+			}
+
+			// 삭제된 상품 수정 방지
+			if ("DELETE".equals(oldProduct.getProductStatus())) {
+				throw new RuntimeException("삭제된 상품은 수정할 수 없습니다.");
+			}
+
+			// 수정 가능한 상태값 확인
+			validateProductStatus(map, false);
+
 			// 기존 상품 이미지 조회
 			List<ProductImage> oldImageList = productMapper.selectProductImageList(map);
 
 			// 상품 상세 설명 가져오기
 			String productDescription = (String) map.get("productDescription");
+
+			if (productDescription == null) {
+				productDescription = "";
+			}
 
 			HashMap<Long, ProductImage> oldImageMap = new HashMap<>();
 
@@ -421,7 +478,6 @@ public class ProductService {
 			// 최종 목록에 포함된 기존 이미지 ID
 			List<Long> keepImageIdList = new ArrayList<>();
 
-			// 새 이미지 파일 연결 순서
 			int newImageIndex = 0;
 
 			// 최종 상세 이미지 반영
@@ -470,6 +526,7 @@ public class ProductService {
 					productMapper.updateProductImageDisplayOrder(updateMap);
 				}
 			}
+
 			map.put("productDescription", productDescription);
 
 			// 최종 목록에서 제외된 기존 상세 이미지 삭제
@@ -534,15 +591,23 @@ public class ProductService {
 
 	// 상품 상태 수정(판매, 매진, 숨김, 삭제)
 	public int editProductStatus(HashMap<String, Object> map) {
-		int result = 0;
 
 		try {
-			result = productMapper.updateProductStatus(map);
+			// 상품 ID 확인
+			if (map.get("productId") == null) {
+				return 0;
+			}
+
+			// 상태값 확인
+			validateProductStatus(map, true);
+
+			// 상태 변경
+			return productMapper.updateProductStatus(map);
+
 		} catch (Exception e) {
 			System.out.println(e.getMessage());
+			return 0;
 		}
-
-		return result;
 	}
 
 	// 관리자 상품 목록 조회
@@ -571,5 +636,27 @@ public class ProductService {
 		}
 
 		return totalCount;
+	}
+
+	// 상품 상태값 검증
+	private void validateProductStatus(HashMap<String, Object> map, boolean allowDelete) {
+
+		Object statusObject = map.get("productStatus");
+
+		if (statusObject == null) {
+			throw new RuntimeException("상품 상태값이 없습니다.");
+		}
+
+		String status = statusObject.toString();
+
+		boolean validStatus = "SELLING".equals(status) || "SOLD_OUT".equals(status) || "HIDDEN".equals(status);
+
+		if (allowDelete && "DELETE".equals(status)) {
+			validStatus = true;
+		}
+
+		if (!validStatus) {
+			throw new RuntimeException("올바르지 않은 상품 상태값입니다.");
+		}
 	}
 }
