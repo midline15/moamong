@@ -69,7 +69,7 @@
                             </p>
 
                             <p class="product-description">
-                                {{ product.productDescription }}
+                                {{ fnStripHtml(product.productDescription) }}
                             </p>
 
                         </div>
@@ -184,7 +184,14 @@
                     this.offset = 0;
 
                     this.fnSubProductList();
-                }
+                },
+                fnStripHtml: function (html) {
+                    if (!html) return "";
+                    const tmp = document.createElement("div");
+                    tmp.innerHTML = html;
+                    return (tmp.textContent || tmp.innerText || "").trim();
+                },
+
             },
             mounted() {
                 this.fnSubProductList();
