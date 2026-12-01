@@ -75,6 +75,15 @@ public class MemberController {
 		HashMap<String, Object> resultMap = memberService.idDuplicateCheck(map);
 		return new Gson().toJson(resultMap);
 	}
+	
+	// 포트원 본인인증 결과(실제 전화번호) 조회
+	@RequestMapping(value = "/member/cert-info.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String getCertInfo(@RequestParam("impUid") String impUid) {
+		HashMap<String, Object> resultMap = memberService.getCertificationPhone(impUid);
+		return new Gson().toJson(resultMap);
+	}
+
 
 	// 회원가입 처리
 	@RequestMapping(value = "/member/join.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
