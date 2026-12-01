@@ -92,20 +92,25 @@
 	</select>
 
 	<!-- 해당 상품의 전체 이미지 조회 -->
-	<select id="selectProductImageList" resultType="ProductImage">
-		SELECT
-		image_id,
-		product_id,
-		image_url,
-		image_origin_name,
-		image_name,
-		image_size,
-		image_type,
-		display_order
-		FROM PRODUCT_IMAGE
-		WHERE product_id = #{productId}
-		ORDER BY display_order
-	</select>
+	<select id="selectProductImageList"
+            parameterType="hashmap"
+            resultType="ProductImage">
+
+        SELECT
+            image_id,
+            product_id,
+            image_url,
+            cloudinary_public_id,
+            image_origin_name,
+            image_name,
+            image_size,
+            image_type,
+            display_order
+        FROM PRODUCT_IMAGE
+        WHERE product_id = #{productId}
+        ORDER BY display_order ASC
+
+    </select>
 
 	<!-- 상품 조회수 증가 -->
 	<update id="updateProductViewCount">
@@ -141,25 +146,27 @@
 	</insert>
 
 	<!-- 상품 추가시 이미지 추가 -->
-	<insert id="insertProductImage">
-		INSERT INTO PRODUCT_IMAGE (
-		product_id,
-		image_url,
-		image_origin_name,
-		image_name,
-		image_size,
-		image_type,
-		display_order
-		) VALUES (
-		#{productId},
-		#{imageUrl},
-		#{imageOriginName},
-		#{imageName},
-		#{imageSize},
-		#{imageType},
-		#{displayOrder}
-		)
-	</insert>
+    <insert id="insertProductImage" parameterType="hashmap">
+        INSERT INTO PRODUCT_IMAGE (
+            product_id,
+            image_url,
+            cloudinary_public_id,
+            image_origin_name,
+            image_name,
+            image_size,
+            image_type,
+            display_order
+        ) VALUES (
+            #{productId},
+            #{imageUrl},
+            #{cloudinaryPublicId},
+            #{imageOriginName},
+            #{imageName},
+            #{imageSize},
+            #{imageType},
+            #{displayOrder}
+        )
+    </insert>
 
 	<!-- 상품 수정 -->
 	<update id="updateProduct">

@@ -274,6 +274,7 @@ public class MemberService {
 				resultMap.put("result", "fail");
 				resultMap.put("message", "회원가입에 실패했습니다.");
 			}
+            
 		} catch (Exception e) {
 			resultMap.put("result", "fail");
 			resultMap.put("message", "회원가입 처리 중 오류가 발생했습니다.");

@@ -12,4 +12,6 @@ public class ProductImage {
     private String imageSize;
     private String imageType;
     private Integer displayOrder;
+
+    private String cloudinaryPublicId;
 }

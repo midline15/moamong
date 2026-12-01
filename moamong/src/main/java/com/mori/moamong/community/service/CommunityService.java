@@ -166,7 +166,10 @@ public class CommunityService {
             }
 
             // 본문에서는 해시태그를 빼고 저장
-            String text = TAG_PATTERN.matcher(content).replaceAll("").replaceAll("[ \\t]{2,}", " ").trim();
+            String text = TAG_PATTERN.matcher(content)
+            .replaceAll("")
+            .replaceAll("[ \\t]{2,}", " ")
+            .trim();
 
             if (text.isEmpty()) {
                 resultMap.put("result", "fail");
