@@ -3,13 +3,7 @@ package com.mori.moamong.dto;
 import lombok.Data;
 
 @Data
-public class NoticeImage {
-    private Long imageId;
+public class NoticeImage extends BaseImage{
+    
     private Long noticeId;
-    private String imageUrl;
-    private String imageOriginName;
-    private String imageName;
-    private String imageSize;
-    private String imageType;
-    private Integer displayOrder;
 }

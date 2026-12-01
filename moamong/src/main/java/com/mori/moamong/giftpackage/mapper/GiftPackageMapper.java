@@ -11,6 +11,7 @@ import com.mori.moamong.dto.GiftPackageExtra;
 import com.mori.moamong.dto.GiftPackageExtraOption;
 import com.mori.moamong.dto.GiftPackageItem;
 import com.mori.moamong.dto.GiftPackageItemOption;
+import com.mori.moamong.dto.PackageImage;
 
 @Mapper
 public interface GiftPackageMapper {
@@ -59,7 +60,7 @@ public interface GiftPackageMapper {
 
 	List<HashMap<String, Object>> selectPackagePurposeList(HashMap<String, Object> map);
 
-	List<HashMap<String, Object>> selectPackageImageList(HashMap<String, Object> map);
+	List<PackageImage> selectPackageImageList(HashMap<String, Object> map);
 
 	// 패키지 기본 정보 수정
 	int updatePackage(HashMap<String, Object> map);
@@ -88,4 +89,5 @@ public interface GiftPackageMapper {
 
 	// 논리 삭제
 	int deletePackage(HashMap<String, Object> map);
+
 }

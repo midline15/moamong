@@ -16,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.mori.moamong.common.service.CloudinaryService;
 import com.mori.moamong.dto.Review;
 import com.mori.moamong.dto.ReviewImage;
 import com.mori.moamong.order.service.OrderService;
@@ -31,14 +32,7 @@ public class ReviewService {
     private final ReviewMapper reviewMapper;
     private final PointService pointService;
     private final OrderService orderService;
-
-    // 실제 이미지 저장 경로
-    @Value("${file.upload-path:src/main/webapp/resources/upload/review}")
-    private String uploadPath;
-
-    // 브라우저 이미지 접근 경로
-    @Value("${file.upload-url:/resources/upload/review}")
-    private String uploadUrl;
+    private final CloudinaryService cloudinaryService;
 
     // 나의 리뷰 목록 조회
     public HashMap<String, Object> getMyReviewList(HashMap<String, Object> map) {
@@ -156,20 +150,16 @@ public class ReviewService {
             }
         }
 
+        deleteImageList = deleteImageList.stream()
+                .distinct()
+                .toList();
+
         remainingCount -= deleteImageList.size();
 
         // 신규 이미지 개수 확인
-        int newFileCount = 0;
+        List<MultipartFile> validFileList = cloudinaryService.getValidFileList(files);
 
-        if (files != null) {
-
-            for (MultipartFile file : files) {
-
-                if (file != null && !file.isEmpty()) {
-                    newFileCount++;
-                }
-            }
-        }
+        int newFileCount = validFileList.size();
 
         // 이미지 최대 3장 제한
         if (remainingCount + newFileCount > 3) {
@@ -178,45 +168,38 @@ public class ReviewService {
         }
 
         // 신규 이미지 사전 검사
-        if (files != null) {
+        for (MultipartFile file : validFileList) {
 
-            for (MultipartFile file : files) {
+            if (file.getSize() > 5 * 1024 * 1024) {
+                throw new IllegalArgumentException(
+                        "이미지는 한 장당 5MB 이하만 가능합니다.");
+            }
 
-                if (file == null || file.isEmpty()) {
-                    continue;
-                }
+            String originName = file.getOriginalFilename();
 
-                if (file.getSize() > 5 * 1024 * 1024) {
-                    throw new IllegalArgumentException(
-                            "이미지는 한 장당 5MB 이하만 가능합니다.");
-                }
+            if (originName == null || originName.isBlank()) {
+                throw new IllegalArgumentException(
+                        "파일명이 올바르지 않습니다.");
+            }
 
-                String originName = file.getOriginalFilename();
+            String extName = "";
 
-                if (originName == null || originName.isBlank()) {
-                    throw new IllegalArgumentException(
-                            "파일명이 올바르지 않습니다.");
-                }
+            int dotIndex = originName.lastIndexOf(".");
 
-                String extName = "";
+            if (dotIndex >= 0) {
+                extName = originName.substring(dotIndex).toLowerCase();
+            }
 
-                int dotIndex = originName.lastIndexOf(".");
+            if (!List.of(".jpg", ".jpeg", ".png").contains(extName)) {
+                throw new IllegalArgumentException(
+                        "JPG, JPEG, PNG 파일만 업로드할 수 있습니다.");
+            }
 
-                if (dotIndex >= 0) {
-                    extName = originName.substring(dotIndex).toLowerCase();
-                }
+            String contentType = file.getContentType();
 
-                if (!List.of(".jpg", ".jpeg", ".png").contains(extName)) {
-                    throw new IllegalArgumentException(
-                            "JPG, JPEG, PNG 파일만 업로드할 수 있습니다.");
-                }
-
-                String contentType = file.getContentType();
-
-                if (!List.of("image/jpeg", "image/png").contains(contentType)) {
-                    throw new IllegalArgumentException(
-                            "JPG, PNG 이미지 파일만 업로드할 수 있습니다.");
-                }
+            if (!List.of("image/jpeg", "image/png").contains(contentType)) {
+                throw new IllegalArgumentException(
+                        "JPG, PNG 이미지 파일만 업로드할 수 있습니다.");
             }
         }
 
@@ -227,29 +210,16 @@ public class ReviewService {
             throw new Exception("리뷰 수정에 실패했습니다.");
         }
 
-        // 기존 이미지 실제 파일 경로 수집
-        List<Path> deleteFiles = new ArrayList<>();
+        // DB에서 삭제할 기존 이미지 목록
+        List<ReviewImage> deleteOldImageList = new ArrayList<>();
 
         if (!deleteImageList.isEmpty()) {
 
-            Path directory = Paths.get(uploadPath)
-                    .toAbsolutePath()
-                    .normalize();
+            for (ReviewImage image : currentImageList) {
 
-            for (Long imageId : deleteImageList) {
-
-                currentImageList.stream()
-                        .filter(image -> image.getImageId().equals(imageId))
-                        .findFirst()
-                        .ifPresent(image -> {
-
-                            Path target = directory.resolve(image.getImageName())
-                                    .normalize();
-
-                            if (target.startsWith(directory)) {
-                                deleteFiles.add(target);
-                            }
-                        });
+                if (deleteImageList.contains(image.getImageId())) {
+                    deleteOldImageList.add(image);
+                }
             }
 
             // 기존 이미지 DB 삭제
@@ -261,84 +231,41 @@ public class ReviewService {
             reviewMapper.deleteReviewImage(deleteMap);
         }
 
-        // 신규 이미지 저장
-        List<Path> savedFiles = new ArrayList<>();
+        // 신규 이미지 Cloudinary 업로드
+        List<HashMap<String, Object>> uploadedList = new ArrayList<>();
 
-        try {
+        if (newFileCount > 0) {
 
-            if (files != null && newFileCount > 0) {
+            // 리뷰 이미지는 모두 상세 이미지로 구성
+            List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(
+                    null,
+                    validFileList.toArray(new MultipartFile[0]));
 
-                // WebConfig와 동일한 실제 업로드 폴더
-                Path directory = Paths.get(uploadPath)
-                        .toAbsolutePath()
-                        .normalize();
+            uploadedList = cloudinaryService.uploadImages(
+                    fileList,
+                    "review");
 
-                Files.createDirectories(directory);
+            // DB 롤백 시 신규 Cloudinary 이미지 삭제 예약
+            cloudinaryService.registerUploadedImageRollback(uploadedList);
 
-                int displayOrder = remainingCount;
+            // 신규 이미지 DB 등록
+            for (HashMap<String, Object> imageMap2 : uploadedList) {
 
-                for (MultipartFile file : files) {
+                imageMap2.put("reviewId", reviewId);
 
-                    if (file == null || file.isEmpty()) {
-                        continue;
-                    }
+                // 기존 이미지 다음 순서부터 등록
+                imageMap2.put(
+                        "displayOrder",
+                        remainingCount + ((Number) imageMap2.get("displayOrder")).intValue());
 
-                    String originName = file.getOriginalFilename();
-
-                    String extName = originName.substring(
-                            originName.lastIndexOf(".")).toLowerCase();
-
-                    String contentType = file.getContentType();
-
-                    // 중복되지 않는 파일명 생성
-                    String saveName = UUID.randomUUID().toString() + extName;
-
-                    Path target = directory.resolve(saveName).normalize();
-
-                    if (!target.startsWith(directory)) {
-                        throw new IllegalArgumentException(
-                                "잘못된 파일 경로입니다.");
-                    }
-
-                    // 실제 파일 저장
-                    file.transferTo(target.toFile());
-
-                    savedFiles.add(target);
-
-                    // 이미지 DB 등록
-                    HashMap<String, Object> insertMap = new HashMap<>();
-
-                    insertMap.put("reviewId", reviewId);
-
-                    // WebConfig에서 접근 가능한 URL
-                    insertMap.put(
-                            "imageUrl",
-                            uploadUrl + "/" + saveName);
-
-                    insertMap.put("imageOriginName", originName);
-                    insertMap.put("imageName", saveName);
-                    insertMap.put("imageSize", String.valueOf(file.getSize()));
-                    insertMap.put("imageType", contentType);
-                    insertMap.put("displayOrder", displayOrder++);
-
-                    reviewMapper.insertReviewImage(insertMap);
-                }
+                reviewMapper.insertReviewImage(imageMap2);
             }
+        }
 
-        } catch (Exception e) {
-
-            // 업로드 실패 시 저장된 파일 정리
-            for (Path savedFile : savedFiles) {
-
-                try {
-                    Files.deleteIfExists(savedFile);
-
-                } catch (Exception fileException) {
-                    fileException.printStackTrace();
-                }
-            }
-
-            throw e;
+        // DB 커밋 성공 후 기존 Cloudinary 이미지 삭제 예약
+        if (!deleteOldImageList.isEmpty()) {
+            cloudinaryService.registerOldImageDeletionAfterCommit(
+                    deleteOldImageList);
         }
 
         resultMap.put("result", "success");
@@ -488,139 +415,149 @@ public class ReviewService {
 
     // 신규 리뷰 등록 (본인 배송완료 미작성 검증 + 별점 + 내용 + 최대 3장 이미지 + 500P 지급)
     @Transactional(rollbackFor = Exception.class)
-    public HashMap<String, Object> addReview(HashMap<String, Object> map, MultipartFile[] files) throws Exception {
+    public HashMap<String, Object> addReview(
+            HashMap<String, Object> map,
+            MultipartFile[] files) throws Exception {
+
         HashMap<String, Object> resultMap = new HashMap<>();
+
         Long memberId = getMemberId(map);
+
         if (memberId == null) {
             resultMap.put("result", "fail");
             resultMap.put("message", "로그인이 필요합니다.");
             return resultMap;
         }
+
         map.put("memberId", memberId);
 
-        if (map.get("orderItemId") == null || String.valueOf(map.get("orderItemId")).trim().isEmpty()) {
+        if (map.get("orderItemId") == null
+                || String.valueOf(map.get("orderItemId")).trim().isEmpty()) {
+
             resultMap.put("result", "fail");
             resultMap.put("message", "리뷰를 작성할 주문 상품 정보가 없습니다.");
             return resultMap;
         }
 
-        // 1. 본인 주문 + 배송완료(DELIVERED) + 미작성(is_reviewed='N') 검증 (중복 작성 및 포인트 어뷰징 차단)
+        // 1. 본인 주문 + 배송완료 + 미작성 검증
         HashMap<String, Object> orderItemInfo = reviewMapper.selectReviewableOrderItemOne(map);
+
         if (orderItemInfo == null) {
             resultMap.put("result", "fail");
-            resultMap.put("message", "배송 완료된 미작성 주문 상품만 리뷰를 등록할 수 있습니다.");
+            resultMap.put("message",
+                    "배송 완료된 미작성 주문 상품만 리뷰를 등록할 수 있습니다.");
             return resultMap;
         }
 
-        // DB에서 검증된 실제 productId / packageId 세팅
+        // DB에서 검증된 실제 상품 ID 설정
         map.put("productId", orderItemInfo.get("productId"));
         map.put("packageId", orderItemInfo.get("packageId"));
 
         // 2. 별점 및 내용 검증
-        int rating = map.get("rating") == null ? 0 : Integer.parseInt(String.valueOf(map.get("rating")));
+        int rating = map.get("rating") == null
+                ? 0
+                : Integer.parseInt(String.valueOf(map.get("rating")));
+
         if (rating < 1 || rating > 5) {
             resultMap.put("result", "fail");
             resultMap.put("message", "별점은 1점부터 5점까지 선택해 주세요.");
             return resultMap;
         }
-        String reviewContent = map.get("reviewContent") == null ? "" : String.valueOf(map.get("reviewContent")).trim();
+
+        String reviewContent = map.get("reviewContent") == null
+                ? ""
+                : String.valueOf(map.get("reviewContent")).trim();
+
         if (reviewContent.isEmpty()) {
             resultMap.put("result", "fail");
             resultMap.put("message", "리뷰 내용을 입력해 주세요.");
             return resultMap;
         }
+
         map.put("rating", rating);
         map.put("reviewContent", reviewContent);
 
-        // 3. 첨부 이미지 사전 검증 (최대 3장, 5MB 이하, JPG/PNG)
-        if (files != null) {
-            int validFileCnt = 0;
-            for (MultipartFile file : files) {
-                if (file == null || file.isEmpty()) continue;
-                validFileCnt++;
-                if (validFileCnt > 3) {
-                    resultMap.put("result", "fail");
-                    resultMap.put("message", "리뷰 이미지는 최대 3장까지 등록할 수 있습니다.");
-                    return resultMap;
-                }
-                if (file.getSize() > 5 * 1024 * 1024) {
-                    resultMap.put("result", "fail");
-                    resultMap.put("message", "이미지는 한 장당 5MB 이하만 가능합니다.");
-                    return resultMap;
-                }
-                String originName = file.getOriginalFilename();
-                String extName = (originName != null && originName.lastIndexOf(".") >= 0)
-                        ? originName.substring(originName.lastIndexOf(".")).toLowerCase() : "";
-                if (!List.of(".jpg", ".jpeg", ".png").contains(extName)) {
-                    resultMap.put("result", "fail");
-                    resultMap.put("message", "JPG, JPEG, PNG 파일만 업로드할 수 있습니다.");
-                    return resultMap;
-                }
+        // 3. 첨부 이미지 사전 검증
+        List<MultipartFile> validFileList = cloudinaryService.getValidFileList(files);
+
+        if (validFileList.size() > 3) {
+            resultMap.put("result", "fail");
+            resultMap.put("message",
+                    "리뷰 이미지는 최대 3장까지 등록할 수 있습니다.");
+            return resultMap;
+        }
+
+        for (MultipartFile file : validFileList) {
+
+            if (file.getSize() > 5 * 1024 * 1024) {
+                resultMap.put("result", "fail");
+                resultMap.put("message",
+                        "이미지는 한 장당 5MB 이하만 가능합니다.");
+                return resultMap;
+            }
+
+            String originName = file.getOriginalFilename();
+
+            String extName = (originName != null && originName.lastIndexOf(".") >= 0)
+                    ? originName.substring(originName.lastIndexOf(".")).toLowerCase()
+                    : "";
+
+            if (!List.of(".jpg", ".jpeg", ".png").contains(extName)) {
+                resultMap.put("result", "fail");
+                resultMap.put("message",
+                        "JPG, JPEG, PNG 파일만 업로드할 수 있습니다.");
+                return resultMap;
             }
         }
 
+        // 4. 리뷰 기본 정보 DB 등록
         reviewMapper.insertReview(map);
-        Long reviewId = Long.parseLong(String.valueOf(map.get("reviewId")));
 
-        List<Path> savedFiles = new ArrayList<>();
-        try {
-            if (files != null && files.length > 0) {
-                Path directory = Paths.get(uploadPath).toAbsolutePath().normalize();
-                Files.createDirectories(directory);
-                int displayOrder = 0;
-                for (MultipartFile file : files) {
-                    if (file == null || file.isEmpty())
-                        continue;
-                    String originName = file.getOriginalFilename();
-                    String extName = originName.substring(originName.lastIndexOf(".")).toLowerCase();
-                    String saveName = UUID.randomUUID().toString() + extName;
-                    Path target = directory.resolve(saveName).normalize();
-                    if (!target.startsWith(directory)) {
-                        throw new IllegalArgumentException("잘못된 파일 경로입니다.");
-                    }
-                    file.transferTo(target.toFile());
-                    savedFiles.add(target);
+        System.out.println("INSERT 후 map: " + map);
+        System.out.println("생성된 reviewId: " + map.get("reviewId"));
 
-                    HashMap<String, Object> imgMap = new HashMap<>();
-                    imgMap.put("reviewId", reviewId);
-                    imgMap.put("imageUrl", uploadUrl + "/" + saveName);
-                    imgMap.put("imageOriginName", originName);
-                    imgMap.put("imageName", saveName);
-                    imgMap.put("imageSize", String.valueOf(file.getSize()));
-                    imgMap.put("imageType", file.getContentType());
-                    imgMap.put("displayOrder", displayOrder++);
-                    reviewMapper.insertReviewImage(imgMap);
-                }
+        Long reviewId = Long.parseLong(
+                String.valueOf(map.get("reviewId")));
+
+        // 5. Cloudinary 이미지 업로드
+        if (!validFileList.isEmpty()) {
+
+            // 리뷰 이미지는 모두 상세 이미지로 구성
+            List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(
+                    null,
+                    validFileList.toArray(new MultipartFile[0]));
+
+            List<HashMap<String, Object>> uploadedList = cloudinaryService.uploadImages(fileList, "review");
+
+            // DB 롤백 시 신규 Cloudinary 이미지 삭제 예약
+            cloudinaryService.registerUploadedImageRollback(uploadedList);
+
+            // 업로드 이미지 DB 등록
+            for (HashMap<String, Object> imageMap : uploadedList) {
+
+                imageMap.put("reviewId", reviewId);
+
+                reviewMapper.insertReviewImage(imageMap);
             }
-        } catch (Exception e) {
-            for (Path saved : savedFiles) {
-                try {
-                    Files.deleteIfExists(saved);
-                } catch (Exception ignore) {
-                }
-            }
-            throw e;
         }
 
-        // 주문 상품 리뷰 작성 여부 변경 (N → Y)
+        // 6. 주문 상품 리뷰 작성 여부 변경 (N → Y)
         orderService.toggleOrderItemReviewed(
                 Long.parseLong(String.valueOf(map.get("orderItemId"))));
 
-        // 이미지 저장 완료 후 포인트 500P 지급
-        pointService.addPointHistory(memberId,
-                Long.parseLong(String.valueOf(map.get("orderId"))),
+        // 7. 리뷰 작성 포인트 500P 지급
+        pointService.addPointHistory(
+                memberId,
+                Long.parseLong(String.valueOf(orderItemInfo.get("orderId"))),
                 "EARN",
                 500,
                 "리뷰 작성 포인트");
 
         resultMap.put("result", "success");
         resultMap.put("message", "리뷰가 등록되었습니다.");
+
         return resultMap;
     }
-
-
-
-
 
     // ==========================================
     // 관리자 리뷰
@@ -644,8 +581,7 @@ public class ReviewService {
             map.put("offset", offset);
 
             // 관리자 리뷰 목록 조회
-            List<HashMap<String, Object>> list =
-                    reviewMapper.selectAdminReviewList(map);
+            List<HashMap<String, Object>> list = reviewMapper.selectAdminReviewList(map);
 
             // 리뷰 이미지 조회 및 연결
             if (list != null && !list.isEmpty()) {
@@ -660,8 +596,7 @@ public class ReviewService {
                 HashMap<String, Object> imageMap = new HashMap<>();
                 imageMap.put("reviewIds", reviewIds);
 
-                List<ReviewImage> imageList =
-                        reviewMapper.selectReviewImageList(imageMap);
+                List<ReviewImage> imageList = reviewMapper.selectReviewImageList(imageMap);
 
                 for (HashMap<String, Object> review : list) {
 
@@ -732,4 +667,5 @@ public class ReviewService {
 
         return resultMap;
     }
+
 }

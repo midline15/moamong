@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
 
+import com.mori.moamong.dto.CommunityImage;
 import com.mori.moamong.dto.CommunityPost;
 
 @Mapper
@@ -85,4 +86,12 @@ public interface CommunityMapper {
     // 댓글 수정 (본인 댓글 + 답글 없을 때만)
     int updateComment(HashMap<String, Object> map);
 
+    // 게시글 이미지 삭제
+    int deletePostImage(HashMap<String, Object> map);
+
+    // 게시글 이미지 목록 조회
+    List<CommunityImage> selectPostImageListByPostId(HashMap<String, Object> map);
+
+    // 게시글 이미지 순서 변경
+    int updatePostImageDisplayOrder(HashMap<String, Object> map);
 }

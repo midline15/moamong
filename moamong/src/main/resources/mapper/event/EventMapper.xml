@@ -75,21 +75,18 @@
         WHERE EVENT_ID = #{eventId}
     </update>
 
-    <!-- 이벤트 삭제 -->
-    <delete id="deleteEvent" parameterType="hashmap">
-        DELETE FROM EVENT
-        WHERE EVENT_ID = #{eventId}
-    </delete>
-
     <!-- 이벤트 이미지 목록 -->
-    <select id="selectEventImageList" parameterType="hashmap" resultType="hashmap">
+    <select id="selectEventImageList" parameterType="hashmap"
+            resultType="com.mori.moamong.dto.EventImage">
         SELECT IMAGE_ID AS imageId,
-               IMAGE_URL AS imageUrl,
-               IMAGE_ORIGIN_NAME AS imageOriginName,
-               IMAGE_NAME AS imageName,
-               IMAGE_SIZE AS imageSize,
-               IMAGE_TYPE AS imageType,
-               DISPLAY_ORDER AS displayOrder
+            EVENT_ID AS eventId,
+            IMAGE_URL AS imageUrl,
+            CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId,
+            IMAGE_ORIGIN_NAME AS imageOriginName,
+            IMAGE_NAME AS imageName,
+            IMAGE_SIZE AS imageSize,
+            IMAGE_TYPE AS imageType,
+            DISPLAY_ORDER AS displayOrder
         FROM EVENT_IMAGE
         WHERE EVENT_ID = #{eventId}
         ORDER BY DISPLAY_ORDER
@@ -98,11 +95,13 @@
     <!-- 이벤트 이미지 등록 (THUMBNAIL / DETAIL) -->
     <insert id="insertEventImage" parameterType="hashmap">
         INSERT INTO EVENT_IMAGE (
-            EVENT_ID, IMAGE_URL, IMAGE_ORIGIN_NAME, IMAGE_NAME,
-            IMAGE_SIZE, IMAGE_TYPE, DISPLAY_ORDER
+            EVENT_ID, IMAGE_URL, CLOUDINARY_PUBLIC_ID,
+            IMAGE_ORIGIN_NAME, IMAGE_NAME, IMAGE_SIZE,
+            IMAGE_TYPE, DISPLAY_ORDER
         ) VALUES (
-            #{eventId}, #{imageUrl}, #{imageOriginName}, #{imageName},
-            #{imageSize}, #{imageType}, #{displayOrder}
+            #{eventId}, #{imageUrl}, #{cloudinaryPublicId},
+            #{imageOriginName}, #{imageName}, #{imageSize},
+            #{imageType}, #{displayOrder}
         )
     </insert>
 
@@ -129,4 +128,24 @@
         LIMIT 6
     </select>
 
+    <!-- 이벤트 이미지 개별 삭제 -->
+    <delete id="deleteEventImageById" parameterType="hashmap">
+        DELETE FROM EVENT_IMAGE
+        WHERE EVENT_ID = #{eventId}
+        AND IMAGE_ID = #{imageId}
+    </delete>
+
+    <!-- 기존 이벤트 이미지 순서 변경 -->
+    <update id="updateEventImageDisplayOrder" parameterType="hashmap">
+        UPDATE EVENT_IMAGE
+        SET DISPLAY_ORDER = #{displayOrder}
+        WHERE EVENT_ID = #{eventId}
+        AND IMAGE_ID = #{imageId}
+    </update>
+
+    <update id="updateEventDelete" parameterType="hashmap">
+        UPDATE EVENT
+        SET EVENT_STATUS = 'HIDDEN'
+        WHERE EVENT_ID = #{eventId}
+    </update>
 </mapper>

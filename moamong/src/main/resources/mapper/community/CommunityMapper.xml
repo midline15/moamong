@@ -135,9 +135,12 @@
 
     <!-- 게시글 이미지 목록 (여러 게시글 한 번에) -->
     <select id="selectPostImageList" parameterType="hashmap" resultType="hashmap">
-        SELECT COMMUNITY_POST_ID AS postId,
-               IMAGE_URL AS imageUrl,
-               IMAGE_ORIGIN_NAME AS imageOriginName
+        SELECT
+            IMAGE_ID AS imageId,
+            COMMUNITY_POST_ID AS postId,
+            IMAGE_URL AS imageUrl,
+            CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId,
+            IMAGE_ORIGIN_NAME AS imageOriginName
         FROM COMMUNITY_IMAGE
         WHERE COMMUNITY_POST_ID IN
         <foreach collection="postIdList" item="id" open="(" separator="," close=")">
@@ -170,9 +173,23 @@
     <!-- 게시글 이미지 등록 -->
     <insert id="insertPostImage" parameterType="hashmap">
         INSERT INTO COMMUNITY_IMAGE (
-            COMMUNITY_POST_ID, IMAGE_URL, IMAGE_ORIGIN_NAME, IMAGE_NAME, IMAGE_SIZE, IMAGE_TYPE, DISPLAY_ORDER
+            COMMUNITY_POST_ID,
+            IMAGE_URL,
+            CLOUDINARY_PUBLIC_ID,
+            IMAGE_ORIGIN_NAME,
+            IMAGE_NAME,
+            IMAGE_SIZE,
+            IMAGE_TYPE,
+            DISPLAY_ORDER
         ) VALUES (
-            #{postId}, #{imageUrl}, #{imageOriginName}, #{imageName}, #{imageSize}, #{imageType}, #{displayOrder}
+            #{postId},
+            #{imageUrl},
+            #{cloudinaryPublicId},
+            #{imageOriginName},
+            #{imageName},
+            #{imageSize},
+            #{imageType},
+            #{displayOrder}
         )
     </insert>
 
@@ -343,5 +360,37 @@
                          FROM COMMUNITY_COMMENT R
                         WHERE R.PARENT_COMMENT_ID = #{commentId}
                           AND R.COMMENT_STATUS = 'ACTIVE') T) = 0
+    </update>
+
+    <!-- 게시글 이미지 삭제 -->
+    <delete id="deletePostImage" parameterType="hashmap">
+        DELETE FROM COMMUNITY_IMAGE
+        WHERE IMAGE_ID = #{imageId}
+        AND COMMUNITY_POST_ID = #{postId}
+    </delete>
+
+    <!-- 게시글 이미지 목록 조회 -->
+    <select id="selectPostImageListByPostId" parameterType="hashmap" resultType="CommunityImage">
+        SELECT
+            IMAGE_ID,
+            COMMUNITY_POST_ID,
+            IMAGE_URL,
+            CLOUDINARY_PUBLIC_ID,
+            IMAGE_ORIGIN_NAME,
+            IMAGE_NAME,
+            IMAGE_SIZE,
+            IMAGE_TYPE,
+            DISPLAY_ORDER
+        FROM COMMUNITY_IMAGE
+        WHERE COMMUNITY_POST_ID = #{postId}
+        ORDER BY DISPLAY_ORDER
+    </select>
+
+    <!-- 게시글 이미지 순서 변경 -->
+    <update id="updatePostImageDisplayOrder" parameterType="hashmap">
+        UPDATE COMMUNITY_IMAGE
+        SET DISPLAY_ORDER = #{displayOrder}
+        WHERE IMAGE_ID = #{imageId}
+        AND COMMUNITY_POST_ID = #{postId}
     </update>
 </mapper>
