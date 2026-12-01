@@ -35,6 +35,7 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/notice/list.css">
         <!-- 고객센터 상세/작성 css -->
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/notice/view.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/cs-sidebar.css">
         <!-- 1:1문의 css -->
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/inquiry/inquiry.css">
 
