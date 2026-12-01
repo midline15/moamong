@@ -72,5 +72,9 @@ public interface MemberMapper {
 		int deleteMyCommunityPost(@Param("memberId") Long memberId, @Param("postId") Long postId);
 		List<HashMap<String, Object>> selectMyCommunityComments(Long memberId);
 		int deleteMyCommunityComment(@Param("memberId") Long memberId, @Param("commentId") Long commentId);
+		
+		// 회원 구매 등급
+		Long selectTotalPurchaseAmount(Long memberId);
+		String selectMemberGradeName(Long memberId);
 
 }

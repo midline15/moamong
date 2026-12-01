@@ -446,7 +446,10 @@ public class OrderService {
                 "주문 취소가 완료되었습니다.",
                 "주문번호 [" + order.get("orderNumber") + "] 취소가 정상 처리되었습니다.",
                 orderId);
-
+        
+        res.put("result", "success");
+        res.put("message", "주문이 정상적으로 취소되었습니다.");
+        
         return res;
     }
 
@@ -526,7 +529,7 @@ public class OrderService {
                 "RETURN",
                 "반품 처리가 완료되었습니다.",
                 "신청하신 상품의 반품 및 환불 처리가 완료되었습니다.",
-                returnId);
+                orderId);
 
         return res;
     }
@@ -559,6 +562,23 @@ public class OrderService {
 
         // 3. 포트원 PG 결제 취소 및 PAYMENT 상태 변경
         paymentService.cancelPaymentByOrderId(orderId, "반품 승인 환불 완료");
+
+        // 4. 사용했던 쿠폰 복구
+        HashMap<String, Object> usedCoupon = orderMapper.selectOrderCouponByOrderId(orderId);
+        if (usedCoupon != null && usedCoupon.get("memberCouponId") != null) {
+            orderMapper.restoreMemberCoupon(toLong(usedCoupon.get("memberCouponId")));
+        }
+
+        // 5. 사용했던 포인트 복구
+        HashMap<String, Object> orderInfo = orderMapper.selectOrderOne(orderId, adminId);
+        if (orderInfo != null) {
+            int usedPt = toInt(orderInfo.get("usedPoint"));
+            Long orderMemberId = toLong(orderInfo.get("memberId"));
+            if (usedPt > 0 && orderMemberId != null) {
+                pointService.addPointHistory(orderMemberId, orderId, "RESTORE", usedPt,
+                        "주문 반품 포인트 복구 (" + orderInfo.get("orderNumber") + ")");
+            }
+        }
     }
 
     // [내부 공통] 주문 상품 및 패키지 스냅샷 로딩
@@ -737,7 +757,7 @@ public class OrderService {
             BigDecimal finalAmount = totalProductAmount
                     .add(totalAdditionalAmount)
                     .add(shippingFee);
-
+            
             // 주문서 데이터 반환
             res.put("result", "success");
             res.put("items", items);
@@ -750,8 +770,13 @@ public class OrderService {
             res.put("shippingFee", shippingFee);
             res.put("finalAmount", finalAmount);
 
+            res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
+            Integer pointBal = pointService.getPointBalance(memberId);
+            res.put("availablePoint", pointBal != null ? pointBal : 0);
+
             return res;
         }
+
 
         // ==================== 패키지 바로 구매 조회 ====================
         if ("PACKAGE".equals(itemType)) {
@@ -1010,7 +1035,7 @@ public class OrderService {
             String beforeStatus = order.getOrderStatus();
 
             // 기존 상태와 변경할 상태가 같으면 종료
-            if (beforeStatus.equals(orderStatus)) {
+            if (orderStatus != null && orderStatus.equals(beforeStatus)) {
                 return;
             }
 

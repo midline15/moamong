@@ -135,6 +135,7 @@
 <!-- 알림 소형 팝업창 스크립트 (로그인 했을 시에만 기능)-->
 <% if (session.getAttribute("sessionId") != null) { %>
 <script>
+
 (function() {
     const typeMap = { 
         COUPON: "쿠폰",
@@ -147,7 +148,7 @@
         SECURITY: "보안" 
     };
 
-        function getNotiTargetUrl(item) {
+    function getNotiTargetUrl(item) {
         const type = item.notificationType;
         const relId = item.relatedId;
         if (type === "COUPON") return "/coupon/mylist.do";
@@ -297,6 +298,39 @@
     });
 </script>
 <% } %>
+
+<script>
+    (function() {
+        const originAlert = window.alert;
+        let isRedirectingLogin = false;
+        window.alert = function(msg) {
+            if (typeof msg === "string") {
+                const trimmed = msg.trim();
+                const isJsonUnauth = trimmed.startsWith("{") && trimmed.includes('"unauthorized"');
+                const isTextUnauth = (trimmed === "로그인이 필요한 서비스입니다." || trimmed === "로그인이 필요합니다.");
+
+                if (isJsonUnauth || isTextUnauth) {
+                    if (isRedirectingLogin) return;
+                    isRedirectingLogin = true;
+                    if (isJsonUnauth) {
+                        try {
+                            const parsed = JSON.parse(trimmed);
+                            originAlert(parsed.message || "로그인이 필요한 서비스입니다.");
+                        } catch (e) {
+                            originAlert("로그인이 필요한 서비스입니다.");
+                        }
+                    } else {
+                        originAlert(trimmed);
+                    }
+                    location.href = "/member/login.do";
+                    return;
+                }
+            }
+            originAlert(msg);
+        };
+    })();
+</script>
+
 
 <!-- 사이드바 연결 (header.jsp 맨 마지막 줄 필수) -->
 <jsp:include page="/WEB-INF/common/sidebar.jsp" />
