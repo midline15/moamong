@@ -33,6 +33,8 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/footer.css">
         <!-- 공지사항 css (공통 레이아웃) -->
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/notice/list.css">
+        <!-- 고객센터 왼쪽 메뉴 css -->
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/cs-sidebar.css">
         <!-- 공지사항 상세/작성 css -->
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/notice/view.css">
 

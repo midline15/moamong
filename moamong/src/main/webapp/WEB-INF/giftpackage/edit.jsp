@@ -14,7 +14,7 @@
 
         <style>
             table,
-            tr,
+            tr, 
             td,
             th {
                 border: 1px solid black;

@@ -1,7 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html lang="ko">
-<head>
+<head> 
     <meta charset="UTF-8">
     <title>모아몽 - 알림 센터</title>
     <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
@@ -15,93 +15,105 @@
     <%@ include file="/WEB-INF/common/header.jsp"%>
 
     <div id="app" class="noti-wrap">
-        <!-- 좌측 3단 탭 사이드바 (전체 알림 / 중요 알림 / 휴지통) -->
-        <aside class="noti-sidebar">
-            <div class="noti-side-title">알림</div>
-            <ul class="noti-side-menu">
-                <li :class="{ active: tab === 'ALL' }"><a @click="fnChangeTab('ALL')">전체 알림</a></li>
-                <li :class="{ active: tab === 'IMPORTANT' }"><a @click="fnChangeTab('IMPORTANT')">중요 알림</a></li>
-                <li :class="{ active: tab === 'TRASH' }"><a @click="fnChangeTab('TRASH')">휴지통</a></li>
-            </ul>
-        </aside>
 
-        <main style="flex:1; min-width:0;">
-            <div style="padding:26px 0 16px; border-bottom:1px solid #e3d6c1;">
-                <h2 style="margin:0; font-size:22px;">{{ tabTitle }}</h2>
+    <!-- 좌측 사이드바 -->
+    <aside class="noti-sidebar">
+        <div class="noti-side-title">
+            <strong>알림</strong>
+            <span>NOTIFICATION</span>
+        </div>
+        <ul class="noti-side-menu">
+            <li :class="{ active: tab === 'ALL' }">
+                <a @click="fnChangeTab('ALL')">
+                    전체 알림
+                    <span class="noti-side-count" v-if="counts.unreadCount > 0">{{ counts.unreadCount }}</span>
+                </a>
+            </li>
+            <li :class="{ active: tab === 'IMPORTANT' }"><a @click="fnChangeTab('IMPORTANT')">중요 알림</a></li>
+            <li :class="{ active: tab === 'TRASH' }"><a @click="fnChangeTab('TRASH')">휴지통</a></li>
+        </ul>
+        <div class="noti-side-foot">
+            중요 알림은 ♥ 로 찜해둘 수 있어요.<br>
+            삭제한 알림은 휴지통에서 복원할 수 있습니다.
+        </div>
+    </aside>
+
+    <main class="noti-main">
+
+        <!-- 제목 -->
+        <div class="noti-head">
+            <h2>{{ tabTitle }}</h2>
+            <div class="noti-breadcrumb">알림 &gt; {{ tabTitle }}</div>
+        </div>
+
+        <!-- 툴바 -->
+        <div class="noti-toolbar">
+            <div class="noti-toolbar-left">
+                <label class="noti-check-all">
+                    <input type="checkbox" v-model="isAllChecked" @change="fnToggleAll" :disabled="pagedList.length === 0"> 전체 선택
+                </label>
+                <template v-if="tab !== 'TRASH'">
+                    <button class="noti-pill-btn" :disabled="selectedIds.length === 0" @click="fnActionSelected('TRASH')">삭제</button>
+                    <button v-if="tab === 'ALL'" class="noti-pill-btn" :disabled="counts.unreadCount == 0" @click="fnActionAll('READ_ALL')">모두읽음</button>
+                    <button v-if="tab !== 'IMPORTANT'" class="noti-pill-btn" :disabled="!canBulkLike" @click="fnBulkImportant('Y')">전체 찜 하기</button>
+                    <button class="noti-pill-btn" :disabled="!canBulkUnlike" @click="fnBulkImportant('N')">전체 찜 해제</button>
+                </template>
+                <template v-else>
+                    <button class="noti-pill-btn" :disabled="selectedIds.length === 0" @click="fnActionSelected('RESTORE')">복원</button>
+                    <button class="noti-pill-btn" :disabled="selectedIds.length === 0" @click="fnActionSelected('DELETE_PERM')">삭제</button>
+                    <button class="noti-pill-btn" :disabled="list.length === 0" @click="fnActionAll('DELETE_PERM')">비우기</button>
+                    <button class="noti-pill-btn" :disabled="list.length === 0" @click="fnActionAll('RESTORE')">전체복원</button>
+                </template>
+            </div>
+            <div class="noti-count">
+                <span v-if="tab === 'ALL'">읽지 않은 알림 <strong>{{ counts.unreadCount }}</strong></span>
+                <span v-else>전체 알림 <strong>{{ list.length }}</strong></span>
+            </div>
+        </div>
+
+        <!-- 빈 상태 -->
+        <div v-if="pagedList.length === 0" class="noti-row-card noti-empty">
+            <div class="noti-empty-icon">🔔</div>
+            <div class="noti-empty-title">현재 남아있는 알림이 없습니다.</div>
+            <div class="noti-empty-desc">주문·배송 현황이나 최신 추천 선물을 확인해 보세요.</div>
+            <div class="noti-empty-btns">
+                <a href="/order/list.do" class="noti-pill-btn">주문 내역 보기</a>
+                <a href="/" class="noti-pill-btn">메인으로 이동</a>
+            </div>
+        </div>
+
+        <!-- 알림 목록 -->
+        <div v-for="item in pagedList" :key="item.notificationId" class="noti-row-card"
+             :class="{ 'is-read': item.isRead === 'Y' && tab !== 'TRASH',
+                       'unread': item.isRead === 'N' && tab !== 'TRASH' }">
+            <input type="checkbox" :value="item.notificationId" v-model="selectedIds">
+            <div class="noti-cat-pill">{{ fnTypeLabel(item.notificationType) }}</div>
+
+            <div class="noti-body" @click="fnReadOne(item)">
+                <div class="noti-title">{{ item.notificationTitle }}</div>
+                <div class="noti-content">{{ item.notificationContent }}</div>
+                <div class="noti-time">{{ item.createdAt }}</div>
             </div>
 
-            <!-- 상단 액션 툴바 -->
-            <div class="noti-toolbar">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <label style="cursor:pointer; display:flex; align-items:center; gap:5px; font-weight:600;">
-                        <input type="checkbox" v-model="isAllChecked" @change="fnToggleAll" :disabled="pagedList.length === 0"> 전체 선택
-                    </label>
-                    <template v-if="tab !== 'TRASH'">
-                        <button class="noti-pill-btn" :disabled="selectedIds.length === 0" @click="fnActionSelected('TRASH')">삭제</button>
-                        <button v-if="tab === 'ALL'" class="noti-pill-btn" :disabled="counts.unreadCount == 0" @click="fnActionAll('READ_ALL')">모두읽음</button>
-                        <button v-if="tab !== 'IMPORTANT'" class="noti-pill-btn" :disabled="!canBulkLike" @click="fnBulkImportant('Y')">전체 찜 하기</button>
-                        <button class="noti-pill-btn" :disabled="!canBulkUnlike" @click="fnBulkImportant('N')">전체 찜 해제</button>
-                    </template>
-                    <template v-else>
-                        <button class="noti-pill-btn" :disabled="selectedIds.length === 0" @click="fnActionSelected('RESTORE')">복원</button>
-                        <button class="noti-pill-btn" :disabled="selectedIds.length === 0" @click="fnActionSelected('DELETE_PERM')">삭제</button>
-                        <button class="noti-pill-btn" :disabled="list.length === 0" @click="fnActionAll('DELETE_PERM')">비우기</button>
-                        <button class="noti-pill-btn" :disabled="list.length === 0" @click="fnActionAll('RESTORE')">전체복원</button>
-                    </template>
-                </div>
-                <div style="font-size:12px; color:#5c5346;">
-                    <span v-if="tab === 'ALL'">읽지 않은 알림 <strong style="color:#d94848;">{{ counts.unreadCount }}</strong></span>
-                    <span v-else>전체 알림 <strong style="color:#d94848;">{{ list.length }}</strong></span>
-                </div>
+            <div class="noti-actions">
+                <span v-if="item.isRead === 'N' && tab !== 'TRASH'" class="noti-new-tag">new</span>
+                <button v-if="tab !== 'TRASH'" type="button" class="noti-heart-btn" @click="fnToggleHeart(item)">
+                    {{ item.isImportant === 'Y' ? '♥' : '♡' }}
+                </button>
+                <button type="button" class="noti-pill-btn" @click="fnSingleDelete(item.notificationId)">삭제</button>
             </div>
+        </div>
 
-            <div v-if="pagedList.length === 0" class="noti-row-card" style="flex-direction:column; align-items:center; justify-content:center; padding:56px 20px; text-align:center; color:#85817b;">
-                <div style="font-size:15px; font-weight:700; color:#5c5346; margin-bottom:6px;">현재 남아있는 알림이 없습니다.</div>
-                <div style="font-size:13px; margin-bottom:16px;">주문·배송 현황이나 최신 추천 선물을 확인해 보세요.</div>
-                <div style="display:flex; gap:8px;">
-                    <a href="/order/list.do" class="noti-pill-btn" style="text-decoration:none;">주문 내역 보기</a>
-                    <a href="/" class="noti-pill-btn" style="text-decoration:none;">메인으로 이동</a>
-                </div>
-            </div>
-
-
-            <!-- 읽은 알림(isRead === 'Y')은 배경과 텍스트를 옅게 처리 -->
-            <div v-for="item in pagedList" :key="item.notificationId" class="noti-row-card"
-                 :style="item.isRead === 'Y' && tab !== 'TRASH' ? 'background:#f5f2ec; opacity:0.78;' : ''">
-                <input type="checkbox" :value="item.notificationId" v-model="selectedIds">
-                <div class="noti-cat-pill">{{ fnTypeLabel(item.notificationType) }}</div>
-
-                <div style="flex:1; min-width:0; cursor:pointer;" @click="fnReadOne(item)">
-                    <div :style="item.isRead === 'Y' ? 'font-size:15px; font-weight:500; color:#9a8f80;' : 'font-size:15px; font-weight:700; color:#29251f;'">
-                        {{ item.notificationTitle }}
-                    </div>
-                    <div :style="item.isRead === 'Y' ? 'font-size:13px; color:#b0a89c; margin-top:3px;' : 'font-size:13px; color:#5c5346; margin-top:3px;'">
-                        {{ item.notificationContent }}
-                    </div>
-                    <div style="font-size:11px; color:#b88b68; margin-top:4px;">{{ item.createdAt }}</div>
-                </div>
-
-                <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
-                    <span v-if="item.isRead === 'N' && tab !== 'TRASH'" class="noti-new-tag">new</span>
-                    <button v-if="tab !== 'TRASH'" type="button" class="noti-heart-btn" @click="fnToggleHeart(item)">
-                        {{ item.isImportant === 'Y' ? '♥' : '♡' }}
-                    </button>
-                    <button type="button" class="noti-pill-btn" @click="fnSingleDelete(item.notificationId)">삭제</button>
-                </div>
-            </div>
-
-
-            <!-- 페이징 (5건씩) -->
-            <div v-if="totalPages > 1" style="display:flex; justify-content:center; gap:8px; margin-top:22px; font-size:13px;">
-                <button class="noti-pill-btn" :disabled="page === 1" @click="page = 1">&laquo;</button>
-                <button class="noti-pill-btn" :disabled="page === 1" @click="page--">&lsaquo;</button>
-                <button v-for="p in totalPages" :key="p" class="noti-pill-btn"
-                        :style="p === page ? 'background:#94764b; color:#fff;' : ''" @click="page = p">{{ p }}</button>
-                <button class="noti-pill-btn" :disabled="page === totalPages" @click="page++">&rsaquo;</button>
-                <button class="noti-pill-btn" :disabled="page === totalPages" @click="page = totalPages">&raquo;</button>
-            </div>
-        </main>
-    </div>
+        <!-- 페이징 -->
+        <div v-if="totalPages > 1" class="noti-paging">
+            <button class="noti-pill-btn" :disabled="page === 1" @click="page = 1">&laquo;</button>
+            <button class="noti-pill-btn" :disabled="page === 1" @click="page--">&lsaquo;</button>
+            <button v-for="p in totalPages" :key="p" class="noti-pill-btn" :class="{ on: p === page }" @click="page = p">{{ p }}</button>
+            <button class="noti-pill-btn" :disabled="page === totalPages" @click="page++">&rsaquo;</button>
+            <button class="noti-pill-btn" :disabled="page === totalPages" @click="page = totalPages">&raquo;</button>
+        </div>
+    </main>
+</div>
 
     <%@ include file="/WEB-INF/common/footer.jsp"%>
 </body>

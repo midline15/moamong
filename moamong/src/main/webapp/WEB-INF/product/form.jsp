@@ -460,9 +460,9 @@
                                 continue;
                             }
 
-                            // 5MB 용량 제한
-                            if (file.size > 5 * 1024 * 1024) {
-                                alert("이미지는 5MB 이하만 등록할 수 있습니다.");
+                            // 50MB 제한
+                            if (file.size > 50 * 1024 * 1024) {
+                                alert("이미지는 50MB 이하만 등록할 수 있습니다.");
                                 continue;
                             }
 
