@@ -72,7 +72,6 @@
 										<th>패키지명</th>
 										<th>등급</th>
 										<th>가격</th>
-										<th>조회수</th>
 										<th>상태</th>
 										<th>등록일</th>
 										<th>관리</th>
@@ -96,8 +95,6 @@
 										<td>{{ item.packageGrade }}</td>
 
 										<td>{{ fnFormatPrice(item.packagePrice) }}원</td>
-
-										<td>{{ item.viewCount }}</td>
 
 										<td>
 											<span class="status" :class="fnStatusClass(item.packageStatus)">

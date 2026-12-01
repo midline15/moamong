@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Controller
 public class ProductController {
+
 	private final ProductService productService;
 	private final CategoryService categoryService;
 	private final Environment environment;
@@ -42,6 +43,10 @@ public class ProductController {
 
 		Category category = categoryService.getCategoryById(map);
 
+		if (category == null) {
+			return "redirect:/product/list.do";
+		}
+
 		model.addAttribute("categoryId", map.get("categoryId"));
 		model.addAttribute("categoryName", category.getCategoryName());
 
@@ -53,7 +58,35 @@ public class ProductController {
 	@RequestMapping("/product/view.do")
 	public String view(@RequestParam HashMap<String, Object> map, Model model, HttpSession session) {
 
-		String productId = map.get("productId").toString();
+		Object productIdObject = map.get("productId");
+
+		if (productIdObject == null) {
+			return "redirect:/product/list.do";
+		}
+
+		long productId;
+
+		try {
+			productId = Long.parseLong(productIdObject.toString());
+
+			if (productId <= 0) {
+				return "redirect:/product/list.do";
+			}
+
+		} catch (NumberFormatException e) {
+			return "redirect:/product/list.do";
+		}
+
+		map.put("productId", productId);
+
+		// 고객에게 노출 가능한 상품인지 확인
+		Product info = productService.getCustomerProductInfo(map);
+
+		if (info == null) {
+			return "redirect:/product/list.do";
+		}
+
+		String productIdString = String.valueOf(productId);
 
 		ArrayList<String> viewList = (ArrayList<String>) session.getAttribute("viewList");
 
@@ -61,14 +94,14 @@ public class ProductController {
 			viewList = new ArrayList<String>();
 		}
 
-		if (!viewList.contains(productId)) {
+		if (!viewList.contains(productIdString)) {
 			productService.updateProductViewCount(map);
-			viewList.add(productId);
+			viewList.add(productIdString);
 		}
 
 		session.setAttribute("viewList", viewList);
 
-		model.addAttribute("productId", productId);
+		model.addAttribute("productId", productIdString);
 
 		return "product/view";
 	}
@@ -80,10 +113,17 @@ public class ProductController {
 		return "product/form";
 	}
 
-	// 관리자 상품 수정 페이지로 이동 (form.jsp 공용 사용)
+	// 관리자 상품 수정 페이지로 이동
+	// form.jsp 공용 사용
 	@RequestMapping("/product/edit.do")
 	public String edit(@RequestParam(value = "productId", required = false) Long productId, Model model) {
+
+		if (productId == null || productId <= 0) {
+			return "redirect:/admin/product/list.do";
+		}
+
 		model.addAttribute("productId", productId);
+
 		return "product/form";
 	}
 
@@ -105,7 +145,7 @@ public class ProductController {
 		return new Gson().toJson(resultMap);
 	}
 
-	// 세부 카테고리에 해당하는 상품 목록조회, 페이징을 위해 상품 수 조회
+	// 세부 카테고리에 해당하는 상품 목록 조회, 페이징을 위해 상품 수 조회
 	@RequestMapping(value = "/product/subList.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
 	@ResponseBody
 	public String subList(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
@@ -121,13 +161,14 @@ public class ProductController {
 		return new Gson().toJson(resultMap);
 	}
 
-	// 상품 상세 정보 조회
+	// 상품 상세 정보 조회 (고객용)
 	@RequestMapping(value = "/product/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
 	@ResponseBody
 	public String view(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+
 		HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-		Product info = productService.getProductInfo(map);
+		Product info = productService.getCustomerProductInfo(map);
 
 		resultMap.put("info", info);
 
@@ -141,9 +182,7 @@ public class ProductController {
 			@RequestParam(value = "productImageList", required = false) MultipartFile[] productImageList,
 			@RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage) throws Exception {
 
-		System.out.println("max-file-size: " + environment.getProperty("spring.servlet.multipart.max-file-size"));
 
-		System.out.println("max-request-size: " + environment.getProperty("spring.servlet.multipart.max-request-size"));
 
 		HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
@@ -155,7 +194,7 @@ public class ProductController {
 		return new Gson().toJson(resultMap);
 	}
 
-	// 상품 수정, 이미지교체
+	// 상품 수정, 이미지 교체
 	@RequestMapping(value = "/product/edit.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
 	@ResponseBody
 	public String editDox(Model model, @RequestParam HashMap<String, Object> map,
@@ -216,12 +255,33 @@ public class ProductController {
 
 		HashMap<String, Object> result = new HashMap<>();
 
-		if (map.get("productId") == null) {
+		Object productIdObject = map.get("productId");
+
+		if (productIdObject == null) {
 			result.put("result", "fail");
 			result.put("msg", "상품 정보가 없습니다.");
 			return result;
 		}
 
+		// 상품 ID 숫자 및 양수 검증
+		try {
+			long productId = Long.parseLong(productIdObject.toString());
+
+			if (productId <= 0) {
+				result.put("result", "fail");
+				result.put("msg", "올바르지 않은 상품 번호입니다.");
+				return result;
+			}
+
+			map.put("productId", productId);
+
+		} catch (NumberFormatException e) {
+			result.put("result", "fail");
+			result.put("msg", "올바르지 않은 상품 번호입니다.");
+			return result;
+		}
+
+		// 논리 삭제
 		map.put("productStatus", "DELETE");
 
 		int count = productService.editProductStatus(map);
@@ -231,7 +291,7 @@ public class ProductController {
 			result.put("msg", "상품이 삭제되었습니다.");
 		} else {
 			result.put("result", "fail");
-			result.put("msg", "상품 삭제에 실패했습니다.");
+			result.put("msg", "상품 삭제에 실패했습니다. 이미 삭제되었거나 상품 정보가 없습니다.");
 		}
 
 		return result;

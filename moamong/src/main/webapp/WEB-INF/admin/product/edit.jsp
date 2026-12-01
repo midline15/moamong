@@ -6,7 +6,7 @@
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<title>상품 수정</title>
+		<title>상품(단품) 수정</title>
 
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/product/add.css">
@@ -52,9 +52,7 @@
 
 										<option v-for="category in mainCategoryList" :key="category.categoryId"
 											:value="String(category.categoryId)">
-
 											{{ category.categoryName }}
-
 										</option>
 
 									</select>
@@ -72,9 +70,7 @@
 
 										<option v-for="category in subCategoryList" :key="category.categoryId"
 											:value="String(category.categoryId)">
-
 											{{ category.categoryName }}
-
 										</option>
 
 									</select>
@@ -105,11 +101,9 @@
 									<label for="productStatus">판매 상태</label>
 
 									<select id="productStatus" v-model="info.productStatus">
-
 										<option value="SELLING">판매중</option>
 										<option value="SOLD_OUT">품절</option>
-										<option value="STOP">판매중지</option>
-
+										<option value="HIDDEN">숨김</option>
 									</select>
 
 								</div>
@@ -145,33 +139,24 @@
 									</div>
 
 									<p v-if="!thumbnailUrl && !thumbnailPreviewUrl" class="thumbnail-empty">
-
 										선택한 썸네일 이미지가 없습니다.
-
 									</p>
 
 								</div>
 
 							</section>
-
-							<!-- 버튼 -->
+							<!--버튼-->
 							<div class="form-buttons">
-
 								<div class="form-actions">
-
-									<button type="button" class="btn-cancel" @click="fnCancel">
-
-										취소
-
-									</button>
-
-									<button type="button" class="btn-submit" @click="fnProductEdit">
-
-										수정
-
-									</button>
-
+									<button type="button" class="btn-cancel" @click="fnCancel">취소</button>
+									<button type="button" class="btn-submit" @click="fnProductEdit">수정</button>
 								</div>
+								<form class="form-remove">
+									<button type="button" class="btn-cancel" @click="fnProductDelete">
+										삭제
+									</button>
+								</form>
+
 
 							</div>
 
@@ -182,13 +167,9 @@
 			</div>
 
 			<script src="https://code.jquery.com/jquery-3.7.1.js"></script>
-
 			<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
-
 			<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-ko-KR.min.js"></script>
-
 			<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-
 			<script src="${pageContext.request.contextPath}/js/page-change.js"></script>
 
 			<script>
@@ -200,7 +181,6 @@
 						return {
 
 							contextPath: "${pageContext.request.contextPath}",
-
 							productId: "${productId}",
 
 							info: {
@@ -256,7 +236,6 @@
 										? data.categoryList
 										: [];
 
-									// 기존 상품의 소분류에 맞는 대분류 조회
 									if (self.info.categoryId) {
 										self.fnSetCategory();
 									}
@@ -364,10 +343,8 @@
 								dataType: "json",
 
 								data: {
-
 									parentCategoryId: self.selectedMainCategoryId,
 									categoryDepth: 2
-
 								},
 
 								success(data) {
@@ -517,7 +494,6 @@
 
 								let file = files[i];
 
-								// 이미지 파일만 허용
 								if (!file.type.startsWith("image/")) {
 
 									alert("이미지 파일만 등록할 수 있습니다.");
@@ -525,7 +501,6 @@
 
 								}
 
-								// 5MB 제한
 								if (file.size > 5 * 1024 * 1024) {
 
 									alert("이미지는 5MB 이하만 등록할 수 있습니다.");
@@ -579,9 +554,7 @@
 
 							// 썸네일
 							if (self.thumbnailImage) {
-
 								formData.append("thumbnailImage", self.thumbnailImage);
-
 							}
 
 							// 썸네일 삭제 여부
@@ -608,7 +581,6 @@
 
 								if (oldImage) {
 
-									// 기존 이미지 유지
 									imageList.push({
 
 										imageId: oldImage.imageId,
@@ -630,7 +602,6 @@
 
 								if (newImage) {
 
-									// 새 이미지 등록
 									imageList.push({
 
 										imageId: null,
@@ -705,6 +676,35 @@
 
 							let formData = self.fnCreateFormData();
 
+							// 업로드 파일 확인
+							console.log("=== 상품 수정 이미지 확인 ===");
+
+							console.log(
+								"상세 이미지 개수:",
+								formData.getAll("productImageList").length
+							);
+
+							formData.getAll("productImageList").forEach(function (file) {
+
+								console.log(
+									file.name,
+									(file.size / 1024 / 1024).toFixed(2) + "MB"
+								);
+
+							});
+
+							let thumbnail = formData.get("thumbnailImage");
+
+							if (thumbnail instanceof File) {
+
+								console.log(
+									"썸네일:",
+									thumbnail.name,
+									(thumbnail.size / 1024 / 1024).toFixed(2) + "MB"
+								);
+
+							}
+
 							$.ajax({
 
 								url: self.contextPath + "/product/edit.dox",
@@ -748,7 +748,45 @@
 
 							history.back();
 
-						}
+						},
+						// 상품 삭제
+						fnProductDelete() {
+
+							let self = this;
+
+							if (!confirm("상품을 삭제하시겠습니까?\n삭제한 상품은 관리자 목록에서 표시되지 않습니다.")) {
+								return;
+							}
+
+							$.ajax({
+
+								url: self.contextPath + "/admin/product/remove.dox",
+								type: "POST",
+								dataType: "json",
+
+								data: {
+									productId: self.productId
+								},
+
+								success(data) {
+
+								    if (data.result === "success") {
+								        alert(data.msg);
+								        location.href = self.contextPath + "/admin/product/list.do";
+								    } else {
+								        alert(data.msg || "상품 삭제에 실패했습니다.");
+								    }
+								},
+								error(xhr) {
+
+									console.log(xhr.responseText);
+									alert("상품 삭제 중 오류가 발생했습니다.");
+
+								}
+
+							});
+
+						},
 
 					},
 
@@ -824,9 +862,7 @@
 						this.productImageList.forEach(function (image) {
 
 							if (image.previewUrl) {
-
 								URL.revokeObjectURL(image.previewUrl);
-
 							}
 
 						});
