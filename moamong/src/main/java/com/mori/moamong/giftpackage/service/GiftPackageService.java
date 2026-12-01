@@ -141,11 +141,8 @@ public class GiftPackageService {
 
 		try {
 			List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
-
 			List<String> targetList = parseStringList(map.get("packageTargetList"));
-
 			List<String> purposeList = parseStringList(map.get("packagePurposeList"));
-
 			List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
 
 			String packageName = String.valueOf(map.get("packageName")).trim();
@@ -254,7 +251,6 @@ public class GiftPackageService {
 			}
 
 			List<HashMap<String, Object>> oldImageList = giftPackageMapper.selectPackageImageList(map);
-
 			List<?> oldItemList = giftPackageMapper.selectPackageItemList(map);
 
 			Set<String> oldItemIdSet = new HashSet<>();
@@ -268,11 +264,8 @@ public class GiftPackageService {
 			}
 
 			List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
-
 			List<String> targetList = parseStringList(map.get("packageTargetList"));
-
 			List<String> purposeList = parseStringList(map.get("packagePurposeList"));
-
 			List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
 
 			if (itemList.isEmpty()) {
@@ -295,6 +288,13 @@ public class GiftPackageService {
 				validatePackageItemOptionList(item);
 			}
 
+			// 상세 이미지 순서 정보 필수 확인
+			if (map.get("packageImageOrderList") == null) {
+				throw new RuntimeException("상세 이미지 순서 정보가 없습니다.");
+			}
+
+			List<HashMap<String, Object>> imageOrderList = parseList(map.get("packageImageOrderList"));
+
 			uploadedImageList = uploadPackageImage(thumbnailImage, packageImageList);
 
 			List<HashMap<String, Object>> newThumbnailList = new ArrayList<>();
@@ -308,12 +308,20 @@ public class GiftPackageService {
 				}
 			}
 
+			// 기존 이미지 ID 조회
+			HashMap<String, HashMap<String, Object>> oldImageMap = new HashMap<>();
+
+			for (HashMap<String, Object> image : oldImageList) {
+				oldImageMap.put(String.valueOf(toInt(image.get("imageId"))), image);
+			}
+
 			int result = giftPackageMapper.updatePackage(map);
 
 			if (result <= 0) {
 				throw new RuntimeException("패키지 정보 수정에 실패했습니다.");
 			}
 
+			// 구성 상품 수정
 			Set<String> newItemIdSet = new HashSet<>();
 
 			for (int i = 0; i < itemList.size(); i++) {
@@ -370,6 +378,7 @@ public class GiftPackageService {
 				}
 			}
 
+			// 대상 수정
 			giftPackageMapper.deletePackageTarget(map);
 
 			for (String target : targetList) {
@@ -380,6 +389,7 @@ public class GiftPackageService {
 				giftPackageMapper.insertPackageTarget(targetMap);
 			}
 
+			// 목적 수정
 			giftPackageMapper.deletePackagePurpose(map);
 
 			for (String purpose : purposeList) {
@@ -390,20 +400,15 @@ public class GiftPackageService {
 				giftPackageMapper.insertPackagePurpose(purposeMap);
 			}
 
+			// 추가 옵션 수정
 			giftPackageMapper.deletePackageExtraOption(map);
 			giftPackageMapper.deletePackageExtra(map);
 
 			insertExtraList(packageId, extraList);
 
-			List<HashMap<String, Object>> imageOrderList = parseList(map.get("packageImageOrderList"));
-
-			HashMap<String, HashMap<String, Object>> oldImageMap = new HashMap<>();
-
-			for (HashMap<String, Object> image : oldImageList) {
-				oldImageMap.put(String.valueOf(toInt(image.get("imageId"))), image);
-			}
-
+			// 이미지 순서 및 유지 처리
 			Set<String> keepImageIdSet = new HashSet<>();
+			Set<Integer> usedFileIndexSet = new HashSet<>();
 
 			int displayOrder = 1;
 
@@ -418,7 +423,9 @@ public class GiftPackageService {
 						throw new RuntimeException("이미지 정보가 올바르지 않습니다.");
 					}
 
-					keepImageIdSet.add(imageId);
+					if (!keepImageIdSet.add(imageId)) {
+						throw new RuntimeException("중복된 이미지 정보가 있습니다.");
+					}
 
 					HashMap<String, Object> orderMap = new HashMap<>();
 					orderMap.put("packageId", packageId);
@@ -434,14 +441,26 @@ public class GiftPackageService {
 						throw new RuntimeException("새 이미지 순서 정보가 올바르지 않습니다.");
 					}
 
+					if (!usedFileIndexSet.add(fileIndex)) {
+						throw new RuntimeException("중복된 신규 이미지 정보가 있습니다.");
+					}
+
 					HashMap<String, Object> newImage = newDetailList.get(fileIndex);
 					newImage.put("packageId", packageId);
 					newImage.put("displayOrder", displayOrder++);
 
-					giftPackageMapper.insertPackageImage(newImage);
+					int insertResult = giftPackageMapper.insertPackageImage(newImage);
+
+					if (insertResult <= 0) {
+						throw new RuntimeException("상세 이미지 등록에 실패했습니다.");
+					}
+
+				} else {
+					throw new RuntimeException("이미지 순서 정보가 올바르지 않습니다.");
 				}
 			}
 
+			// 유지되지 않은 기존 상세 이미지만 삭제
 			for (HashMap<String, Object> oldImage : oldImageList) {
 				if ("DETAIL".equals(oldImage.get("imageType"))) {
 					String imageId = String.valueOf(toInt(oldImage.get("imageId")));
@@ -451,12 +470,16 @@ public class GiftPackageService {
 						deleteMap.put("packageId", packageId);
 						deleteMap.put("imageId", toInt(oldImage.get("imageId")));
 
-						giftPackageMapper.deletePackageImageById(deleteMap);
-						deleteImageList.add(oldImage);
+						int deleteResult = giftPackageMapper.deletePackageImageById(deleteMap);
+
+						if (deleteResult > 0) {
+							deleteImageList.add(oldImage);
+						}
 					}
 				}
 			}
 
+			// 썸네일 교체
 			boolean thumbnailRemoved = Boolean.parseBoolean(String.valueOf(map.get("thumbnailRemoved")));
 
 			if ((thumbnailImage != null && !thumbnailImage.isEmpty()) || thumbnailRemoved) {
@@ -467,8 +490,11 @@ public class GiftPackageService {
 						deleteMap.put("packageId", packageId);
 						deleteMap.put("imageId", oldImage.get("imageId"));
 
-						giftPackageMapper.deletePackageImageById(deleteMap);
-						deleteImageList.add(oldImage);
+						int deleteResult = giftPackageMapper.deletePackageImageById(deleteMap);
+
+						if (deleteResult > 0) {
+							deleteImageList.add(oldImage);
+						}
 					}
 				}
 
@@ -476,10 +502,15 @@ public class GiftPackageService {
 					image.put("packageId", packageId);
 					image.put("displayOrder", 0);
 
-					giftPackageMapper.insertPackageImage(image);
+					int insertResult = giftPackageMapper.insertPackageImage(image);
+
+					if (insertResult <= 0) {
+						throw new RuntimeException("썸네일 등록에 실패했습니다.");
+					}
 				}
 			}
 
+			// DB 커밋 후 기존 이미지 파일 삭제
 			deletePackageImagesAfterCommit(deleteImageList);
 
 			return result;
@@ -696,7 +727,7 @@ public class GiftPackageService {
 			throw new RuntimeException("이미지 파일이 올바르지 않습니다.");
 		}
 
-		String savedName = UUID.randomUUID().toString() + "." + extension;
+		String savedName = UUID.randomUUID() + "." + extension;
 
 		File saveFile = new File(uploadPath + savedName);
 		file.transferTo(saveFile);

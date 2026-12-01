@@ -6,8 +6,10 @@ import lombok.RequiredArgsConstructor;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.imageio.ImageIO;
@@ -120,7 +122,7 @@ public class ProductService {
 		}
 	}
 
-	// 상품 등록, 이미지 정보 DB 등록 및 DB 처리 실패 시 파일 정리
+	// 상품 등록
 	@Transactional(rollbackFor = Exception.class)
 	public int addProduct(HashMap<String, Object> map, MultipartFile thumbnailImage, MultipartFile[] productImageList) {
 
@@ -128,48 +130,42 @@ public class ProductService {
 		List<HashMap<String, Object>> imageList = new ArrayList<>();
 
 		try {
-			// 등록 가능한 상태값 확인
 			validateProductStatus(map, false);
 
-			// 상품 상세 설명 임시 보관
+			int stockQuantity = Integer.parseInt(map.get("stockQuantity").toString());
+
+			if (stockQuantity <= 0 && "SELLING".equals(map.get("productStatus"))) {
+				map.put("productStatus", "SOLD_OUT");
+			}
+
 			String productDescription = (String) map.get("productDescription");
 
 			if (productDescription == null) {
 				productDescription = "";
 			}
 
-			// 상세 이미지 미리보기 URL 목록 가져오기
 			String previewUrlJson = (String) map.get("previewUrlList");
 
 			String[] previewUrlList = new Gson().fromJson(previewUrlJson, String[].class);
 
-			// 상세 이미지 미리보기 URL 목록 개수 확인
 			if (productImageList != null && productImageList.length > 0) {
-				int uploadCount = 0;
-
-				for (MultipartFile file : productImageList) {
-					if (file != null && !file.isEmpty()) {
-						uploadCount++;
-					}
-				}
 
 				if (previewUrlList == null || previewUrlList.length != productImageList.length) {
 					throw new RuntimeException("상세 이미지 파일 정보가 일치하지 않습니다.");
 				}
 			}
 
-			// 이미지 업로드
 			if (thumbnailImage != null || productImageList != null) {
 				imageList = uploadProductImage(thumbnailImage,
 						productImageList != null ? productImageList : new MultipartFile[0]);
 			}
 
-			// 상세 이미지의 미리보기 URL을 실제 업로드 경로로 변경
 			if (productImageList != null && previewUrlList != null) {
 
 				int imageMapIndex = thumbnailImage != null && !thumbnailImage.isEmpty() ? 1 : 0;
 
 				for (int i = 0; i < productImageList.length; i++) {
+
 					MultipartFile file = productImageList[i];
 
 					if (file == null || file.isEmpty()) {
@@ -185,27 +181,27 @@ public class ProductService {
 
 			map.put("productDescription", productDescription);
 
-			// 상품 등록
 			result = productMapper.insertProduct(map);
 
 			if (result > 0) {
+
 				long productId = Long.parseLong(map.get("productId").toString());
 
-				// 이미지 정보 DB 등록
 				for (HashMap<String, Object> imageMap : imageList) {
 					imageMap.put("productId", productId);
-
 					productMapper.insertProductImage(imageMap);
 				}
+
 			} else {
 				throw new RuntimeException("상품 등록에 실패했습니다.");
 			}
 
 		} catch (Exception e) {
+
 			System.out.println(e.getMessage());
 
-			// 저장된 이미지 파일 삭제
 			for (HashMap<String, Object> imageMap : imageList) {
+
 				File file = new File(System.getProperty("user.dir") + "/src/main/webapp" + imageMap.get("imageUrl"));
 
 				if (file.exists() && !file.delete()) {
@@ -219,18 +215,18 @@ public class ProductService {
 		return result;
 	}
 
-	// 이미지 파일 저장 및 업로드 실패 시 파일 정리
+	// 이미지 파일 저장
 	private List<HashMap<String, Object>> uploadProductImage(MultipartFile thumbnailImage,
 			MultipartFile[] productImageList) {
 
 		List<HashMap<String, Object>> imageList = new ArrayList<>();
 
 		try {
+
 			String uploadPath = System.getProperty("user.dir") + "/src/main/webapp/resources/upload/product/";
 
 			File folder = new File(uploadPath);
 
-			// 업로드 폴더 확인
 			if (!folder.exists() && !folder.mkdirs()) {
 				throw new RuntimeException("이미지 업로드 폴더 생성 실패");
 			}
@@ -239,16 +235,16 @@ public class ProductService {
 				throw new RuntimeException("이미지 업로드 폴더에 접근할 수 없습니다.");
 			}
 
-			// 썸네일 이미지 저장
 			if (thumbnailImage != null && !thumbnailImage.isEmpty()) {
 				saveProductImage(thumbnailImage, "THUMBNAIL", 0, imageList, uploadPath);
 			}
 
-			// 상세 이미지 저장
 			int displayOrder = 1;
 
 			if (productImageList != null) {
+
 				for (MultipartFile file : productImageList) {
+
 					if (file != null && !file.isEmpty()) {
 						saveProductImage(file, "DETAIL", displayOrder++, imageList, uploadPath);
 					}
@@ -256,10 +252,11 @@ public class ProductService {
 			}
 
 		} catch (Exception e) {
+
 			System.out.println(e.getMessage());
 
-			// 업로드 실패 시 저장된 파일 삭제
 			for (HashMap<String, Object> imageMap : imageList) {
+
 				File file = new File(System.getProperty("user.dir") + "/src/main/webapp" + imageMap.get("imageUrl"));
 
 				if (file.exists() && !file.delete()) {
@@ -273,25 +270,22 @@ public class ProductService {
 		return imageList;
 	}
 
-	// 이미지 파일 검증 및 저장, 이미지 정보 목록 추가
+	// 이미지 파일 검증 및 저장
 	private void saveProductImage(MultipartFile file, String imageType, int displayOrder,
 			List<HashMap<String, Object>> imageList, String uploadPath) throws Exception {
 
 		String originalName = file.getOriginalFilename();
 
-		// 파일명 확인
 		if (originalName == null || !originalName.contains(".")) {
 			throw new RuntimeException("올바르지 않은 이미지 파일명입니다.");
 		}
 
 		String extension = originalName.substring(originalName.lastIndexOf(".")).toLowerCase();
 
-		// 허용 확장자 확인
 		if (!extension.matches("\\.(jpg|jpeg|png|gif|bmp)")) {
 			throw new RuntimeException("지원하지 않는 이미지 형식입니다.");
 		}
 
-		// 실제 이미지 형식 확인
 		try (ImageInputStream inputStream = ImageIO.createImageInputStream(file.getInputStream())) {
 
 			if (inputStream == null) {
@@ -307,6 +301,7 @@ public class ProductService {
 			ImageReader reader = readers.next();
 
 			try {
+
 				reader.setInput(inputStream);
 
 				String imageFormat = reader.getFormatName().toLowerCase();
@@ -347,12 +342,22 @@ public class ProductService {
 			MultipartFile[] productImageList) {
 
 		List<File> deleteFileList = new ArrayList<>();
+		List<HashMap<String, Object>> uploadedList = new ArrayList<>();
 
 		try {
+
 			// 상품 ID 확인
 			if (map.get("productId") == null) {
 				throw new RuntimeException("상품 정보가 없습니다.");
 			}
+
+			long productId = Long.parseLong(map.get("productId").toString());
+
+			if (productId <= 0) {
+				throw new RuntimeException("올바르지 않은 상품 번호입니다.");
+			}
+
+			map.put("productId", productId);
 
 			// 기존 상품 조회
 			Product oldProduct = productMapper.selectProductInfo(map);
@@ -361,86 +366,141 @@ public class ProductService {
 				throw new RuntimeException("상품 정보를 찾을 수 없습니다.");
 			}
 
-			// 삭제된 상품 수정 방지
 			if ("DELETE".equals(oldProduct.getProductStatus())) {
 				throw new RuntimeException("삭제된 상품은 수정할 수 없습니다.");
 			}
 
-			// 수정 가능한 상태값 확인
 			validateProductStatus(map, false);
 
 			// 기존 상품 이미지 조회
 			List<ProductImage> oldImageList = productMapper.selectProductImageList(map);
 
-			// 상품 상세 설명 가져오기
-			String productDescription = (String) map.get("productDescription");
-
-			if (productDescription == null) {
-				productDescription = "";
+			if (oldImageList == null) {
+				oldImageList = new ArrayList<>();
 			}
 
+			// 기존 이미지 ID 조회용 Map
 			HashMap<Long, ProductImage> oldImageMap = new HashMap<>();
 
 			for (ProductImage image : oldImageList) {
 				oldImageMap.put(image.getImageId(), image);
 			}
 
-			// 최종 상세 이미지 목록 파싱
-			String imageListJson = (String) map.get("imageList");
+			// 이미지 순서 목록 파싱
+			String imageOrderJson = (String) map.get("imageOrderList");
 
-			List<HashMap<String, Object>> imageList = new Gson().fromJson(imageListJson,
-					new TypeToken<List<HashMap<String, Object>>>() {
-					}.getType());
-
-			if (imageList == null) {
+			if (imageOrderJson == null) {
 				throw new RuntimeException("상품 이미지 목록이 없습니다.");
 			}
 
-			// 새 이미지 파일 목록 정리
+			List<HashMap<String, Object>> imageOrderList = new Gson().fromJson(imageOrderJson,
+					new TypeToken<List<HashMap<String, Object>>>() {
+					}.getType());
+
+			if (imageOrderList == null) {
+				throw new RuntimeException("상품 이미지 목록이 올바르지 않습니다.");
+			}
+
+			// 새 상세 이미지 파일 정리
 			List<MultipartFile> newFileList = new ArrayList<>();
 
 			if (productImageList != null) {
+
 				for (MultipartFile file : productImageList) {
+
 					if (file != null && !file.isEmpty()) {
 						newFileList.add(file);
 					}
 				}
 			}
 
-			// 상세 이미지 미리보기 주소 목록 파싱
+			// 신규 이미지 미리보기 URL 파싱
 			String previewUrlJson = (String) map.get("previewUrlList");
 
-			List<String> previewUrlList = new Gson().fromJson(previewUrlJson, new TypeToken<List<String>>() {
-			}.getType());
+			List<String> previewUrlList = new ArrayList<>();
 
-			if (previewUrlList == null || previewUrlList.size() != newFileList.size()) {
-				throw new RuntimeException("상세 이미지 미리보기 목록이 일치하지 않습니다.");
+			if (previewUrlJson != null && !previewUrlJson.isBlank()) {
+
+				previewUrlList = new Gson().fromJson(previewUrlJson, new TypeToken<List<String>>() {
+				}.getType());
 			}
 
-			// 새 이미지 개수 확인
-			int newImageCount = 0;
+			if (previewUrlList == null || previewUrlList.size() != newFileList.size()) {
+				throw new RuntimeException("이미지 미리보기 정보가 일치하지 않습니다.");
+			}
 
-			for (HashMap<String, Object> image : imageList) {
-				if (Boolean.TRUE.equals(image.get("isNew"))) {
-					newImageCount++;
+			// 기존 이미지 / 신규 이미지 목록 검증
+			Set<Long> keepImageIdSet = new HashSet<>();
+			Set<Integer> usedFileIndexSet = new HashSet<>();
+
+			for (HashMap<String, Object> image : imageOrderList) {
+
+				String type = String.valueOf(image.get("type"));
+
+				if ("EXISTING".equals(type)) {
+
+					Object imageIdObject = image.get("imageId");
+
+					if (!(imageIdObject instanceof Number)) {
+						throw new RuntimeException("기존 이미지 정보가 올바르지 않습니다.");
+					}
+
+					long imageId = ((Number) imageIdObject).longValue();
+
+					ProductImage oldImage = oldImageMap.get(imageId);
+
+					if (oldImage == null || !"DETAIL".equals(oldImage.getImageType())) {
+						throw new RuntimeException("잘못된 상품 이미지 정보입니다.");
+					}
+
+					if (!keepImageIdSet.add(imageId)) {
+						throw new RuntimeException("중복된 상품 이미지 정보입니다.");
+					}
+
+				} else if ("NEW".equals(type)) {
+
+					Object fileIndexObject = image.get("fileIndex");
+
+					if (!(fileIndexObject instanceof Number)) {
+						throw new RuntimeException("새 이미지 파일 정보가 올바르지 않습니다.");
+					}
+
+					int fileIndex = ((Number) fileIndexObject).intValue();
+
+					if (fileIndex < 0 || fileIndex >= newFileList.size()) {
+						throw new RuntimeException("새 이미지 파일 순서가 올바르지 않습니다.");
+					}
+
+					if (!usedFileIndexSet.add(fileIndex)) {
+						throw new RuntimeException("중복된 새 이미지 파일 정보입니다.");
+					}
+
+				} else {
+					throw new RuntimeException("올바르지 않은 이미지 유형입니다.");
 				}
 			}
 
-			if (newImageCount != newFileList.size()) {
-				throw new RuntimeException("이미지 파일 목록이 일치하지 않습니다.");
+			// 모든 신규 파일이 최종 이미지 목록에 포함됐는지 확인
+			if (usedFileIndexSet.size() != newFileList.size()) {
+				throw new RuntimeException("상세 이미지 파일 정보가 일치하지 않습니다.");
 			}
 
-			// 썸네일 및 새 상세 이미지 업로드
-			List<HashMap<String, Object>> uploadedList = uploadProductImage(thumbnailImage,
-					newFileList.toArray(new MultipartFile[0]));
+			// 썸네일 삭제 여부
+			boolean deleteThumbnail = Boolean.parseBoolean(String.valueOf(map.get("deleteThumbnail")));
 
-			// 업로드 성공 후 트랜잭션 결과에 따른 파일 정리 등록
+			// 새 썸네일 및 상세 이미지 업로드
+			uploadedList = uploadProductImage(thumbnailImage, newFileList.toArray(new MultipartFile[0]));
+
+			// 트랜잭션 결과에 따른 파일 정리
+			List<HashMap<String, Object>> finalUploadedList = uploadedList;
+
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 
 				@Override
 				public void afterCommit() {
-					// DB 커밋 후 기존 파일 삭제
+
 					for (File file : deleteFileList) {
+
 						if (file.exists() && !file.delete()) {
 							System.out.println("이미지 파일 삭제 실패: " + file.getAbsolutePath());
 						}
@@ -449,9 +509,11 @@ public class ProductService {
 
 				@Override
 				public void afterCompletion(int status) {
-					// DB 롤백 시 새로 업로드한 파일 삭제
+
 					if (status != STATUS_COMMITTED) {
-						for (HashMap<String, Object> image : uploadedList) {
+
+						for (HashMap<String, Object> image : finalUploadedList) {
+
 							File file = new File(
 									System.getProperty("user.dir") + "/src/main/webapp" + image.get("imageUrl"));
 
@@ -463,68 +525,60 @@ public class ProductService {
 				}
 			});
 
-			// 업로드된 상세 이미지와 썸네일 구분
+			// 업로드된 썸네일과 상세 이미지 구분
 			HashMap<String, Object> thumbnailMap = null;
 			List<HashMap<String, Object>> uploadedDetailList = new ArrayList<>();
 
 			for (HashMap<String, Object> image : uploadedList) {
+
 				if ("THUMBNAIL".equals(image.get("imageType"))) {
 					thumbnailMap = image;
-				} else {
+				} else if ("DETAIL".equals(image.get("imageType"))) {
 					uploadedDetailList.add(image);
 				}
 			}
 
-			// 최종 목록에 포함된 기존 이미지 ID
-			List<Long> keepImageIdList = new ArrayList<>();
+			// 상세 이미지 최종 반영
+			int displayOrder = 1;
 
-			int newImageIndex = 0;
+			String productDescription = (String) map.get("productDescription");
 
-			// 최종 상세 이미지 반영
-			for (HashMap<String, Object> image : imageList) {
+			if (productDescription == null) {
+				productDescription = "";
+			}
 
-				int displayOrder = ((Number) image.get("displayOrder")).intValue();
+			for (HashMap<String, Object> image : imageOrderList) {
 
-				if (Boolean.TRUE.equals(image.get("isNew"))) {
+				String type = String.valueOf(image.get("type"));
 
-					// 새 이미지 등록
-					HashMap<String, Object> newImage = uploadedDetailList.get(newImageIndex);
+				if ("EXISTING".equals(type)) {
 
-					newImage.put("productId", map.get("productId"));
-					newImage.put("displayOrder", displayOrder);
-
-					// 상세 설명의 미리보기 주소를 실제 업로드 주소로 변경
-					productDescription = productDescription.replace(previewUrlList.get(newImageIndex),
-							newImage.get("imageUrl").toString());
-
-					productMapper.insertProductImage(newImage);
-
-					newImageIndex++;
-
-				} else {
-
-					// 기존 이미지 유지 및 순서 변경
-					Long imageId = ((Number) image.get("imageId")).longValue();
-
-					ProductImage oldImage = oldImageMap.get(imageId);
-
-					if (oldImage == null || !"DETAIL".equals(oldImage.getImageType())) {
-						throw new RuntimeException("잘못된 상품 이미지 정보입니다.");
-					}
-
-					if (keepImageIdList.contains(imageId)) {
-						throw new RuntimeException("중복된 상품 이미지 정보입니다.");
-					}
-
-					keepImageIdList.add(imageId);
+					long imageId = ((Number) image.get("imageId")).longValue();
 
 					HashMap<String, Object> updateMap = new HashMap<>();
 					updateMap.put("imageId", imageId);
-					updateMap.put("productId", map.get("productId"));
+					updateMap.put("productId", productId);
 					updateMap.put("displayOrder", displayOrder);
 
 					productMapper.updateProductImageDisplayOrder(updateMap);
+
+				} else if ("NEW".equals(type)) {
+
+					int fileIndex = ((Number) image.get("fileIndex")).intValue();
+
+					HashMap<String, Object> newImage = uploadedDetailList.get(fileIndex);
+
+					newImage.put("productId", productId);
+					newImage.put("displayOrder", displayOrder);
+
+					// Summernote 미리보기 URL을 실제 업로드 URL로 변경
+					productDescription = productDescription.replace(previewUrlList.get(fileIndex),
+							newImage.get("imageUrl").toString());
+
+					productMapper.insertProductImage(newImage);
 				}
+
+				displayOrder++;
 			}
 
 			map.put("productDescription", productDescription);
@@ -532,11 +586,11 @@ public class ProductService {
 			// 최종 목록에서 제외된 기존 상세 이미지 삭제
 			for (ProductImage image : oldImageList) {
 
-				if ("DETAIL".equals(image.getImageType()) && !keepImageIdList.contains(image.getImageId())) {
+				if ("DETAIL".equals(image.getImageType()) && !keepImageIdSet.contains(image.getImageId())) {
 
 					HashMap<String, Object> deleteMap = new HashMap<>();
 					deleteMap.put("imageId", image.getImageId());
-					deleteMap.put("productId", map.get("productId"));
+					deleteMap.put("productId", productId);
 
 					productMapper.deleteProductImage(deleteMap);
 
@@ -545,10 +599,7 @@ public class ProductService {
 				}
 			}
 
-			// 대표 이미지 삭제 여부
-			boolean deleteThumbnail = Boolean.parseBoolean(String.valueOf(map.get("deleteThumbnail")));
-
-			// 새 썸네일이 있거나 삭제 요청이 있다면 기존 썸네일 삭제
+			// 썸네일 처리
 			if (thumbnailMap != null || deleteThumbnail) {
 
 				for (ProductImage image : oldImageList) {
@@ -557,7 +608,7 @@ public class ProductService {
 
 						HashMap<String, Object> deleteMap = new HashMap<>();
 						deleteMap.put("imageId", image.getImageId());
-						deleteMap.put("productId", map.get("productId"));
+						deleteMap.put("productId", productId);
 
 						productMapper.deleteProductImage(deleteMap);
 
@@ -566,12 +617,21 @@ public class ProductService {
 					}
 				}
 
-				// 새 썸네일이 있다면 등록
 				if (thumbnailMap != null) {
-					thumbnailMap.put("productId", map.get("productId"));
-
+					thumbnailMap.put("productId", productId);
 					productMapper.insertProductImage(thumbnailMap);
 				}
+			}
+
+			// 재고에 따른 상품 상태 변경
+			int stockQuantity = Integer.parseInt(map.get("stockQuantity").toString());
+
+			String productStatus = map.get("productStatus").toString();
+
+			if (stockQuantity <= 0 && "SELLING".equals(productStatus)) {
+				map.put("productStatus", "SOLD_OUT");
+			} else if (stockQuantity > 0 && "SOLD_OUT".equals(productStatus)) {
+				map.put("productStatus", "SELLING");
 			}
 
 			// 상품 정보 수정
@@ -584,27 +644,27 @@ public class ProductService {
 			return result;
 
 		} catch (Exception e) {
+
 			System.out.println(e.getMessage());
 			throw new RuntimeException(e);
 		}
 	}
 
-	// 상품 상태 수정(판매, 매진, 숨김, 삭제)
+	// 상품 상태 수정
 	public int editProductStatus(HashMap<String, Object> map) {
 
 		try {
-			// 상품 ID 확인
+
 			if (map.get("productId") == null) {
 				return 0;
 			}
 
-			// 상태값 확인
 			validateProductStatus(map, true);
 
-			// 상태 변경
 			return productMapper.updateProductStatus(map);
 
 		} catch (Exception e) {
+
 			System.out.println(e.getMessage());
 			return 0;
 		}
@@ -656,7 +716,7 @@ public class ProductService {
 		}
 
 		if (!validStatus) {
-			throw new RuntimeException("올바르지 않은 상품 상태값입니다.");
+			throw new RuntimeException("올바른 상품 상태값이 아닙니다.");
 		}
 	}
 }

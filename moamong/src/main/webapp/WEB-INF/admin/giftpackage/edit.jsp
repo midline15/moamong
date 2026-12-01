@@ -75,9 +75,7 @@
 							<section class="form-section">
 								<h3>패키지 구성 상품</h3>
 
-								<!-- 메인 상품 -->
 								<div class="extra-box main-product-box">
-
 									<div class="section-header">
 										<h4>메인 상품</h4>
 										<span>필수 · 1개</span>
@@ -96,31 +94,23 @@
 												<th>관리</th>
 											</tr>
 										</thead>
-
 										<tbody>
 											<tr v-if="packageItemList[0].productId">
 												<td>{{ packageItemList[0].productName }}</td>
 												<td>{{ packageItemList[0].mainCategoryName || '-' }}</td>
 												<td>{{ packageItemList[0].subCategoryName || '-' }}</td>
 												<td>{{ fnFormatPrice(packageItemList[0].productPrice) }}원</td>
-
 												<td>
 													<input type="number" min="1"
 														v-model.number="packageItemList[0].quantity">
 												</td>
-
 												<td>
 													<button type="button" class="btn btn-delete"
-														@click="fnRemoveItem(0)">
-														삭제
-													</button>
+														@click="fnRemoveItem(0)">삭제</button>
 												</td>
 											</tr>
-
 											<tr v-else>
-												<td colspan="6" class="empty-list">
-													메인 상품을 선택하세요.
-												</td>
+												<td colspan="6" class="empty-list">메인 상품을 선택하세요.</td>
 											</tr>
 										</tbody>
 									</table>
@@ -130,9 +120,7 @@
 									</button>
 								</div>
 
-								<!-- 구성 상품 전체 -->
 								<div class="extra-box sub-product-wrapper">
-
 									<div class="section-header">
 										<h4>구성 상품</h4>
 										<span>필수 · 3개</span>
@@ -140,7 +128,6 @@
 
 									<p>각 구성 상품은 고객이 관리자가 허용한 상품으로 변경할 수 있습니다.</p>
 
-									<!-- SUB 상품 3개 -->
 									<div v-for="(item, index) in packageItemList.slice(1)"
 										:key="item.packageItemId || index" class="extra-box sub-product-box">
 
@@ -157,33 +144,24 @@
 													<th>관리</th>
 												</tr>
 											</thead>
-
 											<tbody>
 												<tr v-if="packageItemList[index + 1].productId">
 													<td>{{ packageItemList[index + 1].productName }}</td>
 													<td>{{ packageItemList[index + 1].mainCategoryName || '-' }}</td>
 													<td>{{ packageItemList[index + 1].subCategoryName || '-' }}</td>
-													<td>
-														{{ fnFormatPrice(packageItemList[index + 1].productPrice) }}원
+													<td>{{ fnFormatPrice(packageItemList[index + 1].productPrice) }}원
 													</td>
-
 													<td>
 														<input type="number" min="1"
 															v-model.number="packageItemList[index + 1].quantity">
 													</td>
-
 													<td>
 														<button type="button" class="btn btn-delete"
-															@click="fnRemoveItem(index + 1)">
-															삭제
-														</button>
+															@click="fnRemoveItem(index + 1)">삭제</button>
 													</td>
 												</tr>
-
 												<tr v-else>
-													<td colspan="6" class="empty-list">
-														기본 구성 상품을 선택하세요.
-													</td>
+													<td colspan="6" class="empty-list">기본 구성 상품을 선택하세요.</td>
 												</tr>
 											</tbody>
 										</table>
@@ -193,10 +171,8 @@
 											기본 상품 선택
 										</button>
 
-										<!-- 고객 변경 허용 상품 -->
 										<div class="section-header">
 											<strong>고객 변경 허용 상품</strong>
-
 											<button type="button" class="btn btn-add"
 												:disabled="!packageItemList[index + 1].productId"
 												@click="fnOpenProductSearch('OPTION', index + 1)">
@@ -213,31 +189,22 @@
 													<th>관리</th>
 												</tr>
 											</thead>
-
 											<tbody>
 												<tr v-for="(option, optionIndex) in packageItemList[index + 1].optionList"
 													:key="option.packageItemOptionId || option.productId">
-
 													<td>{{ option.productName }}</td>
 													<td>{{ fnFormatPrice(option.productPrice) }}원</td>
-
 													<td>
 														<input type="number" min="0"
 															v-model.number="option.additionalPrice">
 													</td>
-
 													<td>
 														<button type="button" class="btn btn-delete"
-															@click="fnRemoveOption(index + 1, optionIndex)">
-															삭제
-														</button>
+															@click="fnRemoveOption(index + 1, optionIndex)">삭제</button>
 													</td>
 												</tr>
-
 												<tr v-if="packageItemList[index + 1].optionList.length === 0">
-													<td colspan="4" class="empty-list">
-														변경 허용 상품이 없습니다.
-													</td>
+													<td colspan="4" class="empty-list">변경 허용 상품이 없습니다.</td>
 												</tr>
 											</tbody>
 										</table>
@@ -248,7 +215,6 @@
 							<!-- 추천 대상 -->
 							<section class="form-section">
 								<h3>추천 대상</h3>
-
 								<div class="check-list">
 									<label v-for="target in targetOptions" :key="target.value">
 										<input type="checkbox" :value="target.value" v-model="packageTargetList">
@@ -260,7 +226,6 @@
 							<!-- 선물 목적 -->
 							<section class="form-section">
 								<h3>선물 목적</h3>
-
 								<div class="check-list">
 									<label v-for="purpose in purposeOptions" :key="purpose.value">
 										<input type="checkbox" :value="purpose.value" v-model="packagePurposeList">
@@ -273,10 +238,7 @@
 							<section class="form-section">
 								<div class="section-header">
 									<h3>패키지 추가 옵션</h3>
-
-									<button type="button" class="btn btn-add" @click="fnAddExtra">
-										옵션 그룹 추가
-									</button>
+									<button type="button" class="btn btn-add" @click="fnAddExtra">옵션 그룹 추가</button>
 								</div>
 
 								<div class="extra-box" v-for="(extra, index) in packageExtraList"
@@ -284,7 +246,6 @@
 
 									<div class="form-row">
 										<label>옵션 유형</label>
-
 										<select v-model="extra.extraType">
 											<option value="">유형 선택</option>
 											<option value="BOX_COLOR">BOX_COLOR</option>
@@ -299,7 +260,6 @@
 
 									<div class="form-row">
 										<label>필수 여부</label>
-
 										<select v-model.number="extra.isRequired">
 											<option :value="1">필수</option>
 											<option :value="0">선택</option>
@@ -308,29 +268,22 @@
 
 									<div class="section-header">
 										<strong>선택 항목</strong>
-
-										<button type="button" class="btn btn-add" @click="fnAddExtraOption(extra)">
-											항목 추가
-										</button>
+										<button type="button" class="btn btn-add" @click="fnAddExtraOption(extra)">항목
+											추가</button>
 									</div>
 
 									<div class="option-row" v-for="(option, optionIndex) in extra.optionList"
 										:key="option.packageExtraOptionId || optionIndex">
 
 										<input type="text" v-model="option.optionName" placeholder="항목명">
-
 										<input type="number" min="0" v-model.number="option.additionalPrice"
 											placeholder="추가 금액">
-
 										<button type="button" class="btn btn-delete"
-											@click="fnRemoveExtraOption(extra, optionIndex)">
-											삭제
-										</button>
+											@click="fnRemoveExtraOption(extra, optionIndex)">삭제</button>
 									</div>
 
-									<button type="button" class="btn btn-delete" @click="fnRemoveExtra(index)">
-										옵션 그룹 삭제
-									</button>
+									<button type="button" class="btn btn-delete" @click="fnRemoveExtra(index)">옵션 그룹
+										삭제</button>
 								</div>
 							</section>
 
@@ -346,11 +299,7 @@
 											@change="fnSelectThumbnail">
 
 										<div v-if="thumbnailPreview" class="image-item thumbnail-item">
-
-											<p>
-												{{ thumbnailFile ? thumbnailFile.name : '기존 대표 이미지' }}
-											</p>
-
+											<p>{{ thumbnailFile ? thumbnailFile.name : '기존 대표 이미지' }}</p>
 											<img :src="thumbnailPreview" alt="대표 이미지 미리보기">
 
 											<div class="image-buttons">
@@ -358,35 +307,24 @@
 													이미지 교체
 													<input type="file" accept="image/*" @change="fnSelectThumbnail">
 												</label>
-
-												<button type="button" class="btn btn-delete" @click="fnRemoveThumbnail">
-													삭제
-												</button>
+												<button type="button" class="btn btn-delete"
+													@click="fnRemoveThumbnail">삭제</button>
 											</div>
 										</div>
 
-										<p v-else class="thumbnail-empty">
-											선택한 대표 이미지가 없습니다.
-										</p>
+										<p v-else class="thumbnail-empty">선택한 대표 이미지가 없습니다.</p>
 									</div>
 								</div>
 							</section>
 
 							<div class="form-buttons">
 								<div class="form-actions">
-									<button type="button" class="btn-cancel" @click="fnMoveList">
-										취소
-									</button>
-
-									<button type="button" class="btn-submit" @click="fnEditPackage">
-										수정
-									</button>
+									<button type="button" class="btn-cancel" @click="fnMoveList">취소</button>
+									<button type="button" class="btn-submit" @click="fnEditPackage">수정</button>
 								</div>
 
 								<form class="form-remove">
-									<button type="button" class="btn-cancel" @click="fnDeletePackage">
-										삭제
-									</button>
+									<button type="button" class="btn-cancel" @click="fnDeletePackage">삭제</button>
 								</form>
 							</div>
 
@@ -395,24 +333,15 @@
 								<div class="product-modal">
 
 									<div class="section-header">
-										<h3>
-											{{ productSelectMode === 'OPTION'
-											? '변경 허용 상품 검색'
-											: '패키지 기본 상품 검색' }}
-										</h3>
-
-										<button type="button" @click="fnCloseProductSearch">
-											닫기
-										</button>
+										<h3>{{ productSelectMode === 'OPTION' ? '변경 허용 상품 검색' : '패키지 기본 상품 검색' }}</h3>
+										<button type="button" @click="fnCloseProductSearch">닫기</button>
 									</div>
 
 									<div class="search-area">
 										<input type="text" v-model="productKeyword" placeholder="상품명을 입력하세요."
 											@keyup.enter="fnSearchProduct">
-
-										<button type="button" class="btn btn-search" @click="fnSearchProduct">
-											검색
-										</button>
+										<button type="button" class="btn btn-search"
+											@click="fnSearchProduct">검색</button>
 									</div>
 
 									<table class="package-table">
@@ -426,44 +355,30 @@
 												<th>선택</th>
 											</tr>
 										</thead>
-
 										<tbody>
 											<tr v-for="product in searchProductList" :key="product.productId">
-
 												<td>{{ product.productId }}</td>
 												<td>{{ product.productName }}</td>
 												<td>{{ product.mainCategoryName || '-' }}</td>
 												<td>{{ product.subCategoryName || '-' }}</td>
 												<td>{{ fnFormatPrice(product.price) }}원</td>
-
 												<td>
 													<button type="button" class="btn btn-add"
-														@click="fnAddProduct(product)">
-														선택
-													</button>
+														@click="fnAddProduct(product)">선택</button>
 												</td>
 											</tr>
-
 											<tr v-if="searchProductList.length === 0">
-												<td colspan="6" class="empty-list">
-													검색 결과가 없습니다.
-												</td>
+												<td colspan="6" class="empty-list">검색 결과가 없습니다.</td>
 											</tr>
 										</tbody>
 									</table>
 
 									<div class="pagination">
 										<button type="button" @click="fnChangeProductPage(productPage - 1)"
-											:disabled="productPage <= 1">
-											이전
-										</button>
-
+											:disabled="productPage <= 1">이전</button>
 										<span>{{ productPage }} / {{ productTotalPage }}</span>
-
 										<button type="button" @click="fnChangeProductPage(productPage + 1)"
-											:disabled="productPage >= productTotalPage">
-											다음
-										</button>
+											:disabled="productPage >= productTotalPage">다음</button>
 									</div>
 								</div>
 							</div>
@@ -503,7 +418,6 @@
 								packageStatus: "SELLING"
 							},
 
-							// MAIN 1개 + SUB 3개
 							packageItemList: [
 								createPackageItem("MAIN", 1),
 								createPackageItem("SUB", 2),
@@ -531,15 +445,13 @@
 								{value: "HEART", name: "마음전달"}
 							],
 
-							// 썸네일
 							thumbnailFile: null,
 							thumbnailPreview: "",
 							thumbnailRemoved: false,
 
-							// 에디터 이미지
+							existingDetailImageList: [],
 							packageImageList: [],
 
-							// 상품 검색
 							showProductModal: false,
 							productSelectMode: "",
 							productTargetIndex: -1,
@@ -554,10 +466,7 @@
 
 					computed: {
 						productTotalPage() {
-							return Math.max(
-								1,
-								Math.ceil(this.productTotalCount / this.productPageSize)
-							);
+							return Math.max(1, Math.ceil(this.productTotalCount / this.productPageSize));
 						}
 					},
 
@@ -595,18 +504,17 @@
 
 								callbacks: {
 									onImageUpload: (files) => {
-										Array.from(files).forEach(file => {
-											this.fnUploadEditorImage(file);
-										});
+										Array.from(files).forEach(file => this.fnUploadEditorImage(file));
 									},
 
 									onMediaDelete: (target) => {
 										const imageUrl = $(target).attr("src");
 
-										this.packageImageList =
-											this.packageImageList.filter(
-												image => image.previewUrl !== imageUrl
-											);
+										if (!imageUrl) return;
+
+										this.packageImageList = this.packageImageList.filter(
+											image => image.previewUrl !== imageUrl
+										);
 									}
 								}
 							});
@@ -634,12 +542,142 @@
 									previewUrl: imageUrl
 								});
 
-								$("#packageDescriptionEditor").summernote(
-									"insertImage", imageUrl
-								);
+								$("#packageDescriptionEditor").summernote("insertImage", imageUrl);
 							};
 
 							reader.readAsDataURL(file);
+						},
+
+						// Base64 이미지 데이터만 추출
+						fnGetBase64Payload(dataUrl) {
+							if (!dataUrl || !String(dataUrl).startsWith("data:image/")) {
+								return "";
+							}
+
+							const commaIndex = dataUrl.indexOf(",");
+
+							if (commaIndex === -1) return "";
+
+							return dataUrl.substring(commaIndex + 1).replace(/\s/g, "");
+						},
+
+						// 이미지 URL 정리
+						fnNormalizeImageUrl(imageUrl) {
+							if (!imageUrl) return "";
+
+							imageUrl = String(imageUrl).trim();
+
+							if (imageUrl.startsWith("data:")) return imageUrl;
+
+							try {
+								const url = new URL(imageUrl, window.location.origin);
+								let imagePath = decodeURIComponent(url.pathname);
+
+								const basePath = contextPath === "/" ? "" : contextPath;
+
+								if (basePath && imagePath.startsWith(basePath + "/")) {
+									imagePath = imagePath.substring(basePath.length);
+								}
+
+								return imagePath.replace(/\/+/g, "/");
+
+							} catch (error) {
+								return imageUrl.split("?")[0].split("#")[0];
+							}
+						},
+
+						// 서버 이미지 요청 URL 생성
+						fnGetImageRequestUrl(imageUrl) {
+							if (!imageUrl) return "";
+
+							const value = String(imageUrl).trim();
+
+							if (/^https?:\/\//i.test(value)) {
+								return value;
+							}
+
+							const basePath = contextPath === "/" ? "" : contextPath;
+
+							if (basePath && value.startsWith(basePath + "/")) {
+								return value;
+							}
+
+							return basePath + (value.startsWith("/") ? value : "/" + value);
+						},
+
+						// 서버 이미지 파일을 Base64로 변환
+						fnFetchImageAsDataUrl(imageUrl) {
+							const requestUrl = this.fnGetImageRequestUrl(imageUrl);
+
+							return fetch(requestUrl, {
+								method: "GET",
+								credentials: "same-origin"
+							})
+								.then(response => {
+									if (!response.ok) {
+										throw new Error("이미지 요청 실패");
+									}
+
+									return response.blob();
+								})
+								.then(blob => new Promise((resolve, reject) => {
+									const reader = new FileReader();
+
+									reader.onload = () => resolve(reader.result);
+									reader.onerror = () => reject(new Error("이미지 변환 실패"));
+
+									reader.readAsDataURL(blob);
+								}));
+						},
+
+						// 기존 Base64 이미지를 기존 서버 이미지 URL로 변환
+						async fnConvertExistingBase64Images(description, detailImageList) {
+							const wrapper = $("<div>").html(description || "");
+							const imageElements = wrapper.find("img").toArray();
+
+							if (imageElements.length === 0 || detailImageList.length === 0) {
+								return wrapper.html();
+							}
+
+							const existingImageMap = new Map();
+
+							for (const image of detailImageList) {
+								try {
+									const dataUrl = await this.fnFetchImageAsDataUrl(image.imageUrl);
+									const payload = this.fnGetBase64Payload(dataUrl);
+
+									if (!payload) continue;
+
+									if (!existingImageMap.has(payload)) {
+										existingImageMap.set(payload, []);
+									}
+
+									existingImageMap.get(payload).push(image);
+
+								} catch (error) {
+									// 개별 이미지 요청 실패 시 다른 이미지 매칭은 계속 진행
+								}
+							}
+
+							imageElements.forEach(element => {
+								const src = element.getAttribute("src");
+
+								if (!src || !src.startsWith("data:image/")) return;
+
+								const payload = this.fnGetBase64Payload(src);
+								const matchedList = existingImageMap.get(payload);
+
+								if (!matchedList || matchedList.length === 0) return;
+
+								const matchedImage = matchedList.shift();
+
+								element.setAttribute(
+									"src",
+									this.fnGetImageRequestUrl(matchedImage.imageUrl)
+								);
+							});
+
+							return wrapper.html();
 						},
 
 						// 가격 형식
@@ -654,21 +692,13 @@
 								type: "POST",
 								data: {packageId: packageId},
 
-								success: (res) => {
-									console.log("추가 옵션 그룹:", res.packageExtraList);
-									console.log("추가 옵션 선택 항목:", res.packageExtraOptionList);
-
-									console.log(
-										"그룹별 선택 항목 연결 결과:",
-										this.packageExtraList
-									);
+								success: async (res) => {
 									if (!res.info) {
 										alert("패키지 정보를 찾을 수 없습니다.");
 										this.fnMoveList();
 										return;
 									}
 
-									// 기본 정보
 									this.packageInfo = {
 										packageName: res.info.packageName || "",
 										packageDescription: res.info.packageDescription || "",
@@ -676,12 +706,6 @@
 										packagePrice: Number(res.info.packagePrice || 0),
 										packageStatus: res.info.packageStatus || "SELLING"
 									};
-
-									// Summernote 기존 설명 입력
-									$("#packageDescriptionEditor").summernote(
-										"code",
-										this.packageInfo.packageDescription
-									);
 
 									// 구성상품과 교체 옵션
 									const itemOptionList = res.packageItemOptionList || [];
@@ -693,9 +717,7 @@
 
 									const subItems = sourceItemList
 										.filter(item => item.itemRole === "SUB")
-										.sort((a, b) =>
-											Number(a.itemOrder) - Number(b.itemOrder)
-										);
+										.sort((a, b) => Number(a.itemOrder) - Number(b.itemOrder));
 
 									const orderedItems = [
 										mainItem,
@@ -720,39 +742,29 @@
 
 											optionList: index === 0 ? [] : itemOptionList
 												.filter(option =>
-													String(option.packageItemId) ===
-													String(item.packageItemId)
+													String(option.packageItemId) === String(item.packageItemId)
 												)
 												.map(option => ({
 													...option,
 													productId: option.optionProductId,
-													additionalPrice: Number(
-														option.additionalPrice || 0
-													)
+													additionalPrice: Number(option.additionalPrice || 0)
 												}))
 										};
 									});
 
 									// 추천 대상
-									this.packageTargetList =
-										(res.packageTargetList || []).map(item =>
-											typeof item === "object"
-												? item.targetType
-												: item
-										);
+									this.packageTargetList = (res.packageTargetList || []).map(item =>
+										typeof item === "object" ? item.targetType : item
+									);
 
 									// 선물 목적
-									this.packagePurposeList =
-										(res.packagePurposeList || []).map(item =>
-											typeof item === "object"
-												? item.purposeType
-												: item
-										);
+									this.packagePurposeList = (res.packagePurposeList || []).map(item =>
+										typeof item === "object" ? item.purposeType : item
+									);
 
 									// 추가 옵션
 									const extraList = res.packageExtraList || [];
-									const extraOptionList =
-										res.packageExtraOptionList || [];
+									const extraOptionList = res.packageExtraOptionList || [];
 
 									this.packageExtraList = extraList.map(extra => ({
 										...extra,
@@ -760,8 +772,7 @@
 
 										optionList: extraOptionList
 											.filter(option =>
-												String(option.packageExtraId) ===
-												String(extra.packageExtraId)
+												String(option.packageExtraId) === String(extra.packageExtraId)
 											)
 											.map(option => ({...option}))
 									}));
@@ -769,14 +780,36 @@
 									// 기존 이미지
 									const imageList = res.packageImageList || [];
 
-									const thumbnail = imageList.find(image =>
-										image.imageType === "THUMBNAIL"
+									const thumbnail = imageList.find(
+										image => image.imageType === "THUMBNAIL"
 									);
 
-									this.thumbnailPreview =
-										thumbnail ? thumbnail.imageUrl : "";
-
+									this.thumbnailPreview = thumbnail ? thumbnail.imageUrl : "";
 									this.thumbnailRemoved = false;
+									this.thumbnailFile = null;
+
+									this.existingDetailImageList = imageList.filter(
+										image => image.imageType === "DETAIL"
+									);
+
+									this.packageImageList = [];
+
+									// 기존 Base64 본문 이미지를 서버 URL로 변환한 후 에디터에 입력
+									try {
+										this.packageInfo.packageDescription =
+											await this.fnConvertExistingBase64Images(
+												this.packageInfo.packageDescription,
+												this.existingDetailImageList
+											);
+									} catch (error) {
+										alert("기존 상세 이미지 정보를 변환하지 못했습니다.");
+										return;
+									}
+
+									$("#packageDescriptionEditor").summernote(
+										"code",
+										this.packageInfo.packageDescription
+									);
 								},
 
 								error: () => {
@@ -789,7 +822,6 @@
 						fnOpenProductSearch(mode, index) {
 							this.productSelectMode = mode;
 							this.productTargetIndex = index;
-
 							this.showProductModal = true;
 							this.productPage = 1;
 							this.productKeyword = "";
@@ -816,8 +848,7 @@
 
 								success: (res) => {
 									this.searchProductList = res.productList || [];
-									this.productTotalCount =
-										Number(res.totalCount || 0);
+									this.productTotalCount = Number(res.totalCount || 0);
 								},
 
 								error: () => {
@@ -836,16 +867,10 @@
 
 						// 상품 추가
 						fnAddProduct(product) {
-
-							// MAIN 또는 SUB 기본 상품
-							if (this.productSelectMode === "MAIN" ||
-								this.productSelectMode === "SUB") {
-
-								const duplicate = this.packageItemList.some(
-									(item, index) =>
-										index !== this.productTargetIndex &&
-										String(item.productId) ===
-										String(product.productId)
+							if (this.productSelectMode === "MAIN" || this.productSelectMode === "SUB") {
+								const duplicate = this.packageItemList.some((item, index) =>
+									index !== this.productTargetIndex &&
+									String(item.productId) === String(product.productId)
 								);
 
 								if (duplicate) {
@@ -853,41 +878,30 @@
 									return;
 								}
 
-								const item =
-									this.packageItemList[this.productTargetIndex];
+								const item = this.packageItemList[this.productTargetIndex];
 
 								item.productId = product.productId;
 								item.productName = product.productName;
-								item.mainCategoryName =
-									product.mainCategoryName || "";
-								item.subCategoryName =
-									product.subCategoryName || "";
+								item.mainCategoryName = product.mainCategoryName || "";
+								item.subCategoryName = product.subCategoryName || "";
 								item.productPrice = product.price;
 								item.quantity = 1;
-
-								// 상품을 바꾸면 기존 교체 옵션은 초기화
 								item.optionList = [];
 
 								this.fnCloseProductSearch();
 								return;
 							}
 
-							// 고객 변경 허용 상품
 							if (this.productSelectMode === "OPTION") {
+								const item = this.packageItemList[this.productTargetIndex];
 
-								const item =
-									this.packageItemList[this.productTargetIndex];
-
-								if (String(item.productId) ===
-									String(product.productId)) {
+								if (String(item.productId) === String(product.productId)) {
 									alert("기본 상품은 변경 허용 상품에 추가할 수 없습니다.");
 									return;
 								}
 
-								const exists = item.optionList.some(
-									option =>
-										String(option.productId) ===
-										String(product.productId)
+								const exists = item.optionList.some(option =>
+									String(option.productId) === String(product.productId)
 								);
 
 								if (exists) {
@@ -912,16 +926,12 @@
 							if (!confirm("선택한 상품을 삭제하시겠습니까?")) return;
 
 							const role = index === 0 ? "MAIN" : "SUB";
-
-							this.packageItemList[index] =
-								createPackageItem(role, index + 1);
+							this.packageItemList[index] = createPackageItem(role, index + 1);
 						},
 
 						// 교체 허용 상품 삭제
 						fnRemoveOption(index, optionIndex) {
-							this.packageItemList[index].optionList.splice(
-								optionIndex, 1
-							);
+							this.packageItemList[index].optionList.splice(optionIndex, 1);
 						},
 
 						// 추가 옵션 그룹
@@ -998,13 +1008,11 @@
 
 						// 목록 이동
 						fnMoveList() {
-							location.href =
-								contextPath + "/admin/package/list.do";
+							location.href = contextPath + "/admin/package/list.do";
 						},
 
 						// 패키지 수정
 						fnEditPackage() {
-
 							if (!this.packageInfo.packageName.trim()) {
 								alert("패키지명을 입력하세요.");
 								return;
@@ -1021,13 +1029,11 @@
 								return;
 							}
 
-							// MAIN 필수
 							if (!this.packageItemList[0].productId) {
 								alert("메인 상품을 선택하세요.");
 								return;
 							}
 
-							// SUB 3개 필수
 							for (let i = 1; i <= 3; i++) {
 								if (!this.packageItemList[i].productId) {
 									alert("SUB 상품 3개를 모두 선택하세요.");
@@ -1035,11 +1041,8 @@
 								}
 							}
 
-							// 구성상품 수량 및 교체 옵션 금액
 							for (const item of this.packageItemList) {
-
-								if (!Number.isInteger(Number(item.quantity)) ||
-									item.quantity < 1) {
+								if (!Number.isInteger(Number(item.quantity)) || item.quantity < 1) {
 									alert("구성 상품의 수량을 확인하세요.");
 									return;
 								}
@@ -1053,9 +1056,7 @@
 								}
 							}
 
-							// 추가 옵션 검증
 							for (const extra of this.packageExtraList) {
-
 								if (!extra.extraType || !extra.extraName.trim()) {
 									alert("추가 옵션 그룹을 확인하세요.");
 									return;
@@ -1081,7 +1082,6 @@
 							const descriptionHtml =
 								$("#packageDescriptionEditor").summernote("code");
 
-							// 패키지 기본 정보
 							formData.append("packageId", packageId);
 							formData.append("packageName", this.packageInfo.packageName);
 							formData.append("packageDescription", descriptionHtml);
@@ -1089,44 +1089,18 @@
 							formData.append("packagePrice", this.packageInfo.packagePrice);
 							formData.append("packageStatus", this.packageInfo.packageStatus);
 
-							// 구성상품 및 교체 옵션
-							formData.append(
-								"packageItemList",
-								JSON.stringify(this.packageItemList)
-							);
+							formData.append("packageItemList", JSON.stringify(this.packageItemList));
+							formData.append("packageTargetList", JSON.stringify(this.packageTargetList));
+							formData.append("packagePurposeList", JSON.stringify(this.packagePurposeList));
+							formData.append("packageExtraList", JSON.stringify(this.packageExtraList));
 
-							// 추천 대상
-							formData.append(
-								"packageTargetList",
-								JSON.stringify(this.packageTargetList)
-							);
-
-							// 선물 목적
-							formData.append(
-								"packagePurposeList",
-								JSON.stringify(this.packagePurposeList)
-							);
-
-							// 추가 옵션
-							formData.append(
-								"packageExtraList",
-								JSON.stringify(this.packageExtraList)
-							);
-
-							// 썸네일
 							if (this.thumbnailFile) {
-								formData.append(
-									"thumbnailImage",
-									this.thumbnailFile
-								);
+								formData.append("thumbnailImage", this.thumbnailFile);
 							}
 
-							formData.append(
-								"thumbnailRemoved",
-								String(this.thumbnailRemoved)
-							);
+							formData.append("thumbnailRemoved", String(this.thumbnailRemoved));
 
-							// 에디터 이미지
+							// Summernote 본문 이미지 순서 조회
 							const imageSrcList = $("<div>")
 								.html(descriptionHtml)
 								.find("img")
@@ -1135,22 +1109,82 @@
 								})
 								.get();
 
-							const usedImageList = this.packageImageList.filter(
-								image => imageSrcList.includes(image.previewUrl)
-							);
+							const imageOrderList = [];
+							const usedImageList = [];
+							const unknownImageList = [];
 
-							usedImageList.forEach(image => {
-								formData.append(
-									"packageImageList",
-									image.file
-								);
+							// 기존 이미지 URL 비교용 목록
+							const existingImageMap = new Map();
+
+							this.existingDetailImageList.forEach(image => {
+								const normalizedUrl = this.fnNormalizeImageUrl(image.imageUrl);
+								existingImageMap.set(normalizedUrl, image);
 							});
+
+							// 신규 이미지 미리보기 URL 비교용 목록
+							const newImageMap = new Map();
+
+							this.packageImageList.forEach(image => {
+								newImageMap.set(image.previewUrl, image);
+							});
+
+							// Summernote 이미지 순서대로 처리
+							imageSrcList.forEach(src => {
+								const normalizedSrc = this.fnNormalizeImageUrl(src);
+
+								const existingImage = existingImageMap.get(normalizedSrc);
+
+								if (existingImage) {
+									imageOrderList.push({
+										type: "EXISTING",
+										imageId: existingImage.imageId
+									});
+									return;
+								}
+
+								const newImage = newImageMap.get(src);
+
+								if (newImage) {
+									let fileIndex = usedImageList.indexOf(newImage);
+
+									if (fileIndex === -1) {
+										fileIndex = usedImageList.length;
+										usedImageList.push(newImage);
+									}
+
+									imageOrderList.push({
+										type: "NEW",
+										fileIndex: fileIndex
+									});
+									return;
+								}
+
+								unknownImageList.push(src);
+							});
+
+							// 이미지 매칭 실패 시 수정 중단
+							if (unknownImageList.length > 0) {
+								alert(
+									"상세 이미지 중 기존 이미지 또는 신규 이미지로 확인되지 않는 항목이 있습니다.\n" +
+									"해당 이미지를 에디터에서 삭제한 후 다시 등록해주세요."
+								);
+								return;
+							}
+
+							// 신규 상세 이미지 파일 전송
+							usedImageList.forEach(image => {
+								formData.append("packageImageList", image.file);
+							});
+
+							// 상세 이미지 유지 및 순서 정보 전송
+							formData.append(
+								"packageImageOrderList",
+								JSON.stringify(imageOrderList)
+							);
 
 							formData.append(
 								"previewUrlList",
-								JSON.stringify(
-									usedImageList.map(image => image.previewUrl)
-								)
+								JSON.stringify(usedImageList.map(image => image.previewUrl))
 							);
 
 							$.ajax({
@@ -1165,9 +1199,7 @@
 										alert("패키지가 수정되었습니다.");
 										this.fnMoveList();
 									} else {
-										alert(
-											res.msg || "패키지 수정에 실패했습니다."
-										);
+										alert(res.msg || "패키지 수정에 실패했습니다.");
 									}
 								},
 
@@ -1191,9 +1223,7 @@
 										alert("패키지가 삭제되었습니다.");
 										this.fnMoveList();
 									} else {
-										alert(
-											res.msg || "패키지 삭제에 실패했습니다."
-										);
+										alert(res.msg || "패키지 삭제에 실패했습니다.");
 									}
 								},
 
