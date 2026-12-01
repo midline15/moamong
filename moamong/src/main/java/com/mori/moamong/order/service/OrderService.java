@@ -27,11 +27,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 public class OrderService {
 
-	private final OrderMapper orderMapper;
-	private final AddressMapper addressMapper;
-	private final PaymentService paymentService;
-	private final NotificationService notificationService;
-	private final PointService pointService;
+    private final OrderMapper orderMapper;
+    private final AddressMapper addressMapper;
+    private final PaymentService paymentService;
+    private final NotificationService notificationService;
+    private final PointService pointService;
 
     private static final int FREE_SHIPPING_MIN = 30000;
     private static final int BASIC_SHIPPING_FEE = 3000;
@@ -116,20 +116,20 @@ public class OrderService {
         HashMap<String, Object> defaultAddr = addressMapper.selectDefaultAddress(memberId);
         List<HashMap<String, Object>> addrList = addressMapper.selectAddressList(memberId);
 
-		res.put("result", "success");
-		res.put("items", items);
-		res.put("defaultAddress", defaultAddr);
-		res.put("addressList", addrList);
-		res.put("totalProductAmount", productTotal);
-		res.put("totalAdditionalAmount", optionTotal);
-		res.put("shippingFee", shippingFee);
-		res.put("finalAmount", finalAmount);
-		
-		res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
-		Integer pointBal = pointService.getPointBalance(memberId);
-		res.put("availablePoint", pointBal != null ? pointBal : 0);
-		return res;
-	}
+        res.put("result", "success");
+        res.put("items", items);
+        res.put("defaultAddress", defaultAddr);
+        res.put("addressList", addrList);
+        res.put("totalProductAmount", productTotal);
+        res.put("totalAdditionalAmount", optionTotal);
+        res.put("shippingFee", shippingFee);
+        res.put("finalAmount", finalAmount);
+
+        res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
+        Integer pointBal = pointService.getPointBalance(memberId);
+        res.put("availablePoint", pointBal != null ? pointBal : 0);
+        return res;
+    }
 
     // ==================== 2. 주문 생성 (PG 검증 + 스냅샷 + 재고 차감) ====================
     @Transactional
@@ -151,129 +151,132 @@ public class OrderService {
 
         if (cartItemIds.isEmpty() && !isDirect) {
 
-			res.put("result", "fail");
-			res.put("message", "주문할 상품이 없습니다.");
-			return res;
-		}
-		if (name.isEmpty() || phone.isEmpty() || zip.isEmpty() || addr1.isEmpty()) {
-			res.put("result", "fail");
-			res.put("message", "배송지 필수 정보를 모두 입력해주세요.");
-			return res;
-		}
-		Map<String, Object> extraValues = toMap(payload.get("extraValues"));
-		HashMap<String, Object> check = isDirect
-				? getDirectCheckoutData(memberId, directPurchase)
-				: getCheckoutData(memberId, cartItemIds);
-		if (!"success".equals(check.get("result"))) {
-			if (!impUid.isEmpty()) {
-				paymentService.cancelPortOnePayment(impUid, "주문 검증 실패 자동취소");
-			}
-			return check;
-		}
-		@SuppressWarnings("unchecked")
-		List<HashMap<String, Object>> items = (List<HashMap<String, Object>>) check.get("items");
-		long rawProductSum = toInt(check.get("totalProductAmount")) + toInt(check.get("totalAdditionalAmount"));
-		long shippingFee = toInt(check.get("shippingFee"));
-		long beforeDiscountAmount = rawProductSum + shippingFee;
+            res.put("result", "fail");
+            res.put("message", "주문할 상품이 없습니다.");
+            return res;
+        }
+        if (name.isEmpty() || phone.isEmpty() || zip.isEmpty() || addr1.isEmpty()) {
+            res.put("result", "fail");
+            res.put("message", "배송지 필수 정보를 모두 입력해주세요.");
+            return res;
+        }
+        Map<String, Object> extraValues = toMap(payload.get("extraValues"));
+        HashMap<String, Object> check = isDirect
+                ? getDirectCheckoutData(memberId, directPurchase)
+                : getCheckoutData(memberId, cartItemIds);
+        if (!"success".equals(check.get("result"))) {
+            if (!impUid.isEmpty()) {
+                paymentService.cancelPortOnePayment(impUid, "주문 검증 실패 자동취소");
+            }
+            return check;
+        }
+        @SuppressWarnings("unchecked")
+        List<HashMap<String, Object>> items = (List<HashMap<String, Object>>) check.get("items");
+        long rawProductSum = toInt(check.get("totalProductAmount")) + toInt(check.get("totalAdditionalAmount"));
+        long shippingFee = toInt(check.get("shippingFee"));
+        long beforeDiscountAmount = rawProductSum + shippingFee;
 
-		// 1) 쿠폰 할인 서버 검증 및 계산
-		Long memberCouponId = toLong(payload.get("memberCouponId"));
-		long discountAmount = 0L;
-		if (memberCouponId != null && memberCouponId > 0) {
-			HashMap<String, Object> coupon = orderMapper.selectUsableMemberCouponOne(memberId, memberCouponId);
-			if (coupon == null) {
-				if (!impUid.isEmpty()) paymentService.cancelPortOnePayment(impUid, "유효하지 않은 쿠폰 자동취소");
-				res.put("result", "fail");
-				res.put("message", "사용할 수 없거나 만료된 쿠폰입니다.");
-				return res;
-			}
-			long minOrder = toInt(coupon.get("minimumOrderAmount"));
-			if (rawProductSum < minOrder) {
-				if (!impUid.isEmpty()) paymentService.cancelPortOnePayment(impUid, "쿠폰 최소주문금액 미달 자동취소");
-				res.put("result", "fail");
-				res.put("message", "쿠폰 최소 주문 금액(" + minOrder + "원)을 충족하지 못했습니다.");
-				return res;
-			}
-			String discountType = toStr(coupon.get("discountType"));
-			long discountValue = toInt(coupon.get("discountValue"));
-			if ("PERCENT".equalsIgnoreCase(discountType)) {
-				discountAmount = (rawProductSum * discountValue) / 100L;
-				int maxDisc = toInt(coupon.get("maximumDiscountAmount"));
-				if (maxDisc > 0 && discountAmount > maxDisc) {
-					discountAmount = maxDisc;
-				}
-			} else {
-				discountAmount = discountValue;
-			}
-			if (discountAmount > rawProductSum) {
-				discountAmount = rawProductSum;
-			}
-		}
+        // 1) 쿠폰 할인 서버 검증 및 계산
+        Long memberCouponId = toLong(payload.get("memberCouponId"));
+        long discountAmount = 0L;
+        if (memberCouponId != null && memberCouponId > 0) {
+            HashMap<String, Object> coupon = orderMapper.selectUsableMemberCouponOne(memberId, memberCouponId);
+            if (coupon == null) {
+                if (!impUid.isEmpty())
+                    paymentService.cancelPortOnePayment(impUid, "유효하지 않은 쿠폰 자동취소");
+                res.put("result", "fail");
+                res.put("message", "사용할 수 없거나 만료된 쿠폰입니다.");
+                return res;
+            }
+            long minOrder = toInt(coupon.get("minimumOrderAmount"));
+            if (rawProductSum < minOrder) {
+                if (!impUid.isEmpty())
+                    paymentService.cancelPortOnePayment(impUid, "쿠폰 최소주문금액 미달 자동취소");
+                res.put("result", "fail");
+                res.put("message", "쿠폰 최소 주문 금액(" + minOrder + "원)을 충족하지 못했습니다.");
+                return res;
+            }
+            String discountType = toStr(coupon.get("discountType"));
+            long discountValue = toInt(coupon.get("discountValue"));
+            if ("PERCENT".equalsIgnoreCase(discountType)) {
+                discountAmount = (rawProductSum * discountValue) / 100L;
+                int maxDisc = toInt(coupon.get("maximumDiscountAmount"));
+                if (maxDisc > 0 && discountAmount > maxDisc) {
+                    discountAmount = maxDisc;
+                }
+            } else {
+                discountAmount = discountValue;
+            }
+            if (discountAmount > rawProductSum) {
+                discountAmount = rawProductSum;
+            }
+        }
 
-		// 2) 포인트 사용 서버 검증 및 계산
-		long requestedPoint = Math.max(0L, toInt(payload.get("usedPoint")));
-		long usedPoint = 0L;
-		if (requestedPoint > 0) {
-			Integer currentPointObj = pointService.getPointBalance(memberId);
-			long currentPoint = currentPointObj != null ? currentPointObj : 0L;
-			if (requestedPoint > currentPoint) {
-				if (!impUid.isEmpty()) paymentService.cancelPortOnePayment(impUid, "보유 포인트 초과 자동취소");
-				res.put("result", "fail");
-				res.put("message", "보유 포인트를 초과하여 사용할 수 없습니다.");
-				return res;
-			}
-			long maxUsablePoint = Math.max(0L, beforeDiscountAmount - discountAmount);
-			usedPoint = Math.min(requestedPoint, maxUsablePoint);
-		}
+        // 2) 포인트 사용 서버 검증 및 계산
+        long requestedPoint = Math.max(0L, toInt(payload.get("usedPoint")));
+        long usedPoint = 0L;
+        if (requestedPoint > 0) {
+            Integer currentPointObj = pointService.getPointBalance(memberId);
+            long currentPoint = currentPointObj != null ? currentPointObj : 0L;
+            if (requestedPoint > currentPoint) {
+                if (!impUid.isEmpty())
+                    paymentService.cancelPortOnePayment(impUid, "보유 포인트 초과 자동취소");
+                res.put("result", "fail");
+                res.put("message", "보유 포인트를 초과하여 사용할 수 없습니다.");
+                return res;
+            }
+            long maxUsablePoint = Math.max(0L, beforeDiscountAmount - discountAmount);
+            usedPoint = Math.min(requestedPoint, maxUsablePoint);
+        }
 
-		long finalAmount = Math.max(0L, beforeDiscountAmount - discountAmount - usedPoint);
+        long finalAmount = Math.max(0L, beforeDiscountAmount - discountAmount - usedPoint);
 
-		String orderNumber = makeOrderNumber();
-		HashMap<String, Object> orderMap = new HashMap<>();
-		orderMap.put("memberId", memberId);
-		orderMap.put("orderNumber", orderNumber);
-		orderMap.put("recipientName", name);
-		orderMap.put("recipientPhone", phone);
-		orderMap.put("postalCode", zip);
-		orderMap.put("addressDefault", addr1);
-		orderMap.put("addressDetail", addr2);
-		orderMap.put("totalProductAmount", toInt(check.get("totalProductAmount")));
-		orderMap.put("totalAdditionalAmount", toInt(check.get("totalAdditionalAmount")));
-		orderMap.put("discountAmount", discountAmount);
-		orderMap.put("usedPoint", usedPoint);
-		orderMap.put("shippingFee", shippingFee);
-		orderMap.put("finalAmount", finalAmount);
-		orderMap.put("orderStatus", "PAID");
+        String orderNumber = makeOrderNumber();
+        HashMap<String, Object> orderMap = new HashMap<>();
+        orderMap.put("memberId", memberId);
+        orderMap.put("orderNumber", orderNumber);
+        orderMap.put("recipientName", name);
+        orderMap.put("recipientPhone", phone);
+        orderMap.put("postalCode", zip);
+        orderMap.put("addressDefault", addr1);
+        orderMap.put("addressDetail", addr2);
+        orderMap.put("totalProductAmount", toInt(check.get("totalProductAmount")));
+        orderMap.put("totalAdditionalAmount", toInt(check.get("totalAdditionalAmount")));
+        orderMap.put("discountAmount", discountAmount);
+        orderMap.put("usedPoint", usedPoint);
+        orderMap.put("shippingFee", shippingFee);
+        orderMap.put("finalAmount", finalAmount);
+        orderMap.put("orderStatus", "PAID");
 
         try {
             orderMapper.insertOrder(orderMap);
             Long orderId = toLong(orderMap.get("orderId"));
 
-			// 쿠폰 사용 처리 및 ORDER_COUPON 이력 기록
-			if (memberCouponId != null && memberCouponId > 0 && discountAmount > 0) {
-				int usedOk = orderMapper.useMemberCoupon(memberId, memberCouponId);
-				if (usedOk == 0) {
-					throw new IllegalStateException("이미 사용되었거나 만료된 쿠폰입니다.");
-				}
-				HashMap<String, Object> ocMap = new HashMap<>();
-				ocMap.put("orderId", orderId);
-				ocMap.put("memberCouponId", memberCouponId);
-				ocMap.put("discountAmount", discountAmount);
-				orderMapper.insertOrderCoupon(ocMap);
-			}
+            // 쿠폰 사용 처리 및 ORDER_COUPON 이력 기록
+            if (memberCouponId != null && memberCouponId > 0 && discountAmount > 0) {
+                int usedOk = orderMapper.useMemberCoupon(memberId, memberCouponId);
+                if (usedOk == 0) {
+                    throw new IllegalStateException("이미 사용되었거나 만료된 쿠폰입니다.");
+                }
+                HashMap<String, Object> ocMap = new HashMap<>();
+                ocMap.put("orderId", orderId);
+                ocMap.put("memberCouponId", memberCouponId);
+                ocMap.put("discountAmount", discountAmount);
+                orderMapper.insertOrderCoupon(ocMap);
+            }
 
-			// 포인트 차감 이력(POINT_HISTORY) 기록
-			if (usedPoint > 0) {
-				pointService.addPointHistory(memberId, orderId, "USE", (int) -usedPoint,
-						"주문 결제 포인트 사용 (" + orderNumber + ")");
-			}
+            // 포인트 차감 이력(POINT_HISTORY) 기록
+            if (usedPoint > 0) {
+                pointService.addPointHistory(memberId, orderId, "USE", (int) -usedPoint,
+                        "주문 결제 포인트 사용 (" + orderNumber + ")");
+            }
 
-			// [테스트결제용] PG 검증 금액 1원 고정 (원복 시 아래 1줄 삭제)
-			long testPayAmount = 1L;
-			if (!impUid.isEmpty()) {
-				// [테스트결제용] 원복 시 testPayAmount -> finalAmount 로 변경
-				paymentService.verifyAndSavePayment(orderId, impUid, payMethod, testPayAmount);
-			}
+            // [테스트결제용] PG 검증 금액 1원 고정 (원복 시 아래 1줄 삭제)
+            long testPayAmount = 1L;
+            if (!impUid.isEmpty()) {
+                // [테스트결제용] 원복 시 testPayAmount -> finalAmount 로 변경
+                paymentService.verifyAndSavePayment(orderId, impUid, payMethod, testPayAmount);
+            }
 
             for (HashMap<String, Object> item : items) {
                 String type = String.valueOf(item.get("itemType"));
@@ -399,46 +402,90 @@ public class OrderService {
     }
 
     // ==================== 4. 주문 취소 (PG 결제취소 + 재고복구 + 이력기록) ====================
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public HashMap<String, Object> cancelOrder(Long memberId, Long orderId, String cancelReason) {
+
         HashMap<String, Object> res = new HashMap<>();
+
         HashMap<String, Object> order = orderMapper.selectOrderOne(orderId, memberId);
+
         if (order == null) {
             res.put("result", "fail");
             res.put("message", "존재하지 않거나 접근 권한이 없는 주문입니다.");
             return res;
         }
+
         String status = String.valueOf(order.get("orderStatus"));
-        if (!"PAYMENT_PENDING".equals(status) && !"PAID".equals(status)) {
-            res.put("result", "fail");
-            res.put("message", "현재 주문 상태(" + status + ")에서는 취소할 수 없습니다.");
+
+        String reason = (cancelReason == null || cancelReason.trim().isEmpty())
+                ? "구매자 단순 변심"
+                : cancelReason.trim();
+
+        // 상품준비중: 관리자 취소 승인 요청
+        if ("PREPARING".equals(status)) {
+
+            HashMap<String, Object> cancelMap = new HashMap<>();
+            cancelMap.put("orderId", orderId);
+            cancelMap.put("cancelReason", reason);
+            cancelMap.put("cancelStatus", "REQUESTED");
+            cancelMap.put("cancelAmount", toInt(order.get("finalAmount")));
+
+            orderMapper.insertOrderCancel(cancelMap);
+
+            // 주문 상태를 취소 요청 상태로 변경
+            orderMapper.updateOrderStatus(orderId, memberId, "CANCEL_REQUESTED");
+
+            res.put("result", "success");
+            res.put("message", "관리자에게 주문 취소 요청을 전달했습니다.");
+
             return res;
         }
+
+        // 결제대기 및 결제완료: 즉시 취소
+        if (!"PAYMENT_PENDING".equals(status)
+                && !"PAID".equals(status)
+                && !"CANCEL_APPROVED".equals(status)) {
+            res.put("result", "fail");
+            res.put("message", "현재 주문 상태에서는 취소할 수 없습니다.");
+            return res;
+        }
+
         restoreStockByOrder(orderId);
 
-        String reason = (cancelReason == null || cancelReason.trim().isEmpty()) ? "구매자 단순 변심" : cancelReason.trim();
         paymentService.cancelPaymentByOrderId(orderId, reason);
+
         orderMapper.updateOrderStatus(orderId, memberId, "CANCELED");
 
-        HashMap<String, Object> cancelMap = new HashMap<>();
-        cancelMap.put("orderId", orderId);
-        cancelMap.put("cancelReason", reason);
-        cancelMap.put("cancelStatus", "COMPLETED");
-        cancelMap.put("cancelAmount", toInt(order.get("finalAmount")));
-        orderMapper.insertOrderCancel(cancelMap);
-		
-		// 사용했던 쿠폰 복구
-		HashMap<String, Object> usedCoupon = orderMapper.selectOrderCouponByOrderId(orderId);
-		if (usedCoupon != null && usedCoupon.get("memberCouponId") != null) {
-			orderMapper.restoreMemberCoupon(toLong(usedCoupon.get("memberCouponId")));
-		}
+        // 취소 이력 생성
+        if (!"CANCEL_APPROVED".equals(status)) {
 
-		// 사용했던 포인트 복구
-		int usedPt = toInt(order.get("usedPoint"));
-		if (usedPt > 0) {
-			pointService.addPointHistory(memberId, orderId, "RESTORE", usedPt,
-					"주문 취소 포인트 복구 (" + order.get("orderNumber") + ")");
-		}
+            HashMap<String, Object> cancelMap = new HashMap<>();
+            cancelMap.put("orderId", orderId);
+            cancelMap.put("cancelReason", reason);
+            cancelMap.put("cancelStatus", "CANCELED");
+            cancelMap.put("cancelAmount", toInt(order.get("finalAmount")));
+
+            orderMapper.insertOrderCancel(cancelMap);
+        }
+
+        // 사용했던 쿠폰 복구
+        HashMap<String, Object> usedCoupon = orderMapper.selectOrderCouponByOrderId(orderId);
+
+        if (usedCoupon != null && usedCoupon.get("memberCouponId") != null) {
+            orderMapper.restoreMemberCoupon(toLong(usedCoupon.get("memberCouponId")));
+        }
+
+        // 사용했던 포인트 복구
+        int usedPt = toInt(order.get("usedPoint"));
+
+        if (usedPt > 0) {
+            pointService.addPointHistory(
+                    memberId,
+                    orderId,
+                    "RESTORE",
+                    usedPt,
+                    "주문 취소 포인트 복구 (" + order.get("orderNumber") + ")");
+        }
 
         notificationService.sendNotification(
                 memberId,
@@ -446,6 +493,111 @@ public class OrderService {
                 "주문 취소가 완료되었습니다.",
                 "주문번호 [" + order.get("orderNumber") + "] 취소가 정상 처리되었습니다.",
                 orderId);
+
+        res.put("result", "success");
+        res.put("message", "주문 취소가 완료되었습니다.");
+
+        return res;
+    }
+
+    // ==================== 관리자 주문 취소 승인 / 거절 ====================
+    @Transactional(rollbackFor = Exception.class)
+    public HashMap<String, Object> processOrderCancel(HashMap<String, Object> map) {
+
+        HashMap<String, Object> res = new HashMap<>();
+
+        Long cancelId = toLong(map.get("cancelId"));
+        Long adminId = toLong(map.get("adminId"));
+
+        String action = String.valueOf(map.get("action"));
+        String adminMemo = map.get("adminMemo") == null
+                ? ""
+                : String.valueOf(map.get("adminMemo"));
+
+        if (!"APPROVE".equals(action) && !"REJECT".equals(action)) {
+            res.put("result", "fail");
+            res.put("message", "잘못된 처리 요청입니다.");
+            return res;
+        }
+
+        // 취소 요청 정보 조회
+        HashMap<String, Object> cancelInfo = orderMapper.selectOrderCancelOne(cancelId);
+
+        if (cancelInfo == null
+                || !"REQUESTED".equals(cancelInfo.get("cancelStatus"))) {
+
+            res.put("result", "fail");
+            res.put("message", "이미 처리되었거나 존재하지 않는 취소 요청입니다.");
+            return res;
+        }
+
+        Long orderId = toLong(cancelInfo.get("orderId"));
+        Long memberId = toLong(cancelInfo.get("memberId"));
+
+        // 주문 정보 확인
+        HashMap<String, Object> order = orderMapper.selectOrderOne(orderId, memberId);
+
+        if (order == null
+                || !"CANCEL_REQUESTED".equals(order.get("orderStatus"))) {
+
+            res.put("result", "fail");
+            res.put("message", "취소 요청 상태의 주문이 아닙니다.");
+            return res;
+        }
+
+        // 관리자 처리 정보
+        map.put("adminId", adminId);
+        map.put("adminMemo", adminMemo);
+
+        // ==================== 취소 승인 ====================
+        if ("APPROVE".equals(action)) {
+
+            // 주문 상태를 취소 승인 상태로 변경
+            orderMapper.updateOrderStatus(orderId, memberId, "CANCEL_APPROVED");
+
+            // 기존 주문 취소 메서드 호출
+            HashMap<String, Object> cancelResult = cancelOrder(
+                    memberId,
+                    orderId,
+                    String.valueOf(cancelInfo.get("cancelReason")));
+
+            // 기존 취소 처리 실패 시 롤백
+            if (!"success".equals(cancelResult.get("result"))) {
+                throw new RuntimeException(
+                        String.valueOf(cancelResult.get("message")));
+            }
+
+            // 기존 취소 요청 기록 업데이트
+            map.put("cancelStatus", "CANCELED");
+            orderMapper.updateOrderCancelStatus(map);
+
+            res.put("result", "success");
+            res.put("message", "주문 취소를 승인했습니다.");
+
+        } else {
+
+            // ==================== 취소 거절 ====================
+
+            // 주문 상태 복구
+            orderMapper.updateOrderStatus(orderId, memberId, "PREPARING");
+
+            // 취소 요청 기록 거절 처리
+            map.put("cancelStatus", "REJECTED");
+            orderMapper.updateOrderCancelStatus(map);
+
+            // 고객 알림
+            notificationService.sendNotification(
+                    memberId,
+                    "RETURN",
+                    "주문 취소가 거절되었습니다.",
+                    "주문번호 [" + order.get("orderNumber")
+                            + "] 취소 요청이 거절되었습니다.",
+                    orderId);
+
+            res.put("result", "success");
+            res.put("message", "주문 취소 요청을 거절했습니다.");
+        }
+
         
         res.put("result", "success");
         res.put("message", "주문이 정상적으로 취소되었습니다.");
@@ -974,10 +1126,10 @@ public class OrderService {
             res.put("totalAdditionalAmount", totalAdditionalAmount);
             res.put("shippingFee", shippingFee);
             res.put("finalAmount", finalAmount);
-            
+
             res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
-    		Integer pointBal = pointService.getPointBalance(memberId);
-    		res.put("availablePoint", pointBal != null ? pointBal : 0);
+            Integer pointBal = pointService.getPointBalance(memberId);
+            res.put("availablePoint", pointBal != null ? pointBal : 0);
 
             return res;
         }
@@ -1001,7 +1153,7 @@ public class OrderService {
             map.put("offset", Integer.parseInt(map.get("offset").toString()));
 
             List<Order> orders = orderMapper.selectAdminOrderList(map);
-            int totalCount = orderMapper.selectAdminOrderCount();
+            int totalCount = orderMapper.selectAdminOrderCount(map);
 
             res.put("result", "success");
             res.put("list", orders);
@@ -1021,6 +1173,7 @@ public class OrderService {
     public void updateAdminOrderStatus(Long orderId, String orderStatus) {
 
         try {
+
             // 1. 변경 전 주문 정보 조회
             HashMap<String, Object> map = new HashMap<>();
             map.put("orderId", orderId);
@@ -1028,7 +1181,7 @@ public class OrderService {
             Order order = orderMapper.selectOrderNotificationInfo(map);
 
             if (order == null) {
-                return;
+                throw new RuntimeException("존재하지 않는 주문입니다.");
             }
 
             // 2. 기존 주문 상태 확인
@@ -1039,7 +1192,13 @@ public class OrderService {
                 return;
             }
 
-            // 3. 주문 상태 변경
+            // 3. 상품 준비 상태 변경 시 결제 완료 주문만 허용
+            if ("PREPARING".equals(orderStatus)
+                    && !"PAID".equals(beforeStatus)) {
+                throw new RuntimeException("결제 완료 상태의 주문만 상품 준비할 수 있습니다.");
+            }
+
+            // 4. 주문 상태 변경
             HashMap<String, Object> updateMap = new HashMap<>();
             updateMap.put("orderId", orderId);
             updateMap.put("orderStatus", orderStatus);
@@ -1047,44 +1206,32 @@ public class OrderService {
             int result = orderMapper.updateAdminOrderStatus(updateMap);
 
             if (result == 0) {
-                return;
+                throw new RuntimeException("주문 상태 변경에 실패했습니다.");
             }
 
-            // 4. 주문 정보 가져오기
+            // 5. 주문 정보
             Long memberId = order.getMemberId();
             String orderNumber = order.getOrderNumber();
 
-            // 5. 주문 상태별 알림 발송
-
-            // 상품 준비중
+            // 6. 주문 상태별 알림 발송
             if ("PREPARING".equals(orderStatus)) {
 
                 notificationService.sendNotification(
-                        memberId,
-                        "ORDER",
-                        "상품 준비 중",
+                        memberId, "ORDER", "상품 준비 중",
                         "주문번호 [" + orderNumber + "] 상품을 준비하고 있습니다.",
                         orderId);
-            }
 
-            // 배송중
-            else if ("SHIPPING".equals(orderStatus)) {
+            } else if ("SHIPPING".equals(orderStatus)) {
 
                 notificationService.sendNotification(
-                        memberId,
-                        "ORDER",
-                        "배송 시작",
+                        memberId, "ORDER", "배송 시작",
                         "주문번호 [" + orderNumber + "] 상품이 배송을 시작했습니다.",
                         orderId);
-            }
 
-            // 배송완료
-            else if ("DELIVERED".equals(orderStatus)) {
+            } else if ("DELIVERED".equals(orderStatus)) {
 
                 notificationService.sendNotification(
-                        memberId,
-                        "ORDER",
-                        "배송 완료",
+                        memberId, "ORDER", "배송 완료",
                         "주문번호 [" + orderNumber + "] 상품의 배송이 완료되었습니다.",
                         orderId);
             }
@@ -1092,6 +1239,16 @@ public class OrderService {
         } catch (Exception e) {
             throw new RuntimeException("주문 상태 변경 중 오류가 발생했습니다.", e);
         }
+    }
+
+    // 관리자 주문 상태 일괄 변경
+    @Transactional(rollbackFor = Exception.class)
+    public void updateAdminOrderStatusList(List<Long> orderIds, String orderStatus) {
+
+        for (Long orderId : orderIds) {
+            updateAdminOrderStatus(orderId, orderStatus);
+        }
+
     }
 
     // 관리자 주문 통계 조회

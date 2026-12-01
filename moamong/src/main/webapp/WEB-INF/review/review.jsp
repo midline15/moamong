@@ -51,11 +51,11 @@
                         </span>
 
                         <div class="review-member">
-                            회원 {{ review.memberId }}
+                            {{ review.memberName }}
                         </div>
 
                         <div class="review-date">
-                            {{ review.createdAt ? review.createdAt.substring(0, 10) : '' }}
+                            {{ review.createdAt ? review.createdAt.substring(0, 20) : '' }}
                         </div>
                     </div>
 

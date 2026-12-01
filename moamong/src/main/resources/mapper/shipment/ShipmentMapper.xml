@@ -72,13 +72,13 @@
             resultType="ShipmentHistory">
 
         SELECT
-            history_id AS historyId,
-            shipment_id AS shipmentId,
-            occurred_at AS occurredAt,
+            history_id,
+            shipment_id,
+            occurred_at,
             location,
-            status_text AS statusText,
+            status_text,
             stage,
-            time_precision AS timePrecision
+            time_precision
         FROM SHIPMENT_HISTORY
         WHERE shipment_id = #{shipmentId}
         ORDER BY occurred_at ASC
