@@ -25,4 +25,7 @@ public class Product {
     //이미지 관리용
     private String thumbnailUrl;
     private List<ProductImage> productImageList;
+    
+    //판매량
+    private Long totalSales;
 }

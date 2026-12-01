@@ -1,842 +1,902 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
-    <!DOCTYPE html>
-    <html lang="ko">
+	<!DOCTYPE html>
+	<html lang="ko">
 
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>상품 수정</title>
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>상품 수정</title>
 
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/product/add.css">
-        <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
-    </head>
+		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
+		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/product/add.css">
+		<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+	</head>
 
-    <body>
+	<body>
 
-        <%@ include file="/WEB-INF/common/adminHeader.jsp" %>
+		<%@ include file="/WEB-INF/common/adminHeader.jsp" %>
 
-            <div class="adm-shell">
+			<div class="adm-shell">
 
-                <%@ include file="/WEB-INF/common/adminSidebar.jsp" %>
+				<%@ include file="/WEB-INF/common/adminSidebar.jsp" %>
 
-                    <main class="adm-main">
+					<main class="adm-main">
 
-                        <div id="app" class="admin-product">
+						<div id="app" class="admin-product">
 
-                            <div class="page-header">
-                                <h2>상품(단품) 수정</h2>
-                                <p>등록된 상품 정보를 수정할 수 있습니다.</p>
-                            </div>
+							<div class="page-header">
+								<h2>상품(단품) 수정</h2>
+								<p>등록된 상품 정보를 수정할 수 있습니다.</p>
+							</div>
 
-                            <!-- 상품 정보 -->
-                            <section class="form-section">
+							<!-- 상품 정보 -->
+							<section class="form-section">
 
-                                <h3>상품 정보</h3>
+								<h3>상품 정보</h3>
 
-                                <div class="form-group">
-                                    <label for="productName">상품명</label>
-                                    <input id="productName" type="text" v-model.trim="info.productName">
-                                </div>
+								<div class="form-group">
+									<label for="productName">상품명</label>
+									<input id="productName" type="text" v-model.trim="info.productName">
+								</div>
 
-                                <!-- 카테고리 -->
-                                <div class="form-group">
+								<!-- 카테고리 -->
+								<div class="form-group">
 
-                                    <label for="mainCategoryId">대분류</label>
+									<label for="mainCategoryId">대분류</label>
 
-                                    <select id="mainCategoryId" v-model="selectedMainCategoryId"
-                                        @change="fnMainCategoryChange">
+									<select id="mainCategoryId" v-model="selectedMainCategoryId"
+										@change="fnMainCategoryChange">
 
-                                        <option value="">대분류 선택</option>
+										<option value="">대분류 선택</option>
 
-                                        <option v-for="category in mainCategoryList" :key="category.categoryId"
-                                            :value="String(category.categoryId)">
+										<option v-for="category in mainCategoryList" :key="category.categoryId"
+											:value="String(category.categoryId)">
+											{{ category.categoryName }}
+										</option>
 
-                                            {{ category.categoryName }}
+									</select>
 
-                                        </option>
+								</div>
 
-                                    </select>
+								<div class="form-group">
 
-                                </div>
+									<label for="categoryId">소분류</label>
 
-                                <div class="form-group">
+									<select id="categoryId" v-model="info.categoryId"
+										:disabled="!selectedMainCategoryId">
 
-                                    <label for="categoryId">소분류</label>
+										<option value="">소분류 선택</option>
 
-                                    <select id="categoryId" v-model="info.categoryId"
-                                        :disabled="!selectedMainCategoryId">
+										<option v-for="category in subCategoryList" :key="category.categoryId"
+											:value="String(category.categoryId)">
+											{{ category.categoryName }}
+										</option>
 
-                                        <option value="">소분류 선택</option>
+									</select>
 
-                                        <option v-for="category in subCategoryList" :key="category.categoryId"
-                                            :value="String(category.categoryId)">
+								</div>
 
-                                            {{ category.categoryName }}
+								<!-- 상품 설명 -->
+								<div class="form-group">
 
-                                        </option>
+									<label for="productDescription">상품 설명</label>
+									<textarea id="productDescription"></textarea>
 
-                                    </select>
+								</div>
 
-                                </div>
+								<div class="form-group">
+									<label for="price">가격</label>
+									<input id="price" type="number" v-model="info.price" min="0">
+								</div>
 
-                                <!-- 상품 설명 -->
-                                <div class="form-group">
+								<div class="form-group">
+									<label for="stockQuantity">재고 수량</label>
+									<input id="stockQuantity" type="number" v-model="info.stockQuantity" min="0">
+								</div>
 
-                                    <label for="productDescription">상품 설명</label>
+								<div class="form-group">
 
-                                    <textarea id="productDescription"></textarea>
+									<label for="productStatus">판매 상태</label>
 
-                                </div>
+									<select id="productStatus" v-model="info.productStatus">
+										<option value="SELLING">판매중</option>
+										<option value="SOLD_OUT">품절</option>
+										<option value="HIDDEN">숨김</option>
+									</select>
 
-                                <div class="form-group">
-                                    <label for="price">가격</label>
-                                    <input id="price" type="number" v-model="info.price" min="0">
-                                </div>
+								</div>
 
-                                <div class="form-group">
-                                    <label for="stockQuantity">재고 수량</label>
-                                    <input id="stockQuantity" type="number" v-model="info.stockQuantity" min="0">
-                                </div>
+							</section>
 
-                                <div class="form-group">
+							<!-- 썸네일 이미지 -->
+							<section class="form-section">
 
-                                    <label for="productStatus">판매 상태</label>
+								<h3>썸네일 이미지</h3>
 
-                                    <select id="productStatus" v-model="info.productStatus">
+								<div class="image-upload thumbnail-upload">
 
-                                        <option value="SELLING">판매중</option>
-                                        <option value="SOLD_OUT">품절</option>
-                                        <option value="STOP">판매중지</option>
+									<input ref="thumbnailInput" type="file" accept="image/*"
+										@change="fnThumbnailChange">
 
-                                    </select>
+									<div v-if="thumbnailUrl || thumbnailPreviewUrl" class="image-item thumbnail-item">
 
-                                </div>
+										<p v-if="thumbnailImage">
+											새 썸네일: {{ thumbnailImage.name }}
+										</p>
 
-                            </section>
+										<p v-else>
+											현재 썸네일
+										</p>
 
-                            <!-- 썸네일 이미지 -->
-                            <section class="form-section">
+										<img :src="thumbnailPreviewUrl || thumbnailUrl" alt="썸네일 미리보기">
 
-                                <h3>썸네일 이미지</h3>
+										<button type="button" @click="fnDeleteThumbnail">
+											삭제
+										</button>
 
-                                <div class="image-upload thumbnail-upload">
+									</div>
 
-                                    <input ref="thumbnailInput" type="file" accept="image/*"
-                                        @change="fnThumbnailChange">
+									<p v-if="!thumbnailUrl && !thumbnailPreviewUrl" class="thumbnail-empty">
+										선택한 썸네일 이미지가 없습니다.
+									</p>
 
-                                    <div v-if="thumbnailUrl || thumbnailPreviewUrl" class="image-item thumbnail-item">
+								</div>
 
-                                        <p v-if="thumbnailImage">
-                                            새 썸네일: {{ thumbnailImage.name }}
-                                        </p>
+							</section>
 
-                                        <p v-else>
-                                            현재 썸네일
-                                        </p>
+							<!-- 버튼 -->
+							<div class="form-buttons">
 
-                                        <img :src="thumbnailPreviewUrl || thumbnailUrl" alt="썸네일 미리보기">
+								<div class="form-actions">
 
-                                        <button type="button" @click="fnDeleteThumbnail">
-                                            삭제
-                                        </button>
+									<button type="button" class="btn-cancel" @click="fnCancel">
+										취소
+									</button>
 
-                                    </div>
+									<button type="button" class="btn-submit" @click="fnProductEdit">
+										수정
+									</button>
 
-                                    <p v-if="!thumbnailUrl && !thumbnailPreviewUrl" class="thumbnail-empty">
+								</div>
 
-                                        선택한 썸네일 이미지가 없습니다.
+								<form class="form-remove">
+									<button type="button" class="btn-cancel" @click="fnProductDelete">
+										삭제
+									</button>
+								</form>
 
-                                    </p>
+							</div>
 
-                                </div>
+						</div>
 
-                            </section>
+					</main>
 
-                            <!-- 버튼 -->
-                            <div class="form-buttons">
+			</div>
 
-                                <div class="form-actions">
+			<script src="https://code.jquery.com/jquery-3.7.1.js"></script>
 
-                                    <button type="button" class="btn-cancel" @click="fnCancel">
+			<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
 
-                                        취소
+			<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-ko-KR.min.js"></script>
 
-                                    </button>
+			<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 
-                                    <button type="button" class="btn-submit" @click="fnProductEdit">
+			<script src="${pageContext.request.contextPath}/js/page-change.js"></script>
 
-                                        수정
+			<script>
 
-                                    </button>
+				const app = Vue.createApp({
 
-                                </div>
+					data() {
 
-                            </div>
+						return {
 
-                        </div>
+							contextPath: "${pageContext.request.contextPath}",
 
-                    </main>
+							productId: "${productId}",
 
-            </div>
+							info: {
+								productName: "",
+								categoryId: "",
+								productDescription: "",
+								price: "",
+								stockQuantity: "",
+								productStatus: ""
+							},
 
-            <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+							// 카테고리
+							mainCategoryList: [],
+							subCategoryList: [],
+							selectedMainCategoryId: "",
 
-            <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+							// 기존 상세 이미지
+							existingDetailImageList: [],
 
-            <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-ko-KR.min.js"></script>
+							// 새 상세 이미지
+							productImageList: [],
 
-            <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+							// 썸네일
+							thumbnailImage: null,
+							thumbnailUrl: "",
+							thumbnailPreviewUrl: "",
+							deleteThumbnail: false
 
-            <script src="${pageContext.request.contextPath}/js/page-change.js"></script>
+						};
 
-            <script>
+					},
 
-                const app = Vue.createApp({
+					methods: {
 
-                    data() {
+						// 대분류 조회
+						fnGetMainCategoryList() {
 
-                        return {
+							let self = this;
 
-                            contextPath: "${pageContext.request.contextPath}",
+							$.ajax({
 
-                            productId: "${productId}",
+								url: self.contextPath + "/admin/product/category/list.dox",
+								type: "POST",
+								dataType: "json",
 
-                            info: {
-                                productName: "",
-                                categoryId: "",
-                                productDescription: "",
-                                price: "",
-                                stockQuantity: "",
-                                productStatus: ""
-                            },
+								data: {
+									categoryDepth: 1
+								},
 
-                            // 카테고리
-                            mainCategoryList: [],
-                            subCategoryList: [],
-                            selectedMainCategoryId: "",
+								success(data) {
 
-                            // 기존 상세 이미지
-                            existingDetailImageList: [],
+									self.mainCategoryList = Array.isArray(data.categoryList)
+										? data.categoryList
+										: [];
 
-                            // 새 상세 이미지
-                            productImageList: [],
+									if (self.info.categoryId) {
+										self.fnSetCategory();
+									}
 
-                            // 썸네일
-                            thumbnailImage: null,
-                            thumbnailUrl: "",
-                            thumbnailPreviewUrl: "",
-                            deleteThumbnail: false
+								},
 
-                        };
+								error(xhr) {
 
-                    },
+									console.log(xhr.responseText);
+									alert("대분류를 불러오는 중 오류가 발생했습니다.");
 
-                    methods: {
+								}
 
-                        // 대분류 조회
-                        fnGetMainCategoryList() {
+							});
 
-                            let self = this;
+						},
 
-                            $.ajax({
+						// 기존 상품의 카테고리 설정
+						fnSetCategory() {
 
-                                url: self.contextPath + "/admin/product/category/list.dox",
-                                type: "POST",
-                                dataType: "json",
+							let self = this;
 
-                                data: {
-                                    categoryDepth: 1
-                                },
+							if (!self.info.categoryId || self.mainCategoryList.length === 0) {
+								return;
+							}
 
-                                success(data) {
+							let requests = self.mainCategoryList.map(function (category) {
 
-                                    self.mainCategoryList = Array.isArray(data.categoryList)
-                                        ? data.categoryList
-                                        : [];
+								return $.ajax({
 
-                                    // 기존 상품의 소분류에 맞는 대분류 조회
-                                    if (self.info.categoryId) {
-                                        self.fnSetCategory();
-                                    }
+									url: self.contextPath + "/admin/product/category/list.dox",
+									type: "POST",
+									dataType: "json",
 
-                                },
+									data: {
+										parentCategoryId: category.categoryId,
+										categoryDepth: 2
+									}
 
-                                error(xhr) {
+								});
 
-                                    console.log(xhr.responseText);
-                                    alert("대분류를 불러오는 중 오류가 발생했습니다.");
+							});
 
-                                }
+							Promise.all(requests).then(function (results) {
 
-                            });
+								let targetCategoryId = String(self.info.categoryId);
 
-                        },
+								for (let i = 0; i < results.length; i++) {
 
-                        // 기존 상품의 카테고리 설정
-                        fnSetCategory() {
+									let list = Array.isArray(results[i].categoryList)
+										? results[i].categoryList
+										: [];
 
-                            let self = this;
+									let exists = list.some(function (category) {
+										return String(category.categoryId) === targetCategoryId;
+									});
 
-                            if (!self.info.categoryId || self.mainCategoryList.length === 0) {
-                                return;
-                            }
+									if (exists) {
 
-                            let requests = self.mainCategoryList.map(function (category) {
+										self.selectedMainCategoryId =
+											String(self.mainCategoryList[i].categoryId);
 
-                                return $.ajax({
+										self.subCategoryList = list;
 
-                                    url: self.contextPath + "/admin/product/category/list.dox",
-                                    type: "POST",
-                                    dataType: "json",
+										return;
 
-                                    data: {
-                                        parentCategoryId: category.categoryId,
-                                        categoryDepth: 2
-                                    }
+									}
 
-                                });
+								}
 
-                            });
+							}).catch(function (error) {
 
-                            Promise.all(requests).then(function (results) {
+								console.log(error);
+								alert("카테고리 정보를 불러오는 중 오류가 발생했습니다.");
 
-                                let targetCategoryId = String(self.info.categoryId);
+							});
 
-                                for (let i = 0; i < results.length; i++) {
+						},
 
-                                    let list = Array.isArray(results[i].categoryList)
-                                        ? results[i].categoryList
-                                        : [];
+						// 대분류 변경
+						fnMainCategoryChange() {
 
-                                    let exists = list.some(function (category) {
+							this.info.categoryId = "";
+							this.subCategoryList = [];
 
-                                        return String(category.categoryId) === targetCategoryId;
+							if (!this.selectedMainCategoryId) {
+								return;
+							}
 
-                                    });
+							this.fnGetSubCategoryList();
 
-                                    if (exists) {
+						},
 
-                                        self.selectedMainCategoryId =
-                                            String(self.mainCategoryList[i].categoryId);
+						// 소분류 조회
+						fnGetSubCategoryList() {
 
-                                        self.subCategoryList = list;
+							let self = this;
 
-                                        return;
+							$.ajax({
 
-                                    }
+								url: self.contextPath + "/admin/product/category/list.dox",
+								type: "POST",
+								dataType: "json",
 
-                                }
+								data: {
+									parentCategoryId: self.selectedMainCategoryId,
+									categoryDepth: 2
+								},
 
-                            }).catch(function (error) {
+								success(data) {
 
-                                console.log(error);
-                                alert("카테고리 정보를 불러오는 중 오류가 발생했습니다.");
+									self.subCategoryList = Array.isArray(data.categoryList)
+										? data.categoryList
+										: [];
 
-                            });
+								},
 
-                        },
+								error(xhr) {
 
-                        // 대분류 변경
-                        fnMainCategoryChange() {
+									console.log(xhr.responseText);
+									alert("소분류를 불러오는 중 오류가 발생했습니다.");
 
-                            this.info.categoryId = "";
-                            this.subCategoryList = [];
+								}
 
-                            if (!this.selectedMainCategoryId) {
-                                return;
-                            }
+							});
 
-                            this.fnGetSubCategoryList();
+						},
 
-                        },
+						// 기존 상품 정보 조회
+						fnProductInfo() {
 
-                        // 소분류 조회
-                        fnGetSubCategoryList() {
+							let self = this;
 
-                            let self = this;
+							$.ajax({
 
-                            $.ajax({
+								url: self.contextPath + "/product/view.dox",
+								type: "POST",
+								dataType: "json",
 
-                                url: self.contextPath + "/admin/product/category/list.dox",
-                                type: "POST",
-                                dataType: "json",
+								data: {
+									productId: self.productId
+								},
 
-                                data: {
+								success(data) {
 
-                                    parentCategoryId: self.selectedMainCategoryId,
-                                    categoryDepth: 2
+									if (!data.info) {
 
-                                },
+										alert("상품 정보를 불러오지 못했습니다.");
+										return;
 
-                                success(data) {
+									}
 
-                                    self.subCategoryList = Array.isArray(data.categoryList)
-                                        ? data.categoryList
-                                        : [];
+									// 상품 정보
+									self.info = data.info;
+									self.info.categoryId = String(data.info.categoryId);
 
-                                },
+									// 기존 이미지 목록
+									let imageList = data.info.productImageList || [];
 
-                                error(xhr) {
+									// 기존 썸네일
+									let thumbnail = imageList.find(function (image) {
+										return image.imageType === "THUMBNAIL";
+									});
 
-                                    console.log(xhr.responseText);
-                                    alert("소분류를 불러오는 중 오류가 발생했습니다.");
+									self.thumbnailUrl = thumbnail
+										? self.contextPath + thumbnail.imageUrl
+										: "";
 
-                                }
+									// 기존 상세 이미지
+									self.existingDetailImageList = imageList.filter(function (image) {
+										return image.imageType === "DETAIL";
+									});
 
-                            });
+									// 기존 상세 설명 표시
+									$("#productDescription").summernote(
+										"code",
+										self.info.productDescription || ""
+									);
 
-                        },
+									// 기존 카테고리 설정
+									if (self.mainCategoryList.length > 0) {
+										self.fnSetCategory();
+									}
 
-                        // 기존 상품 정보 조회
-                        fnProductInfo() {
+								},
 
-                            let self = this;
+								error(xhr) {
 
-                            $.ajax({
+									console.log(xhr.responseText);
+									alert("상품 정보를 불러오는 중 오류가 발생했습니다.");
 
-                                url: self.contextPath + "/product/view.dox",
-                                type: "POST",
-                                dataType: "json",
+								}
 
-                                data: {
-                                    productId: self.productId
-                                },
+							});
 
-                                success(data) {
+						},
 
-                                    if (!data.info) {
+						// 썸네일 변경
+						fnThumbnailChange(event) {
 
-                                        alert("상품 정보를 불러오지 못했습니다.");
-                                        return;
+							let file = event.target.files[0];
 
-                                    }
+							if (!file) {
+								return;
+							}
 
-                                    // 상품 정보
-                                    self.info = data.info;
+							if (!file.type.startsWith("image/")) {
 
-                                    self.info.categoryId = String(data.info.categoryId);
+								alert("이미지 파일만 등록할 수 있습니다.");
+								event.target.value = "";
+								return;
 
-                                    // 기존 이미지 목록
-                                    let imageList = data.info.productImageList || [];
+							}
 
-                                    // 기존 썸네일
-                                    let thumbnail = imageList.find(function (image) {
+							if (file.size > 50 * 1024 * 1024) {
 
-                                        return image.imageType === "THUMBNAIL";
+								alert("이미지는 50MB 이하만 등록할 수 있습니다.");
+								event.target.value = "";
+								return;
 
-                                    });
+							}
 
-                                    self.thumbnailUrl = thumbnail
-                                        ? self.contextPath + thumbnail.imageUrl
-                                        : "";
+							if (this.thumbnailPreviewUrl) {
+								URL.revokeObjectURL(this.thumbnailPreviewUrl);
+							}
 
-                                    // 기존 상세 이미지
-                                    self.existingDetailImageList = imageList.filter(function (image) {
+							this.thumbnailImage = file;
+							this.thumbnailPreviewUrl = URL.createObjectURL(file);
+							this.deleteThumbnail = false;
 
-                                        return image.imageType === "DETAIL";
+							event.target.value = "";
 
-                                    });
+						},
 
-                                    // 기존 상세 설명 표시
-                                    $("#productDescription").summernote(
-                                        "code",
-                                        self.info.productDescription || ""
-                                    );
+						// 썸네일 삭제
+						fnDeleteThumbnail() {
 
-                                    // 기존 카테고리 설정
-                                    if (self.mainCategoryList.length > 0) {
-                                        self.fnSetCategory();
-                                    }
+							if (this.thumbnailPreviewUrl) {
+								URL.revokeObjectURL(this.thumbnailPreviewUrl);
+							}
 
-                                },
+							this.thumbnailImage = null;
+							this.thumbnailUrl = "";
+							this.thumbnailPreviewUrl = "";
+							this.deleteThumbnail = true;
 
-                                error(xhr) {
+							this.$refs.thumbnailInput.value = "";
 
-                                    console.log(xhr.responseText);
-                                    alert("상품 정보를 불러오는 중 오류가 발생했습니다.");
+						},
 
-                                }
+						// 상세 이미지 등록
+						fnSummernoteImageUpload(files) {
 
-                            });
+							let self = this;
 
-                        },
+							for (let i = 0; i < files.length; i++) {
 
-                        // 썸네일 변경
-                        fnThumbnailChange(event) {
+								let file = files[i];
 
-                            let file = event.target.files[0];
+								if (!file.type.startsWith("image/")) {
 
-                            if (!file) {
-                                return;
-                            }
+									alert("이미지 파일만 등록할 수 있습니다.");
+									continue;
 
-                            if (!file.type.startsWith("image/")) {
+								}
 
-                                alert("이미지 파일만 등록할 수 있습니다.");
-                                event.target.value = "";
-                                return;
+								if (file.size > 50 * 1024 * 1024) {
 
-                            }
+									alert("이미지는 50MB 이하만 등록할 수 있습니다.");
+									continue;
 
-                            if (this.thumbnailPreviewUrl) {
-                                URL.revokeObjectURL(this.thumbnailPreviewUrl);
-                            }
+								}
 
-                            this.thumbnailImage = file;
-                            this.thumbnailPreviewUrl = URL.createObjectURL(file);
-                            this.deleteThumbnail = false;
+								let reader = new FileReader();
 
-                            event.target.value = "";
+								reader.onload = function (event) {
 
-                        },
+									let imageUrl = event.target.result;
 
-                        // 썸네일 삭제
-                        fnDeleteThumbnail() {
+									self.productImageList.push({
 
-                            if (this.thumbnailPreviewUrl) {
-                                URL.revokeObjectURL(this.thumbnailPreviewUrl);
-                            }
+										file: file,
+										previewUrl: imageUrl
 
-                            this.thumbnailImage = null;
-                            this.thumbnailUrl = "";
-                            this.thumbnailPreviewUrl = "";
-                            this.deleteThumbnail = true;
+									});
 
-                            this.$refs.thumbnailInput.value = "";
+									$("#productDescription").summernote(
+										"insertImage",
+										imageUrl
+									);
 
-                        },
+								};
 
-                        // 상세 이미지 등록
-                        fnSummernoteImageUpload(files) {
+								reader.readAsDataURL(file);
 
-                            let self = this;
+							}
 
-                            for (let i = 0; i < files.length; i++) {
+						},
 
-                                let file = files[i];
+						// FormData 생성
+						fnCreateFormData() {
 
-                                // 이미지 파일만 허용
-                                if (!file.type.startsWith("image/")) {
+							let self = this;
 
-                                    alert("이미지 파일만 등록할 수 있습니다.");
-                                    continue;
+							let productDescription =
+								$("#productDescription").summernote("code");
 
-                                }
+							let formData = new FormData();
 
-                                // 50MB 제한
-                                if (file.size > 50 * 1024 * 1024) {
-                                    alert("이미지는 50MB 이하만 등록할 수 있습니다.");
-                                    continue;
-                                }
+							formData.append("productId", self.productId);
+							formData.append("productName", self.info.productName);
+							formData.append("categoryId", self.info.categoryId);
+							formData.append("productDescription", productDescription);
+							formData.append("price", self.info.price);
+							formData.append("stockQuantity", self.info.stockQuantity);
+							formData.append("productStatus", self.info.productStatus);
 
-                                let reader = new FileReader();
+							// 썸네일
+							if (self.thumbnailImage) {
+								formData.append("thumbnailImage", self.thumbnailImage);
+							}
 
-                                reader.onload = function (event) {
+							// 썸네일 삭제 여부
+							formData.append("deleteThumbnail", self.deleteThumbnail);
 
-                                    let imageUrl = event.target.result;
+							// 에디터에 남아 있는 이미지
+							let html = $("<div>").html(productDescription);
 
-                                    self.productImageList.push({
+							let imageOrderList = [];
+							let newImageList = [];
+							let previewUrlList = [];
 
-                                        file: file,
-                                        previewUrl: imageUrl
+							let hasInvalidImage = false;
 
-                                    });
+							html.find("img").each(function () {
 
-                                    $("#productDescription").summernote(
-                                        "insertImage",
-                                        imageUrl
-                                    );
+								let imageSrc = $(this).attr("src");
 
-                                };
+								if (!imageSrc) {
+									hasInvalidImage = true;
+									return;
+								}
 
-                                reader.readAsDataURL(file);
+								// 기존 이미지 확인
+								let imagePath = self.fnNormalizeImageUrl(imageSrc);
 
-                            }
+								let oldImage = self.existingDetailImageList.find(function (image) {
 
-                        },
+									return self.fnNormalizeImageUrl(image.imageUrl) === imagePath;
 
-                        // FormData 생성
-                        fnCreateFormData() {
+								});
 
-                            let self = this;
+								if (oldImage) {
 
-                            let productDescription =
-                                $("#productDescription").summernote("code");
+									imageOrderList.push({
 
-                            let formData = new FormData();
+										type: "EXISTING",
+										imageId: oldImage.imageId
 
-                            formData.append("productId", self.productId);
-                            formData.append("productName", self.info.productName);
-                            formData.append("categoryId", self.info.categoryId);
-                            formData.append("productDescription", productDescription);
-                            formData.append("price", self.info.price);
-                            formData.append("stockQuantity", self.info.stockQuantity);
-                            formData.append("productStatus", self.info.productStatus);
+									});
 
-                            // 썸네일
-                            if (self.thumbnailImage) {
+									return;
 
-                                formData.append("thumbnailImage", self.thumbnailImage);
+								}
 
-                            }
+								// 신규 이미지 확인
+								let newImage = self.productImageList.find(function (image) {
 
-                            // 썸네일 삭제 여부
-                            formData.append("deleteThumbnail", self.deleteThumbnail);
+									return image.previewUrl === imageSrc;
 
-                            // 에디터에 남아 있는 이미지
-                            let html = $("<div>").html(productDescription);
+								});
 
-                            let imageList = [];
-                            let newImageList = [];
-                            let previewUrlList = [];
+								if (newImage) {
 
-                            html.find("img").each(function () {
+									// 파일 인덱스는 실제 전송 파일 순서와 동일하게 설정
+									let fileIndex = newImageList.length;
 
-                                let imageSrc = $(this).attr("src");
+									imageOrderList.push({
 
-                                // 기존 이미지 확인
-                                let oldImage = self.existingDetailImageList.find(function (image) {
+										type: "NEW",
+										fileIndex: fileIndex
 
-                                    return imageSrc === image.imageUrl
-                                        || imageSrc.endsWith(image.imageUrl);
+									});
 
-                                });
+									newImageList.push(newImage.file);
+									previewUrlList.push(newImage.previewUrl);
 
-                                if (oldImage) {
+									return;
 
-                                    // 기존 이미지 유지
-                                    imageList.push({
+								}
 
-                                        imageId: oldImage.imageId,
-                                        isNew: false,
-                                        displayOrder: imageList.length + 1
+								// 기존 이미지도 신규 이미지도 아닌 경우
+								hasInvalidImage = true;
 
-                                    });
+							});
 
-                                    return;
+							if (hasInvalidImage) {
 
-                                }
+								alert("에디터에 등록된 이미지 중 처리할 수 없는 이미지가 있습니다.");
+								return null;
 
-                                // 새 이미지 확인
-                                let newImage = self.productImageList.find(function (image) {
+							}
 
-                                    return image.previewUrl === imageSrc;
+							// 이미지 순서 및 유형 정보
+							formData.append(
+								"imageOrderList",
+								JSON.stringify(imageOrderList)
+							);
 
-                                });
+							// 신규 상세 이미지 파일
+							newImageList.forEach(function (file) {
 
-                                if (newImage) {
+								formData.append("productImageList", file);
 
-                                    // 새 이미지 등록
-                                    imageList.push({
+							});
 
-                                        imageId: null,
-                                        isNew: true,
-                                        displayOrder: imageList.length + 1
+							// 신규 이미지 미리보기 URL
+							formData.append(
+								"previewUrlList",
+								JSON.stringify(previewUrlList)
+							);
 
-                                    });
+							return formData;
 
-                                    newImageList.push(newImage.file);
-                                    previewUrlList.push(newImage.previewUrl);
+						},
 
-                                }
+						// 상품 수정
+						fnProductEdit() {
 
-                            });
+							let self = this;
 
-                            // 최종 상세 이미지 목록
-                            formData.append("imageList", JSON.stringify(imageList));
+							if (!self.info.productName || !self.info.productName.trim()) {
 
-                            // 새 상세 이미지 파일
-                            newImageList.forEach(function (file) {
+								alert("상품명을 입력해 주세요.");
+								return;
 
-                                formData.append("productImageList", file);
+							}
 
-                            });
+							if (!self.selectedMainCategoryId) {
 
-                            // 새 이미지 미리보기 URL
-                            formData.append("previewUrlList", JSON.stringify(previewUrlList));
+								alert("대분류를 선택해 주세요.");
+								return;
 
-                            return formData;
+							}
 
-                        },
+							if (!self.info.categoryId || Number(self.info.categoryId) <= 0) {
 
-                        // 상품 수정
-                        fnProductEdit() {
+								alert("소분류를 선택해 주세요.");
+								return;
 
-                            let self = this;
+							}
 
-                            if (!self.info.productName || !self.info.productName.trim()) {
+							if (self.info.price === "" || Number(self.info.price) < 0
+								|| !Number.isFinite(Number(self.info.price))) {
 
-                                alert("상품명을 입력해 주세요.");
-                                return;
+								alert("상품 가격을 확인해 주세요.");
+								return;
 
-                            }
+							}
 
-                            if (!self.selectedMainCategoryId) {
+							if (self.info.stockQuantity === "" || Number(self.info.stockQuantity) < 0
+								|| !Number.isInteger(Number(self.info.stockQuantity))) {
 
-                                alert("대분류를 선택해 주세요.");
-                                return;
+								alert("재고 수량을 확인해 주세요.");
+								return;
 
-                            }
+							}
 
-                            if (!self.info.categoryId || Number(self.info.categoryId) <= 0) {
+							let formData = self.fnCreateFormData();
 
-                                alert("소분류를 선택해 주세요.");
-                                return;
+							if (!formData) {
+								return;
+							}
 
-                            }
+							$.ajax({
 
-                            if (self.info.price === "" || Number(self.info.price) < 0) {
+								url: self.contextPath + "/product/edit.dox",
+								type: "POST",
+								dataType: "json",
+								data: formData,
 
-                                alert("상품 가격을 확인해 주세요.");
-                                return;
+								processData: false,
+								contentType: false,
 
-                            }
+								success(data) {
 
-                            if (self.info.stockQuantity === "" || Number(self.info.stockQuantity) < 0) {
+									if (Number(data.result) > 0) {
 
-                                alert("재고 수량을 확인해 주세요.");
-                                return;
+										alert("상품이 수정되었습니다.");
 
-                            }
+										location.href =
+											self.contextPath + "/admin/product/list.do";
 
-                            let formData = self.fnCreateFormData();
+									} else {
 
-                            $.ajax({
+										alert("상품 수정에 실패했습니다.");
 
-                                url: self.contextPath + "/product/edit.dox",
-                                type: "POST",
-                                dataType: "json",
-                                data: formData,
+									}
 
-                                processData: false,
-                                contentType: false,
+								},
 
-                                success(data) {
+								error(xhr) {
 
-                                    if (Number(data.result) > 0) {
+									console.log(xhr.responseText);
+									alert("상품 수정 중 오류가 발생했습니다.");
 
-                                        alert("상품이 수정되었습니다.");
+								}
 
-                                        location.href =
-                                            self.contextPath + "/admin/product/list.do";
+							});
 
-                                    } else {
+						},
 
-                                        alert("상품 수정에 실패했습니다.");
+						// 이미지 URL 비교용 경로 정규화
+						fnNormalizeImageUrl(url) {
 
-                                    }
+							if (!url) {
+								return "";
+							}
 
-                                },
+							try {
 
-                                error(xhr) {
+								let pathname = new URL(url, window.location.origin).pathname;
 
-                                    console.log(xhr.responseText);
-                                    alert("상품 수정 중 오류가 발생했습니다.");
+								if (this.contextPath && pathname.startsWith(this.contextPath + "/")) {
+									pathname = pathname.substring(this.contextPath.length);
+								}
 
-                                }
+								return decodeURIComponent(pathname);
 
-                            });
+							} catch (e) {
 
-                        },
+								return url.split("?")[0].split("#")[0];
 
-                        // 취소
-                        fnCancel() {
+							}
 
-                            history.back();
+						},
 
-                        }
+						// 취소
+						fnCancel() {
 
-                    },
+							history.back();
 
-                    mounted() {
+						},
+						// 상품 삭제
+						fnProductDelete() {
+							const self = this;
 
-                        let self = this;
+							if (!confirm("상품을 삭제하시겠습니까?")) {
+								return;
+							}
 
-                        // Summernote 초기화
-                        $("#productDescription").summernote({
+							$.ajax({
+								url: self.contextPath + "/admin/product/remove.dox",
+								type: "POST",
+								data: {
+									productId: self.productId
+								},
+								success: function (data) {
+									if (data.result === "success") {
+										alert(data.msg);
+										location.href = "/admin/product/list.do";
+									} else {
+										alert("상품 삭제 중 오류가 발생했습니다.");
+									}
+								},
+								error: function () {
+									alert("상품 삭제 중 오류가 발생했습니다.");
+								}
+							});
+						}
 
-                            height: 400,
-                            lang: "ko-KR",
-                            placeholder: "상품 상세 설명을 입력해주세요.",
 
-                            toolbar: [
+					},
 
-                                ["style", ["style"]],
-                                ["font", ["bold", "italic", "underline", "clear"]],
-                                ["fontname", ["fontname"]],
-                                ["fontsize", ["fontsize"]],
-                                ["color", ["color"]],
-                                ["para", ["ul", "ol", "paragraph"]],
-                                ["table", ["table"]],
-                                ["insert", ["link", "picture"]],
-                                ["view", ["fullscreen", "codeview"]]
+					mounted() {
 
-                            ],
+						let self = this;
 
-                            callbacks: {
+						// Summernote 초기화
+						$("#productDescription").summernote({
 
-                                onImageUpload(files) {
+							height: 400,
+							lang: "ko-KR",
+							placeholder: "상품 상세 설명을 입력해주세요.",
 
-                                    self.fnSummernoteImageUpload(files);
+							toolbar: [
 
-                                },
+								["style", ["style"]],
+								["font", ["bold", "italic", "underline", "clear"]],
+								["fontname", ["fontname"]],
+								["fontsize", ["fontsize"]],
+								["color", ["color"]],
+								["para", ["ul", "ol", "paragraph"]],
+								["table", ["table"]],
+								["insert", ["link", "picture"]],
+								["view", ["fullscreen", "codeview"]]
 
-                                // 에디터에서 이미지 삭제
-                                onMediaDelete(target) {
+							],
 
-                                    let imageUrl = $(target).attr("src");
+							callbacks: {
 
-                                    self.productImageList =
-                                        self.productImageList.filter(function (image) {
+								onImageUpload(files) {
 
-                                            return image.previewUrl !== imageUrl;
+									self.fnSummernoteImageUpload(files);
 
-                                        });
+								},
 
-                                }
+								// 에디터에서 이미지 삭제
+								onMediaDelete(target) {
 
-                            }
+									let imageUrl = $(target).attr("src");
 
-                        });
+									self.productImageList =
+										self.productImageList.filter(function (image) {
 
-                        // 카테고리 조회
-                        self.fnGetMainCategoryList();
+											return image.previewUrl !== imageUrl;
 
-                        // 기존 상품 정보 조회
-                        self.fnProductInfo();
+										});
 
-                    },
+								}
 
-                    beforeUnmount() {
+							}
 
-                        // 썸네일 미리보기 해제
-                        if (this.thumbnailPreviewUrl) {
+						});
 
-                            URL.revokeObjectURL(this.thumbnailPreviewUrl);
+						// 카테고리 조회
+						self.fnGetMainCategoryList();
 
-                        }
+						// 기존 상품 정보 조회
+						self.fnProductInfo();
 
-                        // 상세 이미지 미리보기 해제
-                        this.productImageList.forEach(function (image) {
+					},
 
-                            if (image.previewUrl) {
+					beforeUnmount() {
 
-                                URL.revokeObjectURL(image.previewUrl);
+						// 썸네일 미리보기 해제
+						if (this.thumbnailPreviewUrl) {
+							URL.revokeObjectURL(this.thumbnailPreviewUrl);
+						}
 
-                            }
+					}
 
-                        });
+				});
 
-                    }
+				app.mount("#app");
 
-                });
+			</script>
 
-                app.mount("#app");
+	</body>
 
-            </script>
-
-    </body>
-
-    </html>
+	</html>
