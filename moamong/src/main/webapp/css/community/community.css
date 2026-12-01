@@ -1442,6 +1442,115 @@
     color: var(--cm-mute);
 }
 
+.cm-edit textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+.cm-edit-btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+/* ===== 수정 입력창 (글 / 댓글 / 답글 공통) ===== */
+.cm-edit {
+    margin: 6px 0;
+}
+
+.cm-edit textarea,
+.cm-edit input[type="text"] {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #DFC69F;
+    border-radius: 8px;
+    background: #FBF5EB;
+    font: inherit;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color .15s;
+}
+
+.cm-edit textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.cm-edit input[type="text"] {
+    padding: 8px 10px;
+}
+
+.cm-edit textarea:focus,
+.cm-edit input[type="text"]:focus {
+    border-color: #C5A477;
+}
+
+/* 취소 / 저장 버튼 */
+.cm-edit-btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 6px;
+}
+
+.cm-edit-btns button {
+    padding: 3px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.cm-edit-btns .cm-cancel {
+    border: 1px solid #DFC69F;
+    background: #F0DFC3;
+    color: #7a6244;
+}
+
+.cm-edit-btns .cm-cancel:hover {
+    background: #DFC69F;
+}
+
+.cm-edit-btns .cm-submit {
+    border: 1px solid #C5A477;
+    background: #C5A477;
+    color: #fff;
+}
+
+.cm-edit-btns .cm-submit:hover {
+    background: #b59363;
+    border-color: #b59363;
+}
+
+.cm-edit-btns button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* 댓글 영역 안에서는 더 작게 */
+.cm-c-body .cm-edit {
+    margin: 4px 0;
+}
+
+.cm-c-body .cm-edit input[type="text"] {
+    padding: 6px 9px;
+    font-size: 13px;
+}
+
+.cm-c-body .cm-edit-btns button {
+    padding: 2px 8px;
+    font-size: 11px;
+}
+
+
 /* =========================================
    반응형
 ========================================= */

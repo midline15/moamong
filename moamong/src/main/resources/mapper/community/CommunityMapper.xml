@@ -8,22 +8,18 @@
           관리자는 가리지 않음 (이름 -> 없으면 아이디 -> 없으면 '관리자')
           이름이 비어 있으면 아이디 앞 2글자만, 둘 다 없으면 '회원'
     -->
-    <sql id="displayNameExpr">
+ <sql id="displayNameExpr">
         CASE
             WHEN M.ROLE = 'ADMIN'
                 THEN IFNULL(NULLIF(M.MEMBER_NAME, ''), IFNULL(NULLIF(M.LOGIN_ID, ''), '관리자'))
-            WHEN CHAR_LENGTH(IFNULL(M.MEMBER_NAME, '')) > 0
+            WHEN CHAR_LENGTH(IFNULL(M.MEMBER_NAME, '')) &gt; 0
                 THEN CONCAT(LEFT(M.MEMBER_NAME, 1), REPEAT('*', GREATEST(CHAR_LENGTH(M.MEMBER_NAME) - 1, 1)))
-            WHEN CHAR_LENGTH(IFNULL(M.LOGIN_ID, '')) > 0
+            WHEN CHAR_LENGTH(IFNULL(M.LOGIN_ID, '')) &gt; 0
                 THEN CONCAT(LEFT(M.LOGIN_ID, 2), '**')
             ELSE '회원'
         END
     </sql>
 
-    <!--
-        최근 7일 구매 상품 (단품 + 패키지, 같은 것은 1번만, 최신 구매순)
-        itemType: PRODUCT(단품) / PACKAGE(패키지)
-    -->
     <select id="selectBuyList" parameterType="hashmap" resultType="hashmap">
         SELECT 'PRODUCT' AS itemType,
                P.PRODUCT_ID AS itemId,
@@ -39,8 +35,11 @@
         JOIN ORDER_ITEM OI ON OI.ORDER_ID = O.ORDER_ID
         JOIN PRODUCT P ON P.PRODUCT_ID = OI.PRODUCT_ID
         WHERE O.MEMBER_ID = #{memberId}
-          AND O.ORDERED_AT >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-          AND O.ORDER_STATUS = 'PAID'
+          AND O.ORDERED_AT &gt;= DATE_SUB(NOW(), INTERVAL 7 DAY)
+          AND EXISTS (SELECT 1
+                        FROM SHIPMENT S
+                       WHERE S.ORDER_ID = O.ORDER_ID
+                         AND S.SHIPMENT_STATUS = 'DELIVERED')
         GROUP BY P.PRODUCT_ID, P.PRODUCT_NAME, P.PRICE
 
         UNION ALL
@@ -59,8 +58,11 @@
         JOIN ORDER_ITEM OI ON OI.ORDER_ID = O.ORDER_ID
         JOIN PACKAGE PK ON PK.PACKAGE_ID = OI.PACKAGE_ID
         WHERE O.MEMBER_ID = #{memberId}
-          AND O.ORDERED_AT >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-          AND O.ORDER_STATUS = 'PAID'
+          AND O.ORDERED_AT &gt;= DATE_SUB(NOW(), INTERVAL 7 DAY)
+          AND EXISTS (SELECT 1
+                        FROM SHIPMENT S
+                       WHERE S.ORDER_ID = O.ORDER_ID
+                         AND S.SHIPMENT_STATUS = 'DELIVERED')
         GROUP BY PK.PACKAGE_ID, PK.PACKAGE_NAME, PK.PACKAGE_PRICE
 
         ORDER BY orderedAt DESC
@@ -309,4 +311,37 @@
           AND PARENT_COMMENT_ID IS NULL
           AND COMMENT_STATUS = 'ACTIVE'
     </select>
+
+    <!-- 게시글 수정: 본인 글 + ACTIVE 상태만 -->
+    <update id="updatePost" parameterType="hashmap">
+        UPDATE COMMUNITY_POST
+        SET POST_TITLE = #{postTitle},
+            POST_CONTENT = #{postContent},
+            UPDATED_AT = NOW()
+        WHERE POST_ID = #{postId}
+          AND MEMBER_ID = #{memberId}
+          AND POST_STATUS = 'ACTIVE'
+    </update>
+
+    <!-- 게시글 해시태그 전체 삭제 -->
+    <delete id="deletePostHashtag" parameterType="hashmap">
+        DELETE FROM COMMUNITY_HASHTAG
+        WHERE POST_ID = #{postId}
+    </delete>
+
+    <!-- 댓글 수정: 본인 + ACTIVE + (최상위 댓글이면) 살아있는 답글이 없을 때만 -->
+    <update id="updateComment" parameterType="hashmap">
+        UPDATE COMMUNITY_COMMENT
+        SET COMMENT_CONTENT = #{commentContent},
+            UPDATED_AT = NOW()
+        WHERE COMMENT_ID = #{commentId}
+          AND POST_ID = #{postId}
+          AND MEMBER_ID = #{memberId}
+          AND COMMENT_STATUS = 'ACTIVE'
+          AND (SELECT T.CNT
+                 FROM (SELECT COUNT(*) AS CNT
+                         FROM COMMUNITY_COMMENT R
+                        WHERE R.PARENT_COMMENT_ID = #{commentId}
+                          AND R.COMMENT_STATUS = 'ACTIVE') T) = 0
+    </update>
 </mapper>
