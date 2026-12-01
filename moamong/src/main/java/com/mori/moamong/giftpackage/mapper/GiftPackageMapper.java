@@ -1,3 +1,4 @@
+
 package com.mori.moamong.giftpackage.mapper;
 
 import java.util.HashMap;
@@ -39,6 +40,9 @@ public interface GiftPackageMapper {
 	int insertPackage(HashMap<String, Object> map);
 
 	int insertPackageItem(HashMap<String, Object> map);
+
+	// 구성 상품 교체 옵션 등록
+	int insertPackageItemOption(HashMap<String, Object> map);
 
 	int insertPackageTarget(HashMap<String, Object> map);
 

@@ -197,131 +197,131 @@
 
 /* 이미지 영역 */
 .admin-package-add .image-form-row {
-    align-items: flex-start;
+	align-items: flex-start;
 }
 
 .admin-package-add .image-upload {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    flex: 1;
-    min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 10px;
+	flex: 1;
+	min-width: 0;
 }
 
 /* 파일 선택 */
-.admin-package-add .image-upload > input[type="file"] {
-    width: auto;
-    max-width: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    font-size: 13px;
+.admin-package-add .image-upload>input[type="file"] {
+	width: auto;
+	max-width: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	font-size: 13px;
 }
 
 /* 이미지 안내 */
 .admin-package-add .image-guide {
-    margin: 0;
-    color: #888;
-    font-size: 13px;
+	margin: 0;
+	color: #888;
+	font-size: 13px;
 }
 
 /* 이미지 카드 목록 */
 .admin-package-add .image-list {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 12px;
-    width: 100%;
-    margin-top: 10px;
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 12px;
+	width: 100%;
+	margin-top: 10px;
 }
 
 /* 이미지 카드 */
 .admin-package-add .image-item {
-    display: flex;
-    flex: 0 0 170px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    width: 170px;
-    padding: 14px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    background: #fafafa;
-    box-sizing: border-box;
+	display: flex;
+	flex: 0 0 170px;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	width: 170px;
+	padding: 14px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: #fafafa;
+	box-sizing: border-box;
 }
 
 /* 카드 제목 */
 .admin-package-add .image-item strong {
-    font-size: 13px;
-    font-weight: 600;
+	font-size: 13px;
+	font-weight: 600;
 }
 
 /* 파일명 */
 .admin-package-add .image-item p {
-    width: 100%;
-    min-height: 30px;
-    margin: 0;
-    font-size: 12px;
-    overflow-wrap: anywhere;
+	width: 100%;
+	min-height: 30px;
+	margin: 0;
+	font-size: 12px;
+	overflow-wrap: anywhere;
 }
 
 /* 이미지 미리보기 */
 .admin-package-add .image-item img {
-    display: block;
-    width: 140px;
-    height: 135px;
-    object-fit: contain;
-    border: 1px solid #e5e5e5;
-    border-radius: 5px;
-    background: #fff;
+	display: block;
+	width: 140px;
+	height: 135px;
+	object-fit: contain;
+	border: 1px solid #e5e5e5;
+	border-radius: 5px;
+	background: #fff;
 }
 
 /* 썸네일 카드 */
 .admin-package-add .thumbnail-item {
-    margin-top: 0;
+	margin-top: 0;
 }
 
 /* 이미지 교체 */
 .admin-package-add .image-replace {
-    display: block;
-    width: 100%;
-    margin-top: 8px;
-    color: #555;
-    font-size: 12px;
-    cursor: pointer;
+	display: block;
+	width: 100%;
+	margin-top: 8px;
+	color: #555;
+	font-size: 12px;
+	cursor: pointer;
 }
 
 .admin-package-add .image-replace input[type="file"] {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    margin-top: 6px;
-    font-size: 12px;
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	margin-top: 6px;
+	font-size: 12px;
 }
 
 /* 이미지 버튼 */
 .admin-package-add .image-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    width: 100%;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	width: 100%;
 }
 
 .admin-package-add .image-buttons button {
-    cursor: pointer;
+	cursor: pointer;
 }
 
 .admin-package-add .image-buttons .btn-delete {
-    width: 100%;
+	width: 100%;
 }
 
 /* 이미지 없음 */
 .admin-package-add .thumbnail-empty {
-    margin: 0;
-    color: #888;
-    font-size: 13px;
+	margin: 0;
+	color: #888;
+	font-size: 13px;
 }
 
 
@@ -330,44 +330,23 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: 12px;
 	margin: 35px 0;
 }
 
-/* 삭제 버튼 */
-.admin-package-add .form-remove {
-	margin: 0;
-}
-
-.admin-package-add .form-remove .btn-cancel {
-	appearance: none;
-	-webkit-appearance: none;
-	min-width: 90px;
-	padding: 10px 22px;
-	background: #dc3545;
-	color: #fff;
-	border: 1px solid #dc3545;
-	border-radius: 6px;
-	font-size: 14px;
-	font-weight: 600;
-	cursor: pointer;
-	transition: background-color 0.2s ease;
-}
-
-.admin-package-add .form-remove .btn-cancel:hover {
-	background: #bb2d3b;
-	border-color: #bb2d3b;
-}
-
-/* 취소 및 수정 버튼 */
+/* 왼쪽 취소 및 수정 */
 .admin-package-add .form-actions {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 }
 
-.admin-package-add .form-actions .btn-cancel,
-.admin-package-add .form-actions .btn-submit {
+/* 오른쪽 삭제 */
+.admin-package-add .form-remove {
+	margin: 0;
+}
+
+/* 버튼 공통 */
+.admin-package-add .form-buttons button {
 	appearance: none;
 	-webkit-appearance: none;
 	padding: 10px 22px;
@@ -378,6 +357,7 @@
 	transition: background-color 0.2s ease;
 }
 
+/* 취소 */
 .admin-package-add .form-actions .btn-cancel {
 	min-width: 90px;
 	background: #eee;
@@ -389,15 +369,30 @@
 	background: #ddd;
 }
 
+/* 수정 */
 .admin-package-add .form-actions .btn-submit {
 	min-width: 110px;
-	background: #333;
-	color: #fff;
-	border: 1px solid #333;
+	background: #333 !important;
+	color: #fff !important;
+	border: 1px solid #333 !important;
 }
 
 .admin-package-add .form-actions .btn-submit:hover {
-	background: #555;
+	background: #555 !important;
+	border-color: #555 !important;
+}
+
+/* 삭제 */
+.admin-package-add .form-remove .btn-cancel {
+	min-width: 90px;
+	background: #dc3545;
+	color: #fff;
+	border: 1px solid #dc3545;
+}
+
+.admin-package-add .form-remove .btn-cancel:hover {
+	background: #bb2d3b;
+	border-color: #bb2d3b;
 }
 
 /* 상품 검색 모달 */
@@ -479,22 +474,191 @@
 
 /* 이미지 드래그 */
 .admin-package-add .image-list .image-item {
-    cursor: grab;
-    transition: opacity 0.2s, border-color 0.2s;
+	cursor: grab;
+	transition: opacity 0.2s, border-color 0.2s;
 }
 
 .admin-package-add .image-list .image-item:active {
-    cursor: grabbing;
+	cursor: grabbing;
 }
 
 .admin-package-add .image-list .image-item.dragging {
-    opacity: 0.4;
-    border: 1px dashed #555;
+	opacity: 0.4;
+	border: 1px dashed #555;
 }
 
 /* 카드 내부 조작 요소 */
 .admin-package-add .image-list .image-item input,
 .admin-package-add .image-list .image-item button,
 .admin-package-add .image-list .image-item label {
-    cursor: pointer;
+	cursor: pointer;
+}
+
+
+
+/* =================================
+   패키지 구성상품
+================================= */
+
+/* 구성상품 섹션 */
+.admin-package-add .form-section:has(.package-table) {
+	background: #fff;
+}
+
+/* 메인 상품 영역 */
+.admin-package-add .package-table {
+	border-collapse: separate;
+	border-spacing: 0;
+	border: 1px solid #e5e5e5;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.admin-package-add .package-table th {
+	background: #f7f8fa;
+	color: #555;
+	font-size: 13px;
+	font-weight: 700;
+	padding: 15px 12px;
+	border-top: 0;
+	border-bottom: 1px solid #e5e5e5;
+}
+
+.admin-package-add .package-table td {
+	padding: 17px 12px;
+	background: #fff;
+	border-bottom: 1px solid #eee;
+	font-size: 14px;
+}
+
+.admin-package-add .package-table tr:last-child td {
+	border-bottom: 0;
+}
+
+/* 메인 상품 행 강조 */
+.admin-package-add .package-table tbody tr:first-child td {
+	background: #fafbfc;
+}
+
+/* 상품명 */
+.admin-package-add .package-table td:first-child {
+	font-weight: 600;
+	color: #333;
+}
+
+/* 수량 입력 */
+.admin-package-add .package-table input[type="number"] {
+	width: 75px;
+	max-width: 75px;
+	height: 36px;
+	padding: 6px;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: #fff;
+	font-size: 14px;
+}
+
+/* 상품 검색 버튼 */
+.admin-package-add .package-table .btn-search {
+	padding: 9px 16px;
+	border-radius: 6px;
+	background: #333;
+	color: #fff;
+	transition: background 0.2s;
+}
+
+.admin-package-add .package-table .btn-search:hover {
+	background: #555;
+}
+
+/* 상품 삭제 버튼 */
+.admin-package-add .package-table .btn-delete {
+	padding: 8px 13px;
+	border: 1px solid #eee;
+	border-radius: 6px;
+	background: #fff;
+	color: #777;
+	transition: all 0.2s;
+}
+
+.admin-package-add .package-table .btn-delete:hover {
+	background: #fff1f1;
+	border-color: #f2caca;
+	color: #d9534f;
+}
+
+/* 추가 구성상품 영역 */
+.admin-package-add .extra-box {
+	padding: 22px;
+	margin-bottom: 16px;
+	border: 1px solid #e5e8ed;
+	border-radius: 10px;
+	background: #fff;
+	transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.admin-package-add .extra-box:hover {
+	border-color: #cfd5dd;
+	box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+}
+
+/* 추가 구성상품 내부 제목 */
+.admin-package-add .extra-box h4 {
+	margin: 0 0 16px;
+	font-size: 15px;
+	font-weight: 700;
+	color: #333;
+}
+
+/* 추가 구성상품 옵션 */
+.admin-package-add .extra-box .option-row {
+	padding: 12px;
+	margin-bottom: 10px;
+	border: 1px solid #eee;
+	border-radius: 7px;
+	background: #fafafa;
+}
+
+.admin-package-add .extra-box .option-row input {
+	max-width: 300px;
+	height: 38px;
+	background: #fff;
+}
+
+/* 구성상품 추가 버튼 */
+.admin-package-add .section-header .btn-add {
+	padding: 10px 17px;
+	border-radius: 6px;
+	background: #333;
+	color: #fff;
+	transition: background 0.2s;
+}
+
+.admin-package-add .section-header .btn-add:hover {
+	background: #555;
+}
+
+/* 구성상품 영역의 안내 문구 */
+.admin-package-add .package-table .empty-list {
+	padding: 40px 20px !important;
+	background: #fafafa;
+	color: #999;
+	font-size: 14px;
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+	.admin-package-add .extra-box {
+		padding: 15px;
+	}
+
+	.admin-package-add .package-table th,
+	.admin-package-add .package-table td {
+		padding: 12px 8px;
+	}
+}
+
+/* 기본 구성상품 테이블과 선택 버튼 사이 간격 */
+.admin-package-add .extra-box .package-table {
+	margin-bottom: 12px;
 }

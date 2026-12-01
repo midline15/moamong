@@ -14,4 +14,7 @@ public class GiftPackageItem {
     private String productName;
     private int productPrice;
     private String thumbnailUrl;
+    
+    private String mainCategoryName;
+    private String subCategoryName;
 }
