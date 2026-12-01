@@ -301,14 +301,63 @@ public class MemberService {
 	    return resultMap;
 	}
 	
-	// 마이페이지 내 정보 조회
+	// 마이페이지 내 정보 조회 (+ MEMBERSHIP_GRADE 우선 적용 및 누적 구매금액 기반 등급 산출)
 	public HashMap<String, Object> getMyInfo(Long memberId) {
 		HashMap<String, Object> resultMap = new HashMap<>();
 		try {
 			Member member = memberMapper.selectMemberById(memberId);
 			if (member != null) {
 				member.setPassword(null); // 보안상 암호화된 비밀번호도 프론트로 내보내지 않음
+
+				String dbGrade = memberMapper.selectMemberGradeName(memberId);
+				Long totalSpentObj = memberMapper.selectTotalPurchaseAmount(memberId);
+				long totalSpent = totalSpentObj != null ? totalSpentObj : 0L;
+
+				// 1) MEMBERSHIP_GRADE 테이블에 등록된 등급이 있으면 최우선 적용, 없으면 누적금액 기준 산출
+				String gradeCode;
+				if (dbGrade != null && !dbGrade.trim().isEmpty()) {
+					gradeCode = dbGrade.trim().toUpperCase();
+				} else if (totalSpent >= 150000L) {
+					gradeCode = "VIP";
+				} else if (totalSpent >= 100000L) {
+					gradeCode = "GOLD";
+				} else if (totalSpent >= 50000L) {
+					gradeCode = "SILVER";
+				} else {
+					gradeCode = "BRONZE";
+				}
+
+				String nextGradeName = null;
+				long nextTargetAmount = 150000L;
+				if ("BRONZE".equals(gradeCode)) {
+					nextGradeName = "SILVER";
+					nextTargetAmount = 50000L;
+				} else if ("SILVER".equals(gradeCode)) {
+					nextGradeName = "GOLD";
+					nextTargetAmount = 100000L;
+				} else if ("GOLD".equals(gradeCode)) {
+					nextGradeName = "VIP";
+					nextTargetAmount = 150000L;
+				}
+
+				long remainAmount = nextGradeName != null ? Math.max(0L, nextTargetAmount - totalSpent) : 0L;
+				int progressPercent = nextGradeName != null
+						? (int) Math.min(100, Math.round((totalSpent * 100.0) / nextTargetAmount))
+						: 100;
+
+				member.setMemberGrade(gradeCode);
+				member.setTotalPayment(totalSpent);
+
+				HashMap<String, Object> gradeInfo = new HashMap<>();
+				gradeInfo.put("gradeCode", gradeCode);
+				gradeInfo.put("gradeName", gradeCode);
+				gradeInfo.put("totalSpent", totalSpent);
+				gradeInfo.put("nextGradeName", nextGradeName);
+				gradeInfo.put("remainAmount", remainAmount);
+				gradeInfo.put("progressPercent", progressPercent);
+
 				resultMap.put("member", member);
+				resultMap.put("gradeInfo", gradeInfo);
 				resultMap.put("result", "success");
 			} else {
 				resultMap.put("result", "fail");

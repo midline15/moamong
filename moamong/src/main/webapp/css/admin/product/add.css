@@ -294,25 +294,26 @@
 
 /* 썸네일 영역 */
 .admin-product .thumbnail-upload {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
 }
 
 /* 썸네일 미리보기 */
 .admin-product .thumbnail-item {
-    display: flex !important;
-    flex-direction: column;
-    align-items: stretch;
-    width: 190px;
-    margin: 0;
-    cursor: default;
+	display: flex !important;
+	flex-direction: column;
+	align-items: stretch;
+	width: 190px;
+	margin: 0;
+	cursor: default;
 }
 
 /* 썸네일 빈 상태 */
 .admin-product .thumbnail-empty {
-    margin: 0;
-    color: #888;
-    font-size: 13px;
+	margin: 0;
+	color: #888;
+	font-size: 13px;
 }
+

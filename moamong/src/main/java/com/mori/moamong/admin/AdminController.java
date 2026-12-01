@@ -19,7 +19,6 @@ public class AdminController {
 	@RequestMapping("/admin/member/list.do")
 	public String memberlist(Model model) throws Exception {
 
-		// 회원 목록 JSP 화면을 보여줍니다.
 		return "/admin/member/list";
 	}
 

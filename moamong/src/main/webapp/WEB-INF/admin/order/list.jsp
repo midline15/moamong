@@ -546,7 +546,7 @@
                         SHIPPING: "배송 중",
                         DELIVERED: "배송 완료",
                         CANCELED: "취소",
-                        RETURNED: "반품"
+                        RETURNED: "반품 완료"
 
                     };
 
