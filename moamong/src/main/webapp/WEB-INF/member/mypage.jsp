@@ -29,20 +29,42 @@ pageEncoding="UTF-8"%>
                 </div>
 
                 <!-- 회원 프로필 요약 -->
-                <div class="mp-card" style="display:flex; justify-content:space-between; align-items:center;">
-                    <div>
-                        <div style="font-size:18px; font-weight:700;">
-                            {{ member.memberName }}님
-                            <span style="font-size:13px; font-weight:500; color:#94764b; margin-left:6px;">
-                                ({{ member.socialType ? member.socialType : member.loginId }})
-                            </span>
+                <div class="mp-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px;">
+                                <span>{{ member.memberName }}님</span>
+                                <span style="font-size:13px; font-weight:500; color:#94764b;">
+                                    ({{ member.socialType ? member.socialType : member.loginId }})
+                                </span>
+                                <span style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; background:#f3eadc; color:#765a36; border:1px solid #dfd1bd;">
+                                    {{ gradeInfo.gradeName }}
+                                </span>
+                            </div>
+                            <div style="font-size:13px; color:#85817b; margin-top:6px;">
+                                이메일: {{ member.email }} · 누적 실결제금액: <strong style="color:#5c5346;">{{ Number(gradeInfo.totalSpent || 0).toLocaleString() }}원</strong>
+                            </div>
                         </div>
-                        <div style="font-size:13px; color:#85817b; margin-top:6px;">
-                            이메일: {{ member.email }} · 등급: {{ member.role }}
+                        <button class="mp-btn mp-btn-gold" @click="fnGoEdit">내 정보 관리</button>
+                    </div>
+
+                    <!-- 다음 등급 달성 진행 바 -->
+                    <div style="margin-top:14px; padding-top:12px; border-top:1px solid #efe7da;">
+                        <div style="display:flex; justify-content:space-between; font-size:12px; color:#5c5346; margin-bottom:6px;">
+                            <span v-if="gradeInfo.nextGradeName">
+                                다음 등급 <strong>{{ gradeInfo.nextGradeName }}</strong>까지 <strong>{{ Number(gradeInfo.remainAmount).toLocaleString() }}원</strong> 남았습니다.
+                            </span>
+                            <span v-else>
+                                최고 등급 <strong>VIP</strong> 혜택을 이용 중입니다.
+                            </span>
+                            <span style="color:#94764b; font-weight:700;">{{ gradeInfo.progressPercent }}%</span>
+                        </div>
+                        <div style="width:100%; height:7px; background:#efe7da; border-radius:999px; overflow:hidden;">
+                            <div :style="{ width: gradeInfo.progressPercent + '%', height: '100%', background: '#94764b', transition: 'width 0.3s' }"></div>
                         </div>
                     </div>
-                    <button class="mp-btn mp-btn-gold" @click="fnGoEdit">내 정보 관리</button>
                 </div>
+
 
                 <!-- 핵심 메뉴 요약 카드 -->
                 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:20px;">
@@ -79,9 +101,18 @@ pageEncoding="UTF-8"%>
                     socialType: null,
                     memberId: ""
                 },
-					      cartCount: 0
+                gradeInfo: {
+                    gradeCode: "BRONZE",
+                    gradeName: "BRONZE",
+                    totalSpent: 0,
+                    nextGradeName: "SILVER",
+                    remainAmount: 50000,
+                    progressPercent: 0
+                },
+                cartCount: 0
             };
         },
+        
         methods: {
             fnGetMyInfo() {
                 let self = this;
@@ -92,41 +123,31 @@ pageEncoding="UTF-8"%>
                     success: function (data) {
                         if (data.result === "success") {
                             self.member = data.member;
+                            if (data.gradeInfo) {
+                                self.gradeInfo = data.gradeInfo;
+                            }
                         }
                     }
                 });
             },
-//             fnGetCartCount: function () {
-// 					    let self = this;
-// 					    $.ajax({
-// 						    url: "/cart/list.dox",
-// 						    type: "POST",
-// 						    dataType: "json",
-// 						    success: function (data) {
-// 						    	if (data.result === "success" && data.list) {
-
-// 					    			self.cartCount = data.list.length;
-// 				    			}
-// 			    			}
-// 			    		});
-// 		    		},
+            
             fnGoCart: function () {
-					    location.href = "/cart/list.do";
-				    },
-            fnGoMain: function () {
-              location.href = "/";
+                location.href = "/cart/list.do";
             },
-             fnGoWishlist() {
-              location.href = "/wishlist/list.do";
+            fnGoMain: function () {
+                location.href = "/";
+            },
+            fnGoWishlist() {
+                location.href = "/wishlist/list.do";
             },
             fnGoPoint(memberId) {
-              pageChange("/point/history.do", {memberId: memberId})
+                pageChange("/point/history.do", {memberId: memberId})
             },
             fnGoCoupon(memberId) {
-              pageChange("/coupon/mylist.do", {memberId: memberId})
+                pageChange("/coupon/mylist.do", {memberId: memberId})
             },
             fnGoReview(memberId) {
-              pageChange("/review/myReview.do", {memberId: memberId})
+                pageChange("/review/myReview.do", {memberId: memberId})
             },
             fnGoEdit() { location.href = "/member/edit.do"; },
             fnGoOrderList() { location.href = "/order/list.do"; },
@@ -135,7 +156,7 @@ pageEncoding="UTF-8"%>
         },
         mounted() {
             this.fnGetMyInfo();
-// 				    this.fnGetCartCount();
+            // 				    this.fnGetCartCount();
         }
     });
     app.mount('#app');

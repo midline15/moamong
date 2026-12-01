@@ -146,6 +146,10 @@
             mounted() {
                 let self = this;
 
+                if (!self.packageGrade) {
+                    self.packageGrade = "BASIC";
+                }
+
                 let gradeNameList = {
                     BASIC: "Basic",
                     STANDARD: "Standard",
@@ -153,7 +157,7 @@
                     LUXURY: "Luxury"
                 };
 
-                self.packageGradeName = gradeNameList[self.packageGrade];
+                self.packageGradeName = gradeNameList[self.packageGrade] || "Basic";
 
                 self.fnList();
             }

@@ -312,6 +312,20 @@
 		  AND COMMENT_STATUS IN ('ACTIVE', 'HIDDEN')
 	</update>
 	
-	
+	<!-- 24. 마이페이지 - 유효 누적 실결제 금액 조회 (취소/반품/결제대기 제외) -->
+	<select id="selectTotalPurchaseAmount" parameterType="long" resultType="long">
+		SELECT COALESCE(SUM(final_amount), 0)
+		FROM ORDERS
+		WHERE member_id = #{memberId}
+		  AND order_status IN ('PAID', 'PREPARING', 'SHIPPING', 'DELIVERED')
+	</select>
+
+	<!-- 25. 마이페이지 - MEMBERSHIP_GRADE 테이블 회원 등급 조회 -->
+	<select id="selectMemberGradeName" parameterType="long" resultType="string">
+		SELECT grade_name
+		FROM MEMBERSHIP_GRADE
+		WHERE member_id = #{memberId}
+		LIMIT 1
+	</select>
 
 </mapper>

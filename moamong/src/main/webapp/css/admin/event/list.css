@@ -79,3 +79,29 @@
 	background: #333;
 	color: white;
 }
+
+
+.event-filter button {
+	padding: 9px 16px;
+	border: 1px solid #ddd;
+	background: #fff;
+	cursor: pointer;
+	border-radius: 6px;
+}
+
+.event-pagination button {
+	padding: 7px 11px;
+	border: 1px solid #ddd;
+	background: white;
+	cursor: pointer;
+	border-radius: 6px;
+}
+
+.event-btn {
+	padding: 9px 15px;
+	border: 0;
+	background: #333;
+	color: white;
+	cursor: pointer;
+	border-radius: 6px;
+}

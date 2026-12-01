@@ -45,7 +45,7 @@
 									</button>
 									<button class="mp-btn" :class="{ 'mp-btn-gold': currentTab === 'CANCELED' }"
 										@click="currentTab = 'CANCELED'">
-										주문취소 ({{ canceledCount }})
+										취소/반품 ({{ canceledCount }})
 									</button>
 								</div>
 
@@ -74,7 +74,7 @@
 									{{ orderList.length === 0 ? '아직 주문하신 내역이 없습니다.' : '조건에 일치하는 주문 내역이 없습니다.' }}
 								</div>
 								<div style="font-size:13px; margin-bottom:18px;">
-						{{ orderList.length === 0 ? '소중한 분을 위한 맞춤 선물 패키지를 지금 만나보세요!' : '검색어나 기간 필터를 초기화하면 전체 주문 내역을 확인할 수 있습니다.' }}
+									{{ orderList.length === 0 ? '소중한 분을 위한 맞춤 선물 패키지를 지금 만나보세요!' : '검색어나 기간 필터를 초기화하면 전체 주문 내역을 확인할 수 있습니다.' }}
 								</div>
 								<div style="display:flex; justify-content:center; gap:8px;">
 									<button v-if="orderList.length > 0" class="mp-btn"
@@ -170,13 +170,15 @@
 					searchKeyword: "",
 
 
-					currentTab: "ALL",   // <--- 추가 (쉼표 확인!)
-					defaultThumb: "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='100' height='100'><rect width='100' height='100' fill='%23f1f3f5'/></svg>",
+					currentTab: "ALL",
+					defaultThumb: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8+PnzfwAJfgPU+X8m2AAAAABJRU5ErkJggg==",
 					showCancelModal: false,
 					cancelTargetOrderId: null,
 					cancelReasons: ["단순 변심", "옵션 / 수량 선택 실수", "배송지 입력 오류", "다른 상품으로 재주문 예정", "기타 (직접 입력)"],
 					selectedReason: "단순 변심",
-					customReason: ""
+					customReason: "",
+
+					isCanceling: false
 				};
 			},
 			methods: {
@@ -204,7 +206,7 @@
 					return map[status] || status;
 				},
 				fnStatusClass(status) {
-					if (status === "CANCELED") return "status-canceled";
+					if (status === "CANCELED" || status === "RETURNED") return "status-canceled";
 					if (status === "PAYMENT_PENDING") return "status-pending";
 					return "status-paid";
 				},
@@ -271,19 +273,20 @@
 
 			computed: {
 				paidCount() {
-					return this.orderList.filter(o => o.orderStatus !== "CANCELED").length;
+					return this.orderList.filter(o => o.orderStatus !== "CANCELED" && o.orderStatus !== "RETURNED").length;
 				},
 				canceledCount() {
-					return this.orderList.filter(o => o.orderStatus === "CANCELED").length;
+					return this.orderList.filter(o => o.orderStatus === "CANCELED" || o.orderStatus === "RETURNED").length;
 				},
 				filteredOrderList() {
 					const now = new Date();
 					const kw = this.searchKeyword.toLowerCase();
 
 					return this.orderList.filter(o => {
+						const isCanceledOrReturned = (o.orderStatus === "CANCELED" || o.orderStatus === "RETURNED");
 						// 1) 상태 필터
-						if (this.currentTab === "CANCELED" && o.orderStatus !== "CANCELED") return false;
-						if (this.currentTab === "PAID" && o.orderStatus === "CANCELED") return false;
+						if (this.currentTab === "CANCELED" && !isCanceledOrReturned) return false;
+						if (this.currentTab === "PAID" && isCanceledOrReturned) return false;
 
 						// 2) 기간 필터 (1·3·6개월)
 						if (this.periodMonths > 0 && o.orderedAt) {
@@ -305,10 +308,9 @@
 				},
 				filteredPaidTotal() {
 					return this.filteredOrderList
-						.filter(o => o.orderStatus !== "CANCELED")
+						.filter(o => o.orderStatus !== "CANCELED" && o.orderStatus !== "RETURNED")
 						.reduce((sum, o) => sum + Number(o.finalAmount || 0), 0);
 				}
-
 			},
 		});
 
