@@ -224,18 +224,41 @@
                                 <template v-else>
                                     <!-- 이미지 -->
                                     <div class="cm-images" :class="'n' + Math.min((p.imageList || []).length, 4)"
-                                        v-if="p.imageList && p.imageList.length > 0">
+                                        v-if="!p.editing && p.imageList && p.imageList.length > 0">
                                         <img v-for="img in p.imageList" :key="img.imageUrl" :src="img.imageUrl"
                                             :alt="img.imageOriginName">
                                     </div>
 
                                     <!-- 내용 (수정 중이면 입력창) -->
+                                    <!-- 내용 (수정 중이면 입력창) -->
                                     <div class="cm-edit" v-if="p.editing">
                                         <textarea v-model="p.editText" rows="4" maxlength="1000"></textarea>
+
+                                        <!-- 수정 이미지 목록 -->
+                                        <ul class="cm-preview" v-if="p.editImageList.length > 0">
+                                            <li v-for="(img, idx) in p.editImageList" :key="img.cloudinaryPublicId">
+                                                <img :src="img.imageUrl" :alt="img.imageOriginName">
+                                                <button type="button"
+                                                    @click="fnEditImageRemove(p, idx)">&times;</button>
+                                            </li>
+                                        </ul>
+
+                                        <!-- 이미지 추가 -->
+                                        <div class="cm-write-tool">
+                                            <label class="cm-icon-btn">
+                                                <input type="file" accept="image/*" multiple style="display:none"
+                                                    @change="fnEditImageSelect(p, $event)">
+                                                사진 추가
+                                            </label>
+                                            <span class="cm-tool-hint">
+                                                {{ p.editImageList.length }}/4
+                                            </span>
+                                        </div>
+
                                         <div class="cm-edit-btns">
                                             <button type="button" class="cm-cancel" @click="fnEditCancel(p)">취소</button>
                                             <button type="button" class="cm-submit"
-                                                :disabled="p.saving || p.editText.trim() == ''"
+                                                :disabled="p.saving || p.editUploadingCount > 0 || p.editText.trim() == ''"
                                                 @click="fnEditSave(p)">저장</button>
                                         </div>
                                     </div>
@@ -456,6 +479,8 @@
                     content: "",                            // 작성 내용
                     imageList: [],                          // 첨부한 이미지 정보
                     posting: false,                         // 등록 중
+                    uploadingCount: 0,                      // 이미지 업로드 중인 파일 수
+                    cancelUploading: false,                 // 작성 취소로 업로드 결과를 정리해야 하는지
                     showPurchase: false,                    // 구매 상품 표시 여부
                     buyList: [],                            // 최근 7일 구매 상품 (선택 후보)
                     pickedList: [],                         // 선택한 상품 (최대 3개)
@@ -591,6 +616,11 @@
                         alert("로그인 후 이용해주세요.");
                         return;
                     }
+                    // 이미지 업로드 중이면 등록 방지
+                    if (self.uploadingCount > 0) {
+                        alert("이미지 업로드가 완료될 때까지 기다려주세요.");
+                        return;
+                    }
                     if (self.content.trim() == "") {
                         alert("내용을 입력해주세요.");
                         return;
@@ -636,13 +666,42 @@
                 fnEditStart: function (p) {
                     let self = this;
                     self.menuId = null;
-                    let tags = (p.tagList || []).map(function (t) { return "#" + t; }).join(" ");
+
+                    let tags = (p.tagList || []).map(function (t) {
+                        return "#" + t;
+                    }).join(" ");
+
                     p.editText = p.postContent + (tags ? "\n" + tags : "");
+
+                    // 기존 이미지 목록 복사
+                    p.editImageList = (p.imageList || []).map(function (img) {
+                        return Object.assign({}, img, { isNew: false });
+                    });
+
+                    // 이전 업로드 요청과 구분
+                    p.editUploadBatchId = (p.editUploadBatchId || 0) + 1;
+                    p.editUploadingCount = p.editUploadingCount || 0;
+
                     p.editing = true;
                 },
 
                 // 글 수정 취소
                 fnEditCancel: function (p) {
+                    // 진행 중인 업로드 결과가 나중에 도착해도 무시하도록 처리
+                    p.editUploadBatchId++;
+
+                    // 새로 업로드한 이미지들만 삭제
+                    let newImageIds = (p.editImageList || [])
+                        .filter(function (img) {
+                            return img.isNew;
+                        })
+                        .map(function (img) {
+                            return img.cloudinaryPublicId;
+                        });
+
+                    this.fnImageDelete(newImageIds);
+
+                    p.editImageList = [];
                     p.editing = false;
                     p.editText = "";
                 },
@@ -650,36 +709,140 @@
                 // 글 수정 저장 (본인 글만, 서버에서도 다시 검사함)
                 fnEditSave: function (p) {
                     let self = this;
-                    if (p.saving) return;
+
                     if (p.editText.trim() == "") {
                         alert("내용을 입력해주세요.");
                         return;
                     }
+
+                    if (p.editUploadingCount > 0) {
+                        alert("이미지 업로드가 진행 중입니다.");
+                        return;
+                    }
+
                     p.saving = true;
 
                     $.ajax({
                         url: "/community/update.dox",
                         dataType: "json",
                         type: "POST",
-                        data: { postId: p.postId, postContent: p.editText },
+                        data: {
+                            postId: p.postId,
+                            postContent: p.editText,
+                            images: JSON.stringify(p.editImageList)
+                        },
 
                         success: function (data) {
-                            console.log(data);
                             if (data.result == "success") {
+
+                                // 수정된 본문 반영
                                 p.postContent = data.postContent;
+
+                                // 수정된 해시태그 반영
                                 p.tagList = data.tagList;
+
+                                // 서버에서 반환한 최종 이미지 목록 반영
+                                p.imageList = data.imageList || [];
+
+                                p.editImageList = [];
                                 p.editing = false;
+                                p.editText = "";
+
+                                alert("게시글이 수정되었습니다.");
+
                             } else {
-                                alert(data.msg || "수정에 실패했습니다.");
+                                alert(data.msg || "게시글 수정에 실패했습니다.");
                             }
                         },
+
                         error: function () {
-                            alert("수정 중 오류가 발생했습니다.");
+                            alert("게시글 수정 중 오류가 발생했습니다.");
                         },
+
                         complete: function () {
                             p.saving = false;
                         }
                     });
+                },
+
+                // 수정 이미지 선택 (최대 4장)
+                fnEditImageSelect: function (p, e) {
+                    let self = this;
+                    let files = Array.from(e.target.files);
+                    e.target.value = "";
+
+                    if (p.editImageList.length + p.editUploadingCount + files.length > 4) {
+                        alert("이미지는 최대 4장까지 올릴 수 있습니다.");
+                        return;
+                    }
+
+                    let batchId = p.editUploadBatchId;
+
+                    files.forEach(function (file) {
+                        if (file.size > 5 * 1024 * 1024) {
+                            alert("이미지는 5MB 이하만 올릴 수 있습니다.");
+                            return;
+                        }
+
+                        p.editUploadingCount++;
+
+                        let formData = new FormData();
+                        formData.append("file", file);
+                        formData.append("type", "community");
+
+                        $.ajax({
+                            url: "/common/image-upload.dox",
+                            dataType: "json",
+                            type: "POST",
+                            data: formData,
+                            processData: false,
+                            contentType: false,
+
+                            success: function (data) {
+                                if (data.result != "success") {
+                                    alert(data.msg || "이미지 업로드에 실패했습니다.");
+                                    return;
+                                }
+
+                                // 취소했거나 수정 세션이 바뀌었다면 새 이미지를 삭제
+                                if (batchId != p.editUploadBatchId) {
+                                    self.fnImageDelete([data.cloudinaryPublicId]);
+                                    return;
+                                }
+
+                                p.editImageList.push({
+                                    imageUrl: data.imageUrl,
+                                    cloudinaryPublicId: data.cloudinaryPublicId,
+                                    imageOriginName: data.imageOriginName,
+                                    imageName: data.imageName,
+                                    imageSize: data.imageSize,
+                                    imageType: data.imageType,
+                                    isNew: true
+                                });
+                            },
+
+                            error: function () {
+                                alert("이미지 업로드 중 오류가 발생했습니다.");
+                            },
+
+                            complete: function () {
+                                p.editUploadingCount--;
+                            }
+                        });
+                    });
+                },
+
+                // 수정 이미지 제거
+                fnEditImageRemove: function (p, idx) {
+                    let img = p.editImageList[idx];
+
+                    // 새로 업로드한 이미지라면 Cloudinary 임시 이미지 삭제
+                    if (img.isNew) {
+                        this.fnImageDelete([img.cloudinaryPublicId]);
+                    }
+
+                    // 기존 이미지는 서버 저장 시 삭제 처리
+                    p.editImageList.splice(idx, 1);
                 },
 
                 // 글 삭제 (본인 글 또는 관리자)
@@ -931,7 +1094,8 @@
                     let files = Array.from(e.target.files);
                     e.target.value = "";    // 같은 파일 다시 선택 가능하게 초기화
 
-                    if (self.imageList.length + files.length > 4) {
+                    // 업로드 완료된 이미지 + 업로드 중인 이미지 + 새로 선택한 이미지
+                    if (self.imageList.length + self.uploadingCount + files.length > 4) {
                         alert("이미지는 최대 4장까지 올릴 수 있습니다.");
                         return;
                     }
@@ -943,6 +1107,8 @@
                             return;
                         }
 
+                        self.uploadingCount++;
+
                         let formData = new FormData();
                         formData.append("file", file);
                         formData.append("type", "community");
@@ -952,20 +1118,39 @@
                             dataType: "json",
                             type: "POST",
                             data: formData,
-                            processData: false,     // FormData는 그대로 전송
+                            processData: false,
                             contentType: false,
 
                             success: function (data) {
                                 console.log(data);
+
                                 if (data.result == "success") {
+                                    // 작성 취소가 먼저 진행된 경우 업로드된 이미지 즉시 삭제
+                                    if (self.cancelUploading) {
+                                        self.fnImageDelete([data.cloudinaryPublicId]);
+                                        return;
+                                    }
+
                                     self.imageList.push({
                                         imageUrl: data.imageUrl,
+                                        cloudinaryPublicId: data.cloudinaryPublicId,
                                         imageOriginName: data.imageOriginName,
                                         imageName: data.imageName,
-                                        imageSize: data.imageSize
+                                        imageSize: data.imageSize,
+                                        imageType: data.imageType
                                     });
                                 } else {
                                     alert(data.msg || "이미지 업로드에 실패했습니다.");
+                                }
+                            },
+                            error: function () {
+                                alert("이미지 업로드 중 오류가 발생했습니다.");
+                            },
+                            complete: function () {
+                                self.uploadingCount--;
+
+                                if (self.uploadingCount == 0) {
+                                    self.cancelUploading = false;
                                 }
                             }
                         });
@@ -973,13 +1158,18 @@
                 },
 
                 // 서버에 올라간 임시 이미지 삭제 (DB에 연결된 사진은 서버가 보호함)
-                fnImageDelete: function (urls) {
-                    if (!urls || urls.length == 0) return;
-                    $.ajax({
-                        url: "/common/image-delete.dox",
-                        dataType: "json",
-                        type: "POST",
-                        data: { urls: JSON.stringify(urls) }
+                fnImageDelete: function (publicIdList) {
+                    if (!publicIdList || publicIdList.length == 0) return;
+
+                    publicIdList.forEach(function (publicId) {
+                        $.ajax({
+                            url: "/common/image-delete.dox",
+                            dataType: "json",
+                            type: "POST",
+                            data: {
+                                cloudinaryPublicId: publicId
+                            }
+                        });
                     });
                 },
 
@@ -988,19 +1178,36 @@
                     let self = this;
                     let img = self.imageList[idx];
                     self.imageList.splice(idx, 1);
-                    self.fnImageDelete([img.imageUrl]);
+                    self.fnImageDelete([img.cloudinaryPublicId]);
                 },
 
                 // 작성 중인 글 비우기 (내용과 올린 사진 모두 취소)
                 fnCancel: function () {
                     let self = this;
-                    if (self.content.trim() == "" && self.imageList.length == 0) return;
+
+                    if (self.content.trim() == "" && self.imageList.length == 0
+                        && self.uploadingCount == 0) return;
+
                     if (!confirm("작성 중인 내용을 취소하시겠습니까?")) return;
 
-                    self.fnImageDelete(self.imageList.map(function (img) { return img.imageUrl; }));
+                    // 업로드 중인 이미지가 나중에 완료되면 삭제하도록 설정
+                    self.cancelUploading = true;
+
+                    // 이미 업로드 완료된 이미지 삭제
+                    self.fnImageDelete(self.imageList.map(function (img) {
+                        return img.cloudinaryPublicId;
+                    }));
+
                     self.content = "";
                     self.imageList = [];
+                    self.showPurchase = false;
+                    self.pickedList = [];
                     self.$nextTick(self.fnResize);
+
+                    // 진행 중인 업로드가 없다면 상태 초기화
+                    if (self.uploadingCount == 0) {
+                        self.cancelUploading = false;
+                    }
                 },
 
                 // 구매 상품 스위치 (켜면 후보를 불러오고, 끄면 선택을 비움)
@@ -1140,11 +1347,59 @@
                 });
 
                 // 창을 닫거나 이동할 때, 올리기만 하고 저장 안 한 사진 정리
+                // 페이지를 벗어날 때 임시 업로드 이미지 삭제
                 window.addEventListener("pagehide", function () {
-                    if (self.imageList.length == 0) return;
-                    let form = new FormData();
-                    form.append("urls", JSON.stringify(self.imageList.map(function (img) { return img.imageUrl; })));
-                    navigator.sendBeacon("/common/image-delete.dox", form);
+
+                    // 게시글 등록 중이면 이미지 삭제 요청을 보내지 않음
+                    if (app.posting) {
+                        return;
+                    }
+
+                    // 신규 게시글 이미지 업로드가 진행 중이면 정리하지 않음
+                    if (app.uploadingCount > 0) {
+                        return;
+                    }
+
+                    // 신규 게시글 임시 이미지 삭제
+                    app.imageList.forEach(function (img) {
+                        let formData = new FormData();
+                        formData.append("cloudinaryPublicId", img.cloudinaryPublicId);
+
+                        navigator.sendBeacon(
+                            "/common/image-delete.dox",
+                            formData
+                        );
+                    });
+
+                    // 수정 중인 게시글의 새 이미지 정리
+                    app.postList.forEach(function (p) {
+
+                        // 저장 중이거나 수정 중이 아니면 제외
+                        if (p.saving || !p.editing) {
+                            return;
+                        }
+
+                        // 수정 이미지 업로드가 진행 중이면 제외
+                        if (p.editUploadingCount > 0) {
+                            return;
+                        }
+
+                        (p.editImageList || []).forEach(function (img) {
+
+                            // 새로 업로드한 임시 이미지만 삭제
+                            if (!img.isNew) {
+                                return;
+                            }
+
+                            let formData = new FormData();
+                            formData.append("cloudinaryPublicId", img.cloudinaryPublicId);
+
+                            navigator.sendBeacon(
+                                "/common/image-delete.dox",
+                                formData
+                            );
+                        });
+                    });
                 });
             }
 

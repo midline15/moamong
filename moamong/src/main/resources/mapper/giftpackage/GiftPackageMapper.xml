@@ -481,26 +481,28 @@
 
 
 	<!-- 패키지 이미지 등록 -->
-	<insert id="insertPackageImage" parameterType="hashmap">
-		INSERT INTO PACKAGE_IMAGE (
-		PACKAGE_ID,
-		IMAGE_URL,
-		IMAGE_ORIGIN_NAME,
-		IMAGE_NAME,
-		IMAGE_SIZE,
-		IMAGE_TYPE,
-		DISPLAY_ORDER
-		)
-		VALUES (
-		#{packageId},
-		#{imageUrl},
-		#{imageOriginName},
-		#{imageName},
-		#{imageSize},
-		#{imageType},
-		#{displayOrder}
-		)
-	</insert>
+    <insert id="insertPackageImage" parameterType="hashmap">
+        INSERT INTO PACKAGE_IMAGE (
+            PACKAGE_ID,
+            IMAGE_URL,
+            IMAGE_ORIGIN_NAME,
+            IMAGE_NAME,
+            IMAGE_SIZE,
+            IMAGE_TYPE,
+            DISPLAY_ORDER,
+            CLOUDINARY_PUBLIC_ID
+        )
+        VALUES (
+            #{packageId},
+            #{imageUrl},
+            #{imageOriginName},
+            #{imageName},
+            #{imageSize},
+            #{imageType},
+            #{displayOrder},
+            #{cloudinaryPublicId}
+        )
+    </insert>
 
 
 	<!-- 관리자 패키지 수정 조회 -->
@@ -524,25 +526,29 @@
 	</select>
 
 
-	<select id="selectPackageImageList"
-		parameterType="hashmap"
-		resultType="hashmap">
-		SELECT
-		IMAGE_ID AS imageId,
-		PACKAGE_ID AS packageId,
-		IMAGE_URL AS imageUrl,
-		IMAGE_ORIGIN_NAME AS imageOriginName,
-		IMAGE_NAME AS imageName,
-		IMAGE_SIZE AS imageSize,
-		IMAGE_TYPE AS imageType,
-		DISPLAY_ORDER AS displayOrder
-		FROM PACKAGE_IMAGE
-		WHERE PACKAGE_ID = #{packageId}
-		ORDER BY
-		CASE WHEN IMAGE_TYPE = 'THUMBNAIL' THEN 0 ELSE 1 END,
-		DISPLAY_ORDER ASC,
-		IMAGE_ID ASC
-	</select>
+	<!-- 패키지 이미지 조회 -->
+    <select id="selectPackageImageList"
+        parameterType="hashmap"
+        resultType="PackageImage">
+
+        SELECT
+            IMAGE_ID AS imageId,
+            PACKAGE_ID AS packageId,
+            IMAGE_URL AS imageUrl,
+            IMAGE_ORIGIN_NAME AS imageOriginName,
+            IMAGE_NAME AS imageName,
+            IMAGE_SIZE AS imageSize,
+            IMAGE_TYPE AS imageType,
+            DISPLAY_ORDER AS displayOrder,
+            CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId
+        FROM PACKAGE_IMAGE
+        WHERE PACKAGE_ID = #{packageId}
+        ORDER BY
+            CASE WHEN IMAGE_TYPE = 'THUMBNAIL' THEN 0 ELSE 1 END,
+            DISPLAY_ORDER ASC,
+            IMAGE_ID ASC
+
+    </select>
 
 
 	<!-- 패키지 기본 정보 수정 -->

@@ -85,6 +85,7 @@
             IMAGE_NAME AS imageName,
             IMAGE_SIZE AS imageSize,
             IMAGE_TYPE AS imageType,
+            CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId,
             DISPLAY_ORDER AS displayOrder
         FROM REVIEW_IMAGE
         <where>
@@ -145,25 +146,27 @@
 		parameterType="hashmap">
 
 		INSERT INTO REVIEW_IMAGE
-		(
-		REVIEW_ID,
-		IMAGE_URL,
-		IMAGE_ORIGIN_NAME,
-		IMAGE_NAME,
-		IMAGE_SIZE,
-		IMAGE_TYPE,
-		DISPLAY_ORDER
-		)
-		VALUES
-		(
-		#{reviewId},
-		#{imageUrl},
-		#{imageOriginName},
-		#{imageName},
-		#{imageSize},
-		#{imageType},
-		#{displayOrder}
-		)
+        (
+            REVIEW_ID,
+            IMAGE_URL,
+            CLOUDINARY_PUBLIC_ID,
+            IMAGE_ORIGIN_NAME,
+            IMAGE_NAME,
+            IMAGE_SIZE,
+            IMAGE_TYPE,
+            DISPLAY_ORDER
+        )
+        VALUES
+        (
+            #{reviewId},
+            #{imageUrl},
+            #{cloudinaryPublicId},
+            #{imageOriginName},
+            #{imageName},
+            #{imageSize},
+            #{imageType},
+            #{displayOrder}
+        )
 
 	</insert>
 
@@ -302,7 +305,8 @@
         SELECT
             OI.order_item_id AS orderItemId,
             OI.product_id AS productId,
-            OI.package_id AS packageId
+            OI.package_id AS packageId,
+            OI.ORDER_ID AS orderId
         FROM ORDER_ITEM OI
         JOIN ORDERS O ON OI.order_id = O.order_id
         WHERE OI.order_item_id = #{orderItemId}

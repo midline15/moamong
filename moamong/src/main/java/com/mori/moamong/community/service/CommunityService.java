@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -14,7 +15,9 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.mori.moamong.common.service.CloudinaryService;
 import com.mori.moamong.community.mapper.CommunityMapper;
+import com.mori.moamong.dto.CommunityImage;
 import com.mori.moamong.dto.CommunityPost;
 
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 @Service
 public class CommunityService {
     private final CommunityMapper communityMapper;
+    private final CloudinaryService cloudinaryService;
 
     private static final int PAGE_SIZE = 5; // 한 번에 불러올 게시글 수
     private static final int MAX_CONTENT = 1000; // 본문 최대 글자 수
@@ -167,9 +171,9 @@ public class CommunityService {
 
             // 본문에서는 해시태그를 빼고 저장
             String text = TAG_PATTERN.matcher(content)
-            .replaceAll("")
-            .replaceAll("[ \\t]{2,}", " ")
-            .trim();
+                    .replaceAll("")
+                    .replaceAll("[ \\t]{2,}", " ")
+                    .trim();
 
             if (text.isEmpty()) {
                 resultMap.put("result", "fail");
@@ -203,6 +207,13 @@ public class CommunityService {
 
             map.put("postTitle", title);
             map.put("postContent", text);
+
+            // 이미지 목록 파싱
+            List<HashMap<String, Object>> images = parseImages(map);
+
+            // DB 작업 실패 시 신규 Cloudinary 이미지 삭제
+            cloudinaryService.registerUploadedImageRollback(images);
+
             communityMapper.insertPost(map); // 생성된 postId가 map에 담김
 
             // 해시태그 저장
@@ -214,7 +225,7 @@ public class CommunityService {
             }
 
             // 이미지 저장
-            saveImages(map);
+            saveImages(map, images);
 
             // 구매 상품 저장
             int pOrder = 1;
@@ -275,7 +286,7 @@ public class CommunityService {
         }
     }
 
-        // 게시글 수정 (본인 글만, 해시태그는 본문에서 다시 뽑아 교체)
+    // 게시글 수정 (본인 글만, 해시태그는 본문에서 다시 뽑아 교체)
     @Transactional
     public HashMap<String, Object> modifyPost(HashMap<String, Object> map) {
         HashMap<String, Object> resultMap = new HashMap<String, Object>();
@@ -327,10 +338,15 @@ public class CommunityService {
                 communityMapper.insertPostHashtag(tagMap);
             }
 
+            // 게시글 이미지 수정
+            List<CommunityImage> imageList = modifyPostImages(map);
+
             // 화면에서 바로 갱신할 수 있게 저장된 값을 내려줌
             resultMap.put("postContent", text);
             resultMap.put("tagList", new ArrayList<String>(tags));
+            resultMap.put("imageList", imageList);
             resultMap.put("result", "success");
+
         } catch (Exception e) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             resultMap.put("result", "fail");
@@ -446,7 +462,7 @@ public class CommunityService {
         return resultMap;
     }
 
-        // 댓글 수정 (본인 댓글만, 답글이 달린 댓글은 수정 불가)
+    // 댓글 수정 (본인 댓글만, 답글이 달린 댓글은 수정 불가)
     public HashMap<String, Object> modifyComment(HashMap<String, Object> map) {
         HashMap<String, Object> resultMap = new HashMap<String, Object>();
         try {
@@ -500,31 +516,176 @@ public class CommunityService {
     }
 
     // 이미지 기록 저장 (화면에서 JSON 문자열로 넘어온 images 처리)
-    private void saveImages(HashMap<String, Object> map) {
-        Object json = map.get("images");
-        if (json == null || String.valueOf(json).trim().isEmpty())
-            return;
-
-        List<HashMap<String, Object>> images = new Gson().fromJson(
-                String.valueOf(json),
-                new TypeToken<List<HashMap<String, Object>>>() {
-                }.getType());
+    private void saveImages(
+            HashMap<String, Object> map,
+            List<HashMap<String, Object>> images) {
 
         int order = 1;
+
         for (HashMap<String, Object> img : images) {
             if (order > MAX_IMAGE)
                 break;
 
-            // 우리 서버에 올린 이미지 주소만 허용 (커뮤니티 폴더만)
-            String url = String.valueOf(img.get("imageUrl"));
-            if (!url.startsWith("/resources/upload/community/"))
-                continue;
-
             img.put("postId", map.get("postId"));
             img.put("imageType", "DETAIL");
             img.put("displayOrder", order++);
+
             communityMapper.insertPostImage(img);
         }
+    }
+
+    // 화면에서 JSON 문자열로 넘어온 images 파싱
+    private List<HashMap<String, Object>> parseImages(HashMap<String, Object> map) {
+
+        String json = String.valueOf(map.getOrDefault("images", "")).trim();
+
+        List<HashMap<String, Object>> images = new ArrayList<>();
+
+        if (json.isEmpty() || "null".equals(json))
+            return images;
+
+        List<HashMap<String, Object>> rawList = new Gson().fromJson(
+                json,
+                new TypeToken<List<HashMap<String, Object>>>() {
+                }.getType());
+
+        if (rawList == null)
+            return images;
+
+        for (HashMap<String, Object> img : rawList) {
+
+            if (img == null) {
+                throw new IllegalArgumentException("잘못된 이미지 정보입니다.");
+            }
+
+            if (images.size() >= MAX_IMAGE) {
+                throw new IllegalArgumentException("이미지는 최대 " + MAX_IMAGE + "장까지 등록할 수 있습니다.");
+            }
+
+            String imageUrl = String.valueOf(img.get("imageUrl"));
+            String publicId = String.valueOf(img.get("cloudinaryPublicId"));
+
+            // 이미지 주소 확인
+            if (imageUrl.isEmpty() || "null".equals(imageUrl)) {
+                throw new IllegalArgumentException("이미지 주소가 올바르지 않습니다.");
+            }
+
+            // Cloudinary Public ID 확인
+            if (!publicId.startsWith("moamong/community/")) {
+                throw new IllegalArgumentException("이미지 정보가 올바르지 않습니다.");
+            }
+
+            images.add(img);
+        }
+
+        return images;
+    }
+
+    // 게시글 이미지 수정
+    private List<CommunityImage> modifyPostImages(HashMap<String, Object> map) {
+
+        // 기존 DB 이미지 목록
+        List<CommunityImage> oldImageList = communityMapper.selectPostImageListByPostId(map);
+
+        // 수정 요청으로 전달된 이미지 목록
+        List<HashMap<String, Object>> requestImageList = parseImages(map);
+
+        // 기존 이미지 ID 목록
+        Set<Long> oldImageIdSet = new HashSet<Long>();
+
+        for (CommunityImage img : oldImageList) {
+            oldImageIdSet.add(img.getImageId());
+        }
+
+        // 유지할 기존 이미지 ID 목록
+        Set<Long> keepImageIdSet = new HashSet<Long>();
+
+        // 새로 업로드된 이미지 목록
+        List<HashMap<String, Object>> newImageList = new ArrayList<HashMap<String, Object>>();
+
+        for (HashMap<String, Object> img : requestImageList) {
+
+            Object imageId = img.get("imageId");
+
+            if (imageId instanceof Number) {
+
+                Long id = ((Number) imageId).longValue();
+
+                // 해당 게시글에 존재하지 않는 이미지 ID면 수정 중단
+                if (!oldImageIdSet.contains(id)) {
+                    throw new IllegalArgumentException("잘못된 이미지 정보입니다.");
+                }
+
+                keepImageIdSet.add(id);
+
+            } else if (imageId == null || "null".equals(String.valueOf(imageId))) {
+                newImageList.add(img);
+            } else {
+                throw new IllegalArgumentException("잘못된 이미지 정보입니다.");
+            }
+        }
+
+        // 새 이미지: 트랜잭션 롤백 시 Cloudinary 파일 삭제 예약
+        if (!newImageList.isEmpty()) {
+            cloudinaryService.registerUploadedImageRollback(newImageList);
+        }
+
+        // 삭제할 기존 이미지 목록
+        List<CommunityImage> deleteImageList = new ArrayList<CommunityImage>();
+
+        for (CommunityImage img : oldImageList) {
+
+            if (!keepImageIdSet.contains(img.getImageId())) {
+
+                HashMap<String, Object> deleteMap = new HashMap<String, Object>();
+                deleteMap.put("postId", map.get("postId"));
+                deleteMap.put("imageId", img.getImageId());
+
+                communityMapper.deletePostImage(deleteMap);
+                deleteImageList.add(img);
+            }
+        }
+
+        // 최종 이미지 목록 순서대로 DB 반영
+        int displayOrder = 1;
+
+        for (HashMap<String, Object> img : requestImageList) {
+
+            Object imageId = img.get("imageId");
+
+            if (imageId instanceof Number) {
+
+                Long id = ((Number) imageId).longValue();
+
+                if (keepImageIdSet.contains(id)) {
+
+                    HashMap<String, Object> orderMap = new HashMap<String, Object>();
+                    orderMap.put("postId", map.get("postId"));
+                    orderMap.put("imageId", id);
+                    orderMap.put("displayOrder", displayOrder);
+
+                    communityMapper.updatePostImageDisplayOrder(orderMap);
+                }
+
+            } else if (imageId == null || "null".equals(String.valueOf(imageId))) {
+
+                img.put("postId", map.get("postId"));
+                img.put("imageType", "DETAIL");
+                img.put("displayOrder", displayOrder);
+
+                communityMapper.insertPostImage(img);
+            }
+
+            displayOrder++;
+        }
+
+        // 기존 Cloudinary 이미지: DB 커밋 성공 후 삭제 예약
+        if (!deleteImageList.isEmpty()) {
+            cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
+        }
+
+        // 최종 저장된 이미지 목록 조회
+        return communityMapper.selectPostImageListByPostId(map);
     }
 
 }

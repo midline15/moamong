@@ -3,11 +3,23 @@
 <mapper namespace="com.mori.moamong.common.mapper.FileMapper">
 
     <!-- 이미지 주소가 연결된 곳이 있는지 (내가 쓰는 공지, 1:1문의, 커뮤니티만 확인) -->
+    <!-- Cloudinary 이미지가 DB에 연결되어 있는지 확인 -->
     <select id="selectImageUsedCnt" resultType="int">
         SELECT
-            (SELECT COUNT(*) FROM NOTICE_IMAGE WHERE IMAGE_URL = #{url})
-          + (SELECT COUNT(*) FROM INQ_IMAGE WHERE IMAGE_URL = #{url})
-          + (SELECT COUNT(*) FROM COMMUNITY_IMAGE WHERE IMAGE_URL = #{url})
+            (SELECT COUNT(*) FROM NOTICE_IMAGE
+            WHERE CLOUDINARY_PUBLIC_ID = #{cloudinaryPublicId})
+        + (SELECT COUNT(*) FROM INQ_IMAGE
+            WHERE CLOUDINARY_PUBLIC_ID = #{cloudinaryPublicId})
+        + (SELECT COUNT(*) FROM COMMUNITY_IMAGE
+            WHERE CLOUDINARY_PUBLIC_ID = #{cloudinaryPublicId})
+        + (SELECT COUNT(*) FROM EVENT_IMAGE
+            WHERE CLOUDINARY_PUBLIC_ID = #{cloudinaryPublicId})
+        + (SELECT COUNT(*) FROM PRODUCT_IMAGE
+            WHERE CLOUDINARY_PUBLIC_ID = #{cloudinaryPublicId})
+        + (SELECT COUNT(*) FROM PACKAGE_IMAGE
+            WHERE CLOUDINARY_PUBLIC_ID = #{cloudinaryPublicId})
+        + (SELECT COUNT(*) FROM REVIEW_IMAGE
+            WHERE CLOUDINARY_PUBLIC_ID = #{cloudinaryPublicId})
     </select>
 
 </mapper>

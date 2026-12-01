@@ -1,21 +1,18 @@
 package com.mori.moamong.event.controller;
 
-import lombok.RequiredArgsConstructor;
-
 import java.util.HashMap;
-
-import jakarta.servlet.http.HttpSession;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.RequestMethod;
 
 import com.google.gson.Gson;
 import com.mori.moamong.event.service.EventService;
 
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -23,15 +20,9 @@ import lombok.RequiredArgsConstructor;
 public class EventController {
     private final EventService eventService;
 
-    // 관리자 여부: 로그인 세션에 role 값 ADMIN이 있으면 관리자
+    // 관리자 여부: 로그인 세션의 sessionRole 값이 ADMIN이면 관리자
     private boolean isAdmin(HttpSession session) {
-        java.util.Enumeration<String> names = session.getAttributeNames();
-        while (names.hasMoreElements()) {
-            Object v = session.getAttribute(names.nextElement());
-            if (v != null && "ADMIN".equals(String.valueOf(v).trim()))
-                return true;
-        }
-        return false;
+        return "ADMIN".equals(session.getAttribute("sessionRole"));
     }
 
     // 이벤트 목록 페이지
