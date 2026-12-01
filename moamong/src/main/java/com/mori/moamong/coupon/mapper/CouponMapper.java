@@ -45,4 +45,23 @@ public interface CouponMapper {
 	int revokeMemberCoupon(HashMap<String, Object> map);
 
 	int revokeAllMemberCoupon(HashMap<String, Object> map);
+
+
+
+    // 웰컴쿠폰 자동 발급
+    List<HashMap<String, Object>> selectSignupCouponList();
+
+    int insertSignupCoupon(HashMap<String, Object> map);
+
+    // 회원 등급별 회원 수 조회
+    int selectGradeMemberCount(HashMap<String, Object> map);
+
+    // 선택한 회원 등급에게 쿠폰 발급
+    int insertCouponGradeMember(HashMap<String, Object> map);
+
+    // 선택한 등급 회원 목록 조회 (알림 발송용)
+    List<HashMap<String, Object>> selectGradeMemberList(HashMap<String, Object> map);
+
+
+
 }

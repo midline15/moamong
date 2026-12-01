@@ -31,9 +31,6 @@
                     <h3>매출통계</h3>
                 </div>
 
-                <div class="breadcrumb">
-                    매출통계
-                </div>
 
                 <div class="content-area">
 

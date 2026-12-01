@@ -116,6 +116,8 @@ public class AdminController {
 		return "/admin/coupon/view";
 	}
 
+
+
 	// 관리자 콘솔 - 관리자 이벤트 목록
 	@RequestMapping("/admin/event/list.do")
 	public String eventlist() {
