@@ -227,27 +227,33 @@
 	</delete>
 
 	<!-- 11. 회원 주문 목록 조회 -->
-	<select id="selectOrderList" parameterType="long" resultType="hashmap">
-		SELECT
-			order_id AS orderId,
-			order_number AS orderNumber,
-			recipient_name AS recipientName,
-			recipient_phone AS recipientPhone,
-			postal_code AS postalCode,
-			address_default AS addressDefault,
-			IFNULL(address_detail, '') AS addressDetail,
-			total_product_amount AS totalProductAmount,
-			total_additional_amount AS totalAdditionalAmount,
-			discount_amount AS discountAmount,
-			used_point AS usedPoint,
-			shipping_fee AS shippingFee,
-			final_amount AS finalAmount,
-			order_status AS orderStatus,
-			DATE_FORMAT(DATE_ADD(ordered_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS orderedAt
-		FROM ORDERS
-		WHERE member_id = #{memberId}
-		ORDER BY order_id DESC
-	</select>
+    <select id="selectOrderList" parameterType="long" resultType="hashmap">
+        SELECT
+            O.order_id AS orderId,
+            O.order_number AS orderNumber,
+            O.recipient_name AS recipientName,
+            O.recipient_phone AS recipientPhone,
+            O.postal_code AS postalCode,
+            O.address_default AS addressDefault,
+            IFNULL(O.address_detail, '') AS addressDetail,
+            O.total_product_amount AS totalProductAmount,
+            O.total_additional_amount AS totalAdditionalAmount,
+            O.discount_amount AS discountAmount,
+            O.used_point AS usedPoint,
+            O.shipping_fee AS shippingFee,
+            O.final_amount AS finalAmount,
+            O.order_status AS orderStatus,
+            DATE_FORMAT(
+                DATE_ADD(O.ordered_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s'
+            ) AS orderedAt,
+            S.shipment_id AS shipmentId
+        FROM ORDERS O
+        LEFT JOIN SHIPMENT S
+            ON O.order_id = S.order_id
+        WHERE O.member_id = #{memberId}
+        ORDER BY O.order_id DESC
+    </select>
 
 	<!-- 12. 주문 단건 상세 조회 -->
 	<select id="selectOrderOne" resultType="hashmap">
@@ -671,7 +677,7 @@
         WHERE order_item_id = #{orderItemId}
     </update>
 
-    <!-- 관리자 전체 주문 목록 조회 (오래된 주문순, 페이징) -->
+    <!-- 관리자 전체 주문 목록 조회 -->
     <select id="selectAdminOrderList" parameterType="hashmap" resultType="Order">
         SELECT
             O.order_id,
@@ -689,11 +695,15 @@
             O.shipping_fee,
             O.final_amount,
             O.order_status,
+            C.cancel_id,
             DATE_FORMAT(
                 DATE_ADD(O.ordered_at, INTERVAL 9 HOUR),
                 '%Y-%m-%d %H:%i:%s'
             ) AS ordered_at
         FROM ORDERS O
+        LEFT JOIN ORDER_CANCEL C
+            ON O.order_id = C.order_id
+            AND C.cancel_status = 'REQUESTED'
         WHERE 1 = 1
         <if test="searchStatus != null and searchStatus != ''">
             AND O.order_status = #{searchStatus}
@@ -749,11 +759,66 @@
     <select id="selectAdminOrderStats" resultType="OrderStats">
         SELECT
             COUNT(*) AS totalCount,
-            SUM(CASE WHEN order_status = 'PAID' THEN 1 ELSE 0 END) AS paidCount,
-            SUM(CASE WHEN order_status = 'PREPARING' THEN 1 ELSE 0 END) AS readyCount,
-            SUM(CASE WHEN order_status = 'SHIPPING' THEN 1 ELSE 0 END) AS shippingCount
+
+            SUM(CASE WHEN order_status = 'PAID'
+                THEN 1 ELSE 0 END) AS paidCount,
+
+            SUM(CASE WHEN order_status = 'PREPARING'
+                THEN 1 ELSE 0 END) AS readyCount,
+
+            SUM(CASE WHEN order_status = 'CANCEL_REQUESTED'
+                THEN 1 ELSE 0 END) AS cancelRequestedCount,
+
+            SUM(CASE WHEN order_status = 'SHIPPING'
+                THEN 1 ELSE 0 END) AS shippingCount,
+
+            SUM(CASE WHEN order_status = 'DELIVERED'
+                THEN 1 ELSE 0 END) AS deliveredCount,
+
+            SUM(CASE WHEN order_status = 'CANCELED'
+                THEN 1 ELSE 0 END) AS canceledCount,
+
+            SUM(CASE WHEN order_status = 'RETURNED'
+                THEN 1 ELSE 0 END) AS returnedCount
+
         FROM ORDERS
     </select>
+
+    <!-- 취소 요청 및 주문 정보 조회 -->
+    <select id="selectOrderCancelOne"
+            parameterType="long"
+            resultType="hashmap">
+        SELECT
+            C.cancel_id AS cancelId,
+            C.order_id AS orderId,
+            C.cancel_reason AS cancelReason,
+            C.cancel_status AS cancelStatus,
+            C.cancel_amount AS cancelAmount,
+
+            O.member_id AS memberId,
+            O.order_number AS orderNumber,
+            O.order_status AS orderStatus,
+            O.final_amount AS finalAmount,
+            O.used_point AS usedPoint
+
+        FROM ORDER_CANCEL C
+        JOIN ORDERS O
+            ON C.order_id = O.order_id
+        WHERE C.cancel_id = #{_parameter}
+    </select>
+
+
+    <!-- 취소 요청 상태 및 관리자 처리 정보 수정 -->
+    <update id="updateOrderCancelStatus" parameterType="hashmap">
+        UPDATE ORDER_CANCEL
+        SET
+            cancel_status = #{cancelStatus},
+            admin_id = #{adminId},
+            processed_at = NOW(),
+            admin_memo = #{adminMemo}
+        WHERE cancel_id = #{cancelId}
+        AND cancel_status = 'REQUESTED'
+    </update>
     
    	<!-- ==================== 5. 쿠폰 / 포인트 주문 연동 ==================== -->
 
@@ -841,6 +906,4 @@
         WHERE member_coupon_id = #{memberCouponId}
           AND coupon_status = 'USED'
     </update>
-    
-    
 </mapper>

@@ -123,7 +123,7 @@ public interface OrderMapper {
     List<Order> selectAdminOrderList(HashMap<String, Object> map);
 
     // 관리자 전체 주문 개수 조회
-    int selectAdminOrderCount();
+    int selectAdminOrderCount(HashMap<String, Object> map);
 
     // 관리자 주문 상태 변경
     int updateAdminOrderStatus(HashMap<String, Object> map);
@@ -133,7 +133,7 @@ public interface OrderMapper {
 
     // 주문 통계 조회
     OrderStats selectAdminOrderStats();
-    
+
     // ==================== 5. 쿠폰 / 포인트 주문 연동 ====================
     List<HashMap<String, Object>> selectAvailableMemberCoupons(Long memberId);
 
@@ -147,5 +147,11 @@ public interface OrderMapper {
     HashMap<String, Object> selectOrderCouponByOrderId(Long orderId);
 
     int restoreMemberCoupon(Long memberCouponId);
+
+    // 취소 요청 단건 조회
+    HashMap<String, Object> selectOrderCancelOne(Long cancelId);
+
+    // 취소 요청 상태 및 관리자 처리 정보 수정
+    int updateOrderCancelStatus(HashMap<String, Object> map);
 
 }

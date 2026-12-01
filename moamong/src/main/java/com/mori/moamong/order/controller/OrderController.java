@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.google.gson.Gson;
 import com.mori.moamong.order.service.OrderService;
 
 import jakarta.servlet.http.HttpSession;
@@ -365,21 +366,27 @@ public class OrderController {
     @RequestMapping(value = "/admin/order/updateStatus.dox", method = RequestMethod.POST)
     @ResponseBody
     public HashMap<String, Object> updateAdminOrderStatus(
-            @RequestParam("orderId") Long orderId,
+            @RequestParam("orderIds") List<Long> orderIds,
             @RequestParam("orderStatus") String orderStatus,
             HttpSession session) {
 
         HashMap<String, Object> result = new HashMap<>();
 
         try {
-            // 관리자 권한 확인
+
             if (!"ADMIN".equals(session.getAttribute("sessionRole"))) {
                 result.put("result", "fail");
                 result.put("message", "관리자 권한이 필요합니다.");
                 return result;
             }
 
-            orderService.updateAdminOrderStatus(orderId, orderStatus);
+            if (orderIds == null || orderIds.isEmpty()) {
+                result.put("result", "fail");
+                result.put("message", "주문을 선택해 주세요.");
+                return result;
+            }
+
+            orderService.updateAdminOrderStatusList(orderIds, orderStatus);
 
             result.put("result", "success");
             result.put("message", "주문 상태가 변경되었습니다.");
@@ -417,5 +424,41 @@ public class OrderController {
         }
 
         return result;
+    }
+
+    // ==================== 관리자 주문 취소 승인 / 거절 ====================
+    @RequestMapping(value = "/admin/order/processCancel.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String processOrderCancel(
+            @RequestParam HashMap<String, Object> map,
+            HttpSession session) {
+
+        HashMap<String, Object> resultMap = new HashMap<>();
+
+        try {
+            // 관리자 로그인 확인
+            if (session.getAttribute("sessionId") == null
+                    || !"ADMIN".equals(session.getAttribute("sessionRole"))) {
+
+                resultMap.put("result", "fail");
+                resultMap.put("message", "관리자만 처리할 수 있습니다.");
+
+                return new Gson().toJson(resultMap);
+            }
+
+            // 관리자 ID 전달
+            map.put("adminId", session.getAttribute("sessionId"));
+
+            // 취소 승인 / 거절 처리
+            resultMap = orderService.processOrderCancel(map);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            resultMap.put("result", "fail");
+            resultMap.put("message", "주문 취소 처리 중 오류가 발생했습니다.");
+        }
+
+        return new Gson().toJson(resultMap);
     }
 }

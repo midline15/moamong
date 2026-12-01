@@ -1,3 +1,4 @@
+
 /* 주문관리 페이지 */
 .order-content {
     padding: 30px;
@@ -14,16 +15,29 @@
 /* 주문 현황 */
 .order-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 15px;
     margin-bottom: 25px;
 }
 
+/* 통계 카드 */
 .order-stat {
     padding: 20px;
     background: #fff;
     border: 1px solid #e5e5e5;
     border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.order-stat:hover {
+    border-color: #E76F8A;
+    transform: translateY(-2px);
+}
+
+.order-stat.active {
+    border: 2px solid #E76F8A;
+    background: #FFF9FA;
 }
 
 .order-stat .stat-title {
@@ -110,6 +124,43 @@
     background: #f5f5f5;
 }
 
+/* 주문 목록 제목 및 일괄 처리 */
+.order-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.order-list-header h3 {
+    margin: 0;
+}
+
+.btn-bulk-shipment {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 5px;
+    background: #E76F8A;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-bulk-shipment:hover:not(:disabled) {
+    background: #C94F70;
+}
+
+.btn-bulk-shipment:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+.order-table input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
 /* 반응형 */
 @media (max-width: 1100px) {
     .order-stats {
@@ -122,5 +173,11 @@
 
     .order-table-wrap {
         overflow-x: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    .order-stats {
+        grid-template-columns: 1fr;
     }
 }

@@ -394,3 +394,75 @@
     border: 1px solid #EBE7DF;
 }
 .mp-heart { color: var(--mp-heart); font-size: 14px; }
+
+/* 배송조회 모달 */
+.shipment-modal {
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.shipment-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.shipment-modal-header h3 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.shipment-history-item {
+    display: flex;
+    gap: 14px;
+    position: relative;
+    padding-bottom: 24px;
+}
+
+.shipment-history-item:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 12px;
+    bottom: 0;
+    width: 2px;
+    background: var(--mp-border-deep);
+}
+
+.shipment-history-dot {
+    width: 12px;
+    height: 12px;
+    min-width: 12px;
+    border-radius: 50%;
+    background: var(--mp-point);
+    margin-top: 3px;
+    z-index: 1;
+}
+
+.shipment-history-content {
+    flex: 1;
+}
+
+.shipment-history-status {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.shipment-history-location {
+    font-size: 13px;
+    color: var(--mp-sub-text);
+    margin-bottom: 5px;
+}
+
+.shipment-history-date {
+    font-size: 12px;
+    color: #aaa;
+}
+
+.shipment-empty {
+    text-align: center;
+    padding: 35px 0;
+    color: var(--mp-sub-text);
+}

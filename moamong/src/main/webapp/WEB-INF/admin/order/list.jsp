@@ -41,32 +41,52 @@
                                 <!-- 주문 통계 -->
                                 <div class="order-stats">
 
-                                    <div class="order-stat">
+                                    <div class="order-stat" :class="{ active: searchStatus === '' }"
+                                        @click="fnFilterStatus('')">
                                         <div class="stat-title">전체 주문</div>
-                                        <div class="stat-count">
-                                            {{ orderStats.totalCount }}건
-                                        </div>
+                                        <div class="stat-count">{{ orderStats.totalCount }}건</div>
                                     </div>
 
-                                    <div class="order-stat">
+                                    <div class="order-stat" :class="{ active: searchStatus === 'PAID' }"
+                                        @click="fnFilterStatus('PAID')">
                                         <div class="stat-title">결제 완료</div>
-                                        <div class="stat-count">
-                                            {{ orderStats.paidCount }}건
-                                        </div>
+                                        <div class="stat-count">{{ orderStats.paidCount }}건</div>
                                     </div>
 
-                                    <div class="order-stat">
-                                        <div class="stat-title">배송 준비</div>
-                                        <div class="stat-count">
-                                            {{ orderStats.readyCount }}건
-                                        </div>
+                                    <div class="order-stat" :class="{ active: searchStatus === 'PREPARING' }"
+                                        @click="fnFilterStatus('PREPARING')">
+                                        <div class="stat-title">상품 준비 중</div>
+                                        <div class="stat-count">{{ orderStats.readyCount }}건</div>
                                     </div>
 
-                                    <div class="order-stat">
+                                    <div class="order-stat" :class="{ active: searchStatus === 'CANCEL_REQUESTED' }"
+                                        @click="fnFilterStatus('CANCEL_REQUESTED')">
+                                        <div class="stat-title">취소 승인 대기</div>
+                                        <div class="stat-count">{{ orderStats.cancelRequestedCount }}건</div>
+                                    </div>
+
+                                    <div class="order-stat" :class="{ active: searchStatus === 'SHIPPING' }"
+                                        @click="fnFilterStatus('SHIPPING')">
                                         <div class="stat-title">배송 중</div>
-                                        <div class="stat-count">
-                                            {{ orderStats.shippingCount }}건
-                                        </div>
+                                        <div class="stat-count">{{ orderStats.shippingCount }}건</div>
+                                    </div>
+
+                                    <div class="order-stat" :class="{ active: searchStatus === 'DELIVERED' }"
+                                        @click="fnFilterStatus('DELIVERED')">
+                                        <div class="stat-title">배송 완료</div>
+                                        <div class="stat-count">{{ orderStats.deliveredCount }}건</div>
+                                    </div>
+
+                                    <div class="order-stat" :class="{ active: searchStatus === 'CANCELED' }"
+                                        @click="fnFilterStatus('CANCELED')">
+                                        <div class="stat-title">취소 완료</div>
+                                        <div class="stat-count">{{ orderStats.canceledCount }}건</div>
+                                    </div>
+
+                                    <div class="order-stat" :class="{ active: searchStatus === 'RETURNED' }"
+                                        @click="fnFilterStatus('RETURNED')">
+                                        <div class="stat-title">반품 완료</div>
+                                        <div class="stat-count">{{ orderStats.returnedCount }}건</div>
                                     </div>
 
                                 </div>
@@ -81,6 +101,7 @@
                                         <option value="">전체 상태</option>
                                         <option value="PAID">결제 완료</option>
                                         <option value="PREPARING">상품 준비 중</option>
+                                        <option value="CANCEL_REQUESTED">취소 승인 대기</option>
                                         <option value="SHIPPING">배송 중</option>
                                         <option value="DELIVERED">배송 완료</option>
                                         <option value="CANCELED">취소</option>
@@ -100,7 +121,15 @@
                                 <!-- 주문 목록 -->
                                 <div class="order-list">
 
-                                    <h3>주문 목록</h3>
+                                    <div class="order-list-header">
+                                        <h3>주문 목록</h3>
+
+                                        <button class="btn-bulk-shipment"
+                                            @click="fnUpdateOrderStatus(selectedOrderIds, 'PREPARING')"
+                                            :disabled="selectedOrderIds.length === 0">
+                                            선택 주문 상품 준비 ({{ selectedOrderIds.length }})
+                                        </button>
+                                    </div>
 
                                     <div class="order-table-wrap">
 
@@ -108,6 +137,10 @@
 
                                             <thead>
                                                 <tr>
+                                                    <th>
+                                                        <input type="checkbox" :checked="isAllPaidSelected"
+                                                            @change="fnToggleAllPaid">
+                                                    </th>
                                                     <th>주문번호</th>
                                                     <th>수령인</th>
                                                     <th>연락처</th>
@@ -121,6 +154,11 @@
                                             <tbody>
 
                                                 <tr v-for="order in orderList" :key="order.orderId">
+
+                                                    <td>
+                                                        <input v-if="order.orderStatus === 'PAID'" type="checkbox"
+                                                            v-model="selectedOrderIds" :value="order.orderId">
+                                                    </td>
 
                                                     <td>{{ order.orderNumber }}</td>
 
@@ -138,7 +176,8 @@
                                                     </td>
 
                                                     <td>
-                                                        <span class="order-status">
+                                                        <span class="order-status"
+                                                            :class="fnStatusClass(order.orderStatus)">
                                                             {{ fnStatusName(order.orderStatus) }}
                                                         </span>
                                                     </td>
@@ -146,7 +185,7 @@
                                                     <td>
                                                         <!-- 결제 완료 상태: 상품 준비 버튼 -->
                                                         <button v-if="order.orderStatus === 'PAID'" class="btn-shipment"
-                                                            @click="fnUpdateOrderStatus(order, 'PREPARING')">
+                                                            @click="fnUpdateOrderStatus([order.orderId], 'PREPARING')">
                                                             상품 준비
                                                         </button>
 
@@ -155,12 +194,27 @@
                                                             class="btn-shipment" @click="fnCreateShipment(order)">
                                                             송장 등록
                                                         </button>
+
+                                                        <!-- 취소 승인 요청 상태 -->
+                                                        <template v-if="order.orderStatus === 'CANCEL_REQUESTED'">
+
+                                                            <button class="btn-shipment"
+                                                                @click="fnProcessCancel(order, 'APPROVE')">
+                                                                취소 승인
+                                                            </button>
+
+                                                            <button class="btn-cancel"
+                                                                @click="fnProcessCancel(order, 'REJECT')">
+                                                                취소 거절
+                                                            </button>
+
+                                                        </template>
                                                     </td>
 
                                                 </tr>
 
                                                 <tr v-if="orderList.length === 0">
-                                                    <td colspan="7">
+                                                    <td colspan="8">
                                                         조회된 주문이 없습니다.
                                                     </td>
                                                 </tr>
@@ -291,7 +345,11 @@
                         totalCount: 0,
                         paidCount: 0,
                         readyCount: 0,
-                        shippingCount: 0
+                        cancelRequestedCount: 0,
+                        shippingCount: 0,
+                        deliveredCount: 0,
+                        canceledCount: 0,
+                        returnedCount: 0
                     },
 
                     // 배송 생성 대상 주문
@@ -301,9 +359,9 @@
                     trackingNumber: "",
 
                     // 배송 정보 확인창
-                    showShipmentModal: false
+                    showShipmentModal: false,
 
-
+                    selectedOrderIds: [],
 
                 };
 
@@ -343,6 +401,25 @@
 
                     return pages;
 
+                },
+
+                // 현재 페이지의 결제 완료 주문 ID
+                paidOrderIds() {
+
+                    return this.orderList
+                        .filter(order => order.orderStatus === 'PAID')
+                        .map(order => order.orderId);
+
+                },
+
+                // 현재 페이지의 결제 완료 주문 전체 선택 여부
+                isAllPaidSelected() {
+
+                    return this.paidOrderIds.length > 0
+                        && this.paidOrderIds.every(id =>
+                            this.selectedOrderIds.includes(id)
+                        );
+
                 }
 
             },
@@ -377,9 +454,7 @@
 
                                 self.orderList = data.list || [];
                                 self.totalCount = Number(data.totalCount) || 0;
-
-                                self.orderStats =
-                                    data.stats || self.orderStats;
+                                self.selectedOrderIds = [];
 
                             } else {
 
@@ -396,6 +471,15 @@
                         }
 
                     });
+
+                },
+                // 통계 카드 클릭 시 상태 필터
+                fnFilterStatus(status) {
+
+                    this.searchStatus = status;
+                    this.currentPage = 1;
+
+                    this.fnList();
 
                 },
 
@@ -458,9 +542,11 @@
 
                         PAID: "결제 완료",
                         PREPARING: "상품 준비 중",
+                        CANCEL_REQUESTED: "취소 승인 대기",
                         SHIPPING: "배송 중",
                         DELIVERED: "배송 완료",
-                        CANCELED: "취소"
+                        CANCELED: "취소",
+                        RETURNED: "반품"
 
                     };
 
@@ -475,9 +561,11 @@
 
                         PAID: "paid",
                         PREPARING: "preparing",
+                        CANCEL_REQUESTED: "cancel_requested",
                         SHIPPING: "shipping",
                         DELIVERED: "delivered",
-                        CANCELED: "canceled"
+                        CANCELED: "canceled",
+                        RETURNED: "returned"
 
                     };
 
@@ -492,13 +580,18 @@
 
                 },
 
-                // 주문 상태 변경
-                fnUpdateOrderStatus(order, status) {
+                // 주문 상태 변경 (단건 / 일괄 공통)
+                fnUpdateOrderStatus(orderIds, status) {
 
                     let self = this;
 
-                    let message = status === "PREPARING"
-                        ? "상품 준비 상태로 변경하시겠습니까?"
+                    if (orderIds.length === 0) {
+                        alert("주문을 선택해 주세요.");
+                        return;
+                    }
+
+                    let message = orderIds.length > 1
+                        ? `${orderIds.length}건의 주문을 상품 준비 상태로 변경하시겠습니까?`
                         : "주문 상태를 변경하시겠습니까?";
 
                     if (!confirm(message)) {
@@ -509,16 +602,27 @@
                         url: "/admin/order/updateStatus.dox",
                         type: "POST",
                         dataType: "json",
+                        traditional: true,
                         data: {
-                            orderId: order.orderId,
+                            orderIds: orderIds,
                             orderStatus: status
                         },
 
                         success: function (res) {
 
                             if (res.result === "success") {
-                                alert("상품 준비 상태로 변경되었습니다.");
+
+                                alert("주문 상태가 변경되었습니다.");
+
+                                // 선택 주문 초기화
+                                self.selectedOrderIds = [];
+
+                                // 현재 페이지, 검색어, 필터 유지하면서 목록 갱신
                                 self.fnList();
+
+                                // 통계 갱신
+                                self.fnGetOrderStats();
+
                             } else {
                                 alert(res.message || "주문 상태 변경에 실패했습니다.");
                             }
@@ -592,7 +696,79 @@
                             alert("배송 등록 중 오류가 발생했습니다.");
                         }
                     });
-                }
+                },
+                // 주문 취소 승인 / 거절
+                fnProcessCancel(order, action) {
+
+                    let self = this;
+
+                    if (!order.cancelId) {
+                        alert("취소 요청 정보를 찾을 수 없습니다.");
+                        return;
+                    }
+
+                    let message = action === "APPROVE"
+                        ? "해당 주문의 취소를 승인하시겠습니까?"
+                        : "해당 주문의 취소 요청을 거절하시겠습니까?";
+
+                    if (!confirm(message)) {
+                        return;
+                    }
+
+                    let adminMemo = prompt("관리자 처리 메모를 입력하세요.");
+
+                    if (adminMemo === null) {
+                        return;
+                    }
+
+                    $.ajax({
+                        url: "/admin/order/processCancel.dox",
+                        type: "POST",
+                        dataType: "json",
+                        data: {
+                            cancelId: order.cancelId,
+                            action: action,
+                            adminMemo: adminMemo
+                        },
+
+                        success: function (res) {
+
+                            if (res.result === "success") {
+                                alert(res.message);
+                                self.fnList();
+                            } else {
+                                alert(res.message || "취소 요청 처리에 실패했습니다.");
+                            }
+
+                        },
+
+                        error: function () {
+                            alert("서버 통신 오류");
+                        }
+                    });
+                },
+
+                // 현재 페이지의 결제 완료 주문 전체 선택 / 해제
+                fnToggleAllPaid(event) {
+
+                    if (event.target.checked) {
+
+                        this.selectedOrderIds = [
+                            ...new Set([
+                                ...this.selectedOrderIds,
+                                ...this.paidOrderIds
+                            ])
+                        ];
+
+                    } else {
+
+                        this.selectedOrderIds = this.selectedOrderIds.filter(
+                            id => !this.paidOrderIds.includes(id)
+                        );
+
+                    }
+
+                },
 
             },
 

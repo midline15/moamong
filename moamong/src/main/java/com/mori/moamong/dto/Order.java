@@ -21,4 +21,6 @@ public class Order {
     private String orderStatus;
     private String orderedAt;
     private String updatedAt;
+
+    private Long cancelId;
 }

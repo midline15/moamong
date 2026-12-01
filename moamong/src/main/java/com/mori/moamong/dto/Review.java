@@ -22,6 +22,9 @@ public class Review {
 
     // 상품명
     private String productName;
+
+    // 작성자 이름
+    private String memberName;
     
     // 상품 썸네일
     private String productThumb;
