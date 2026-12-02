@@ -58,4 +58,10 @@ public interface ProductMapper {
 
 	// 고객용 상품 상세 조회
 	Product selectCustomerProductInfo(HashMap<String, Object> map);
+
+	// 패키지 구성 상품 선택용 목록
+	List<Product> selectPackageProductList(HashMap<String, Object> map);
+
+	// 패키지 구성 상품 선택용 전체 개수
+	int selectPackageProductCount(HashMap<String, Object> map);
 }

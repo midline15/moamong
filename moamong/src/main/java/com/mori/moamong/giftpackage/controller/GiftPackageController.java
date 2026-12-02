@@ -164,7 +164,10 @@ public class GiftPackageController {
 		HashMap<String, Object> result = new HashMap<>();
 
 		result.put("info", giftPackageService.getAdminPackageInfo(map));
-		result.put("packageItemList", giftPackageService.getPackageItemList(map));
+
+		// 관리자 전용 상품 상태 및 재고 포함 조회
+		result.put("packageItemList", giftPackageService.getAdminPackageItemList(map));
+
 		result.put("packageItemOptionList", giftPackageService.getPackageItemOptionList(map));
 		result.put("packageExtraList", giftPackageService.getPackageExtraList(map));
 		result.put("packageExtraOptionList", giftPackageService.getPackageExtraOptionList(map));

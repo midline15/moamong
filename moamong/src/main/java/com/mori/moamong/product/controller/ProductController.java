@@ -182,8 +182,6 @@ public class ProductController {
 			@RequestParam(value = "productImageList", required = false) MultipartFile[] productImageList,
 			@RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage) throws Exception {
 
-
-
 		HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
 		// 상품 등록 및 이미지 업로드 처리
@@ -225,6 +223,33 @@ public class ProductController {
 
 		result.put("productList", productService.getAdminProductList(map));
 		result.put("totalCount", productService.getAdminProductCount(map));
+
+		return result;
+	}
+
+	// 관리자 패키지 - 구성 상품 선택용 조회
+	@ResponseBody
+	@RequestMapping(value = "/admin/product/package-option/list.dox", method = RequestMethod.POST)
+	public HashMap<String, Object> packageOptionProductList(@RequestParam HashMap<String, Object> map) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		int page = Integer.parseInt(map.getOrDefault("page", "1").toString());
+		int pageSize = Integer.parseInt(map.getOrDefault("pageSize", "10").toString());
+
+		if (page < 1) {
+			page = 1;
+		}
+
+		if (pageSize < 1) {
+			pageSize = 10;
+		}
+
+		map.put("pageSize", pageSize);
+		map.put("offset", (page - 1) * pageSize);
+
+		result.put("productList", productService.getPackageProductList(map));
+		result.put("totalCount", productService.getPackageProductCount(map));
 
 		return result;
 	}
@@ -293,6 +318,20 @@ public class ProductController {
 			result.put("result", "fail");
 			result.put("msg", "상품 삭제에 실패했습니다. 이미 삭제되었거나 상품 정보가 없습니다.");
 		}
+
+		return result;
+	}
+
+	// 관리자 상품 상세 정보 조회
+	@ResponseBody
+	@RequestMapping(value = "/admin/product/view.dox", method = RequestMethod.POST)
+	public HashMap<String, Object> adminProductView(@RequestParam HashMap<String, Object> map) {
+
+		HashMap<String, Object> result = new HashMap<>();
+
+		Product info = productService.getProductInfo(map);
+
+		result.put("info", info);
 
 		return result;
 	}

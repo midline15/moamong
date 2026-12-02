@@ -623,15 +623,13 @@ public class ProductService {
 				}
 			}
 
-			// 재고에 따른 상품 상태 변경
+			// 재고가 0이면 판매중 상태만 자동 품절 처리
 			int stockQuantity = Integer.parseInt(map.get("stockQuantity").toString());
 
 			String productStatus = map.get("productStatus").toString();
 
 			if (stockQuantity <= 0 && "SELLING".equals(productStatus)) {
-				map.put("productStatus", "SOLD_OUT");
-			} else if (stockQuantity > 0 && "SOLD_OUT".equals(productStatus)) {
-				map.put("productStatus", "SELLING");
+			    map.put("productStatus", "SOLD_OUT");
 			}
 
 			// 상품 정보 수정
@@ -697,6 +695,44 @@ public class ProductService {
 
 		return totalCount;
 	}
+	
+
+	// 패키지 구성 상품 선택용 목록 조회
+	public List<Product> getPackageProductList(HashMap<String, Object> map) {
+
+		List<Product> list = new ArrayList<>();
+
+		try {
+
+			int pageSize = Integer.parseInt(map.getOrDefault("pageSize", "10").toString());
+			int offset = Integer.parseInt(map.getOrDefault("offset", "0").toString());
+
+			map.put("pageSize", pageSize);
+			map.put("offset", offset);
+
+			list = productMapper.selectPackageProductList(map);
+
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+		}
+
+		return list;
+	}
+
+	// 패키지 구성 상품 선택용 전체 개수 조회
+	public int getPackageProductCount(HashMap<String, Object> map) {
+
+		int totalCount = 0;
+
+		try {
+			totalCount = productMapper.selectPackageProductCount(map);
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+		}
+
+		return totalCount;
+	}
+
 
 	// 상품 상태값 검증
 	private void validateProductStatus(HashMap<String, Object> map, boolean allowDelete) {
