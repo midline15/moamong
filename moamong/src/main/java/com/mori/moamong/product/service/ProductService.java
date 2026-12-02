@@ -31,6 +31,34 @@ public class ProductService {
     // Cloudinary 이미지 업로드 및 삭제를 담당하는 서비스
     private final CloudinaryService cloudinaryService;
 
+    // 전체 상품 목록 조회
+    public List<Product> getProductListAll(HashMap<String, Object> map) {
+        List<Product> list = new ArrayList<>();
+        try {
+            int limit = Integer.parseInt(map.get("limit").toString());
+            int offset = Integer.parseInt(map.get("offset").toString());
+        
+            map.put("limit", limit);
+            map.put("offset", offset);
+        
+            list = productMapper.selectProductListAll(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+        return list;
+    }
+    
+    // 전체 상품 개수 조회 (페이징 계산용)
+    public int getProductCountAll(HashMap<String, Object> map) {
+        int totalCount = 0;
+        try {
+            totalCount = productMapper.selectProductCountAll(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+        return totalCount;
+    }
+
     // 메인 카테고리에 해당하는 상품 목록 조회
     public List<Product> getProductListByMainCategory(HashMap<String, Object> map) {
         List<Product> list = new ArrayList<>();
