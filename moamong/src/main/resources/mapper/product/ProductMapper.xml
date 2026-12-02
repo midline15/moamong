@@ -310,5 +310,73 @@
 			</if>
 		</where>
 	</select>
+	
+	
+    <!-- 패키지 구성 상품 선택용 목록 -->
+    <select id="selectPackageProductList"
+            parameterType="hashmap"
+            resultType="com.mori.moamong.dto.Product">
+        SELECT
+            P.PRODUCT_ID AS productId,
+            P.CATEGORY_ID AS categoryId,
+            P.PRODUCT_NAME AS productName,
+            P.PRICE AS price,
+            P.STOCK_QUANTITY AS stockQuantity,
+            P.PRODUCT_STATUS AS productStatus,
+            C.PARENT_CATEGORY_ID AS parentCategoryId,
+            PC.CATEGORY_NAME AS mainCategoryName,
+            C.CATEGORY_NAME AS subCategoryName,
+            (
+                SELECT PI.IMAGE_URL
+                FROM PRODUCT_IMAGE PI
+                WHERE PI.PRODUCT_ID = P.PRODUCT_ID
+                  AND PI.IMAGE_TYPE = 'THUMBNAIL'
+                LIMIT 1
+            ) AS thumbnailUrl
+        FROM PRODUCT P
+        JOIN CATEGORY C
+            ON P.CATEGORY_ID = C.CATEGORY_ID
+        JOIN CATEGORY PC
+            ON C.PARENT_CATEGORY_ID = PC.CATEGORY_ID
+        WHERE P.PRODUCT_STATUS = 'SELLING'
+          AND P.STOCK_QUANTITY > 0
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="searchType == 'productId'">
+                    AND CAST(P.PRODUCT_ID AS CHAR)
+                    LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <otherwise>
+                    AND P.PRODUCT_NAME
+                    LIKE CONCAT('%', #{keyword}, '%')
+                </otherwise>
+            </choose>
+        </if>
+        ORDER BY P.CREATED_AT DESC, P.PRODUCT_ID DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <!-- 패키지 구성 상품 선택용 전체 개수 -->
+    <select id="selectPackageProductCount"
+            parameterType="hashmap"
+            resultType="int">
+        SELECT COUNT(*)
+        FROM PRODUCT P
+        WHERE P.PRODUCT_STATUS = 'SELLING'
+          AND P.STOCK_QUANTITY > 0
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="searchType == 'productId'">
+                    AND CAST(P.PRODUCT_ID AS CHAR)
+                    LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <otherwise>
+                    AND P.PRODUCT_NAME
+                    LIKE CONCAT('%', #{keyword}, '%')
+                </otherwise>
+            </choose>
+        </if>
+    </select>
+
 
 </mapper>

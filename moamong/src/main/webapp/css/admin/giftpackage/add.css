@@ -662,3 +662,52 @@
 .admin-package-add .extra-box .package-table {
 	margin-bottom: 12px;
 }
+
+/* 판매 불가 구성 상품 */
+.unavailable-warning {
+	padding: 18px 20px;
+	margin-bottom: 20px;
+	border: 1px solid #e0a0a0;
+	background: #fff4f4;
+	color: #a52a2a;
+	border-radius: 6px;
+}
+
+.unavailable-warning strong {
+	display: block;
+	margin-bottom: 8px;
+}
+
+.unavailable-warning p {
+	margin: 0 0 12px;
+}
+
+.unavailable-warning a {
+	color: #a52a2a;
+	font-weight: 600;
+	text-decoration: underline;
+}
+
+/* 판매 불가 상품 행 */
+.package-table tr.unavailable-product {
+	background: repeating-linear-gradient(
+		135deg,
+		#fff0f0,
+		#fff0f0 8px,
+		#ffe0e0 8px,
+		#ffe0e0 16px
+	);
+}
+
+.package-table tr.unavailable-product td {
+	color: #b42318;
+}
+
+/* 판매 불가 상품이 있으면 수정 불가 */
+.btn-submit:disabled {
+	background: #999;
+	border-color: #999;
+	color: #fff;
+	cursor: not-allowed;
+	opacity: 0.6;
+}
