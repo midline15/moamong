@@ -11,6 +11,7 @@
 		category_id,
 		category_name,
 		price,
+		productStatus,
 		thumbnailUrl
 		FROM (
 		SELECT
@@ -19,6 +20,7 @@
 		p.category_id,
 		c.category_name,
 		p.price,
+		p.product_status AS productStatus,
 		(
 		SELECT pi.image_url
 		FROM PRODUCT_IMAGE pi
@@ -40,33 +42,34 @@
 		ORDER BY category_id, rowNum
 	</select>
 
-    <!-- 전체 상품 목록 (최신순, 페이징) -->
-    <select id="selectProductListAll" resultType="Product">
-        SELECT
-            p.product_id,
-            p.product_name,
-            p.category_id,
-            p.price,
-            (
-                SELECT pi.image_url
-                FROM PRODUCT_IMAGE pi
-                WHERE pi.product_id = p.product_id
-                  AND pi.image_type = 'THUMBNAIL'
-                ORDER BY pi.display_order ASC, pi.image_id ASC
-                LIMIT 1
-            ) AS thumbnailUrl
-        FROM PRODUCT p
-        WHERE p.product_status IN ('SELLING', 'SOLD_OUT')
-        ORDER BY p.created_at DESC, p.product_id DESC
-        LIMIT #{limit} OFFSET #{offset}
-    </select>
-    
-    <!-- 전체 상품 개수 -->
-    <select id="selectProductCountAll" resultType="int">
-        SELECT COUNT(*)
-        FROM PRODUCT
-        WHERE product_status IN ('SELLING', 'SOLD_OUT')
-    </select>
+	<!-- 전체 상품 목록 (최신순, 페이징) -->
+	<select id="selectProductListAll" resultType="Product">
+		SELECT
+		p.product_id,
+		p.product_name,
+		p.category_id,
+		p.price,
+		p.product_status AS productStatus,
+		(
+		SELECT pi.image_url
+		FROM PRODUCT_IMAGE pi
+		WHERE pi.product_id = p.product_id
+		AND pi.image_type = 'THUMBNAIL'
+		ORDER BY pi.display_order ASC, pi.image_id ASC
+		LIMIT 1
+		) AS thumbnailUrl
+		FROM PRODUCT p
+		WHERE p.product_status IN ('SELLING', 'SOLD_OUT')
+		ORDER BY p.created_at DESC, p.product_id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<!-- 전체 상품 개수 -->
+	<select id="selectProductCountAll" resultType="int">
+		SELECT COUNT(*)
+		FROM PRODUCT
+		WHERE product_status IN ('SELLING', 'SOLD_OUT')
+	</select>
 
 	<!-- 서브 카테고리에 해당하는 상품 목록 -->
 	<select id="selectProductListBySubCategory" resultType="Product"> SELECT
@@ -121,24 +124,24 @@
 
 	<!-- 해당 상품의 전체 이미지 조회 -->
 	<select id="selectProductImageList"
-            parameterType="hashmap"
-            resultType="ProductImage">
+		parameterType="hashmap"
+		resultType="ProductImage">
 
-        SELECT
-            image_id,
-            product_id,
-            image_url,
-            cloudinary_public_id,
-            image_origin_name,
-            image_name,
-            image_size,
-            image_type,
-            display_order
-        FROM PRODUCT_IMAGE
-        WHERE product_id = #{productId}
-        ORDER BY display_order ASC
+		SELECT
+		image_id,
+		product_id,
+		image_url,
+		cloudinary_public_id,
+		image_origin_name,
+		image_name,
+		image_size,
+		image_type,
+		display_order
+		FROM PRODUCT_IMAGE
+		WHERE product_id = #{productId}
+		ORDER BY display_order ASC
 
-    </select>
+	</select>
 
 	<!-- 상품 조회수 증가 -->
 	<update id="updateProductViewCount">
@@ -174,27 +177,27 @@
 	</insert>
 
 	<!-- 상품 추가시 이미지 추가 -->
-    <insert id="insertProductImage" parameterType="hashmap">
-        INSERT INTO PRODUCT_IMAGE (
-            product_id,
-            image_url,
-            cloudinary_public_id,
-            image_origin_name,
-            image_name,
-            image_size,
-            image_type,
-            display_order
-        ) VALUES (
-            #{productId},
-            #{imageUrl},
-            #{cloudinaryPublicId},
-            #{imageOriginName},
-            #{imageName},
-            #{imageSize},
-            #{imageType},
-            #{displayOrder}
-        )
-    </insert>
+	<insert id="insertProductImage" parameterType="hashmap">
+		INSERT INTO PRODUCT_IMAGE (
+		product_id,
+		image_url,
+		cloudinary_public_id,
+		image_origin_name,
+		image_name,
+		image_size,
+		image_type,
+		display_order
+		) VALUES (
+		#{productId},
+		#{imageUrl},
+		#{cloudinaryPublicId},
+		#{imageOriginName},
+		#{imageName},
+		#{imageSize},
+		#{imageType},
+		#{displayOrder}
+		)
+	</insert>
 
 	<!-- 상품 수정 -->
 	<update id="updateProduct">
@@ -233,87 +236,48 @@
 		AND product_status != 'DELETE'
 	</update>
 
-	
-<!-- 관리자 상품 목록 -->
-<select id="selectAdminProductList"
-    parameterType="hashmap"
-    resultType="com.mori.moamong.dto.Product">
 
-    SELECT
-        P.PRODUCT_ID AS productId,
-        P.CATEGORY_ID AS categoryId,
-        P.PRODUCT_NAME AS productName,
-        P.PRICE AS price,
-        P.STOCK_QUANTITY AS stockQuantity,
-        P.PRODUCT_STATUS AS productStatus,
-        P.CREATED_AT AS createdAt,
-        P.UPDATED_AT AS updatedAt,
+	<!-- 관리자 상품 목록 -->
+	<select id="selectAdminProductList"
+		parameterType="hashmap"
+		resultType="com.mori.moamong.dto.Product"> SELECT P.PRODUCT_ID AS
+		productId, P.CATEGORY_ID AS categoryId, P.PRODUCT_NAME AS productName,
+		P.PRICE AS price, P.STOCK_QUANTITY AS stockQuantity, P.PRODUCT_STATUS AS
+		productStatus, P.CREATED_AT AS createdAt, P.UPDATED_AT AS updatedAt,
+		C.PARENT_CATEGORY_ID AS parentCategoryId, PC.CATEGORY_NAME AS
+		mainCategoryName, C.CATEGORY_NAME AS subCategoryName, ( SELECT
+		PI.IMAGE_URL FROM PRODUCT_IMAGE PI WHERE PI.PRODUCT_ID = P.PRODUCT_ID
+		AND PI.IMAGE_TYPE = 'THUMBNAIL' LIMIT 1 ) AS thumbnailUrl, ( /* 단품으로 직접
+		판매된 수량 */ SELECT IFNULL(SUM(OI.quantity), 0) FROM ORDER_ITEM OI INNER
+		JOIN ORDERS O ON O.order_id = OI.order_id WHERE OI.product_id =
+		P.PRODUCT_ID AND O.order_status NOT IN ('CANCELED', 'RETURNED') ) + ( /*
+		패키지 구성품으로 판매된 수량 */ SELECT IFNULL(SUM(OI.quantity * OPI.quantity), 0)
+		FROM ORDER_PACKAGE_ITEM OPI INNER JOIN ORDER_ITEM OI ON OI.order_item_id
+		= OPI.order_item_id INNER JOIN ORDERS O ON O.order_id = OI.order_id
+		WHERE OPI.product_id = P.PRODUCT_ID AND O.order_status NOT IN
+		('CANCELED', 'RETURNED') ) AS totalSales FROM PRODUCT P JOIN CATEGORY C
+		ON P.CATEGORY_ID = C.CATEGORY_ID JOIN CATEGORY PC ON
+		C.PARENT_CATEGORY_ID = PC.CATEGORY_ID <where> P.PRODUCT_STATUS !=
+		'DELETE' <if test="productStatus != null and productStatus != ''">
+				AND P.PRODUCT_STATUS = #{productStatus}
+			</if>
 
-        C.PARENT_CATEGORY_ID AS parentCategoryId,
-        PC.CATEGORY_NAME AS mainCategoryName,
-        C.CATEGORY_NAME AS subCategoryName,
-
-        (
-            SELECT PI.IMAGE_URL
-            FROM PRODUCT_IMAGE PI
-            WHERE PI.PRODUCT_ID = P.PRODUCT_ID
-              AND PI.IMAGE_TYPE = 'THUMBNAIL'
-            LIMIT 1
-        ) AS thumbnailUrl,
-
-        (
-            /* 단품으로 직접 판매된 수량 */
-            SELECT IFNULL(SUM(OI.quantity), 0)
-            FROM ORDER_ITEM OI
-            INNER JOIN ORDERS O
-                ON O.order_id = OI.order_id
-            WHERE OI.product_id = P.PRODUCT_ID
-              AND O.order_status NOT IN ('CANCELED', 'RETURNED')
-        )
-        +
-        (
-            /* 패키지 구성품으로 판매된 수량 */
-            SELECT IFNULL(SUM(OI.quantity * OPI.quantity), 0)
-            FROM ORDER_PACKAGE_ITEM OPI
-            INNER JOIN ORDER_ITEM OI
-                ON OI.order_item_id = OPI.order_item_id
-            INNER JOIN ORDERS O
-                ON O.order_id = OI.order_id
-            WHERE OPI.product_id = P.PRODUCT_ID
-              AND O.order_status NOT IN ('CANCELED', 'RETURNED')
-        ) AS totalSales
-
-    FROM PRODUCT P
-    JOIN CATEGORY C
-        ON P.CATEGORY_ID = C.CATEGORY_ID
-    JOIN CATEGORY PC
-        ON C.PARENT_CATEGORY_ID = PC.CATEGORY_ID
-
-    <where>
-        P.PRODUCT_STATUS != 'DELETE'
-
-        <if test="productStatus != null and productStatus != ''">
-            AND P.PRODUCT_STATUS = #{productStatus}
-        </if>
-
-        <if test="keyword != null and keyword != ''">
-            <choose>
-                <when test="searchType == 'productId'">
-                    AND CAST(P.PRODUCT_ID AS CHAR)
-                    LIKE CONCAT('%', #{keyword}, '%')
-                </when>
-                <otherwise>
-                    AND P.PRODUCT_NAME
-                    LIKE CONCAT('%', #{keyword}, '%')
-                </otherwise>
-            </choose>
-        </if>
-    </where>
-
-    ORDER BY P.CREATED_AT DESC, P.PRODUCT_ID DESC
-    LIMIT #{pageSize} OFFSET #{offset}
-
-</select>
+        <if
+				test="keyword != null and keyword != ''">
+				<choose>
+					<when test="searchType == 'productId'">
+						AND CAST(P.PRODUCT_ID AS CHAR)
+						LIKE CONCAT('%', #{keyword}, '%')
+					</when>
+					<otherwise>
+						AND P.PRODUCT_NAME
+						LIKE CONCAT('%', #{keyword}, '%')
+					</otherwise>
+				</choose>
+			</if>
+		</where>
+		ORDER BY P.CREATED_AT DESC, P.PRODUCT_ID DESC LIMIT #{pageSize} OFFSET
+		#{offset} </select>
 
 	<!-- 관리자 상품 전체 개수 -->
 	<select id="selectAdminProductCount"
@@ -338,73 +302,54 @@
 			</if>
 		</where>
 	</select>
-	
-	
-    <!-- 패키지 구성 상품 선택용 목록 -->
-    <select id="selectPackageProductList"
-            parameterType="hashmap"
-            resultType="com.mori.moamong.dto.Product">
-        SELECT
-            P.PRODUCT_ID AS productId,
-            P.CATEGORY_ID AS categoryId,
-            P.PRODUCT_NAME AS productName,
-            P.PRICE AS price,
-            P.STOCK_QUANTITY AS stockQuantity,
-            P.PRODUCT_STATUS AS productStatus,
-            C.PARENT_CATEGORY_ID AS parentCategoryId,
-            PC.CATEGORY_NAME AS mainCategoryName,
-            C.CATEGORY_NAME AS subCategoryName,
-            (
-                SELECT PI.IMAGE_URL
-                FROM PRODUCT_IMAGE PI
-                WHERE PI.PRODUCT_ID = P.PRODUCT_ID
-                  AND PI.IMAGE_TYPE = 'THUMBNAIL'
-                LIMIT 1
-            ) AS thumbnailUrl
-        FROM PRODUCT P
-        JOIN CATEGORY C
-            ON P.CATEGORY_ID = C.CATEGORY_ID
-        JOIN CATEGORY PC
-            ON C.PARENT_CATEGORY_ID = PC.CATEGORY_ID
-        WHERE P.PRODUCT_STATUS = 'SELLING'
-          AND P.STOCK_QUANTITY > 0
-        <if test="keyword != null and keyword != ''">
-            <choose>
-                <when test="searchType == 'productId'">
-                    AND CAST(P.PRODUCT_ID AS CHAR)
-                    LIKE CONCAT('%', #{keyword}, '%')
-                </when>
-                <otherwise>
-                    AND P.PRODUCT_NAME
-                    LIKE CONCAT('%', #{keyword}, '%')
-                </otherwise>
-            </choose>
-        </if>
-        ORDER BY P.CREATED_AT DESC, P.PRODUCT_ID DESC
-        LIMIT #{pageSize} OFFSET #{offset}
-    </select>
 
-    <!-- 패키지 구성 상품 선택용 전체 개수 -->
-    <select id="selectPackageProductCount"
-            parameterType="hashmap"
-            resultType="int">
-        SELECT COUNT(*)
-        FROM PRODUCT P
-        WHERE P.PRODUCT_STATUS = 'SELLING'
-          AND P.STOCK_QUANTITY > 0
-        <if test="keyword != null and keyword != ''">
-            <choose>
-                <when test="searchType == 'productId'">
-                    AND CAST(P.PRODUCT_ID AS CHAR)
-                    LIKE CONCAT('%', #{keyword}, '%')
-                </when>
-                <otherwise>
-                    AND P.PRODUCT_NAME
-                    LIKE CONCAT('%', #{keyword}, '%')
-                </otherwise>
-            </choose>
-        </if>
-    </select>
+
+	<!-- 패키지 구성 상품 선택용 목록 -->
+	<select id="selectPackageProductList"
+		parameterType="hashmap"
+		resultType="com.mori.moamong.dto.Product"> SELECT P.PRODUCT_ID AS
+		productId, P.CATEGORY_ID AS categoryId, P.PRODUCT_NAME AS productName,
+		P.PRICE AS price, P.STOCK_QUANTITY AS stockQuantity, P.PRODUCT_STATUS AS
+		productStatus, C.PARENT_CATEGORY_ID AS parentCategoryId,
+		PC.CATEGORY_NAME AS mainCategoryName, C.CATEGORY_NAME AS
+		subCategoryName, ( SELECT PI.IMAGE_URL FROM PRODUCT_IMAGE PI WHERE
+		PI.PRODUCT_ID = P.PRODUCT_ID AND PI.IMAGE_TYPE = 'THUMBNAIL' LIMIT 1 )
+		AS thumbnailUrl FROM PRODUCT P JOIN CATEGORY C ON P.CATEGORY_ID =
+		C.CATEGORY_ID JOIN CATEGORY PC ON C.PARENT_CATEGORY_ID = PC.CATEGORY_ID
+		WHERE P.PRODUCT_STATUS = 'SELLING' AND P.STOCK_QUANTITY > 0 <if
+			test="keyword != null and keyword != ''">
+			<choose>
+				<when test="searchType == 'productId'">
+					AND CAST(P.PRODUCT_ID AS CHAR)
+					LIKE CONCAT('%', #{keyword}, '%')
+				</when>
+				<otherwise>
+					AND P.PRODUCT_NAME
+					LIKE CONCAT('%', #{keyword}, '%')
+				</otherwise>
+			</choose>
+		</if>
+		ORDER BY P.CREATED_AT DESC, P.PRODUCT_ID DESC LIMIT #{pageSize} OFFSET
+		#{offset} </select>
+
+	<!-- 패키지 구성 상품 선택용 전체 개수 -->
+	<select id="selectPackageProductCount"
+		parameterType="hashmap"
+		resultType="int"> SELECT COUNT(*) FROM PRODUCT P WHERE P.PRODUCT_STATUS
+		= 'SELLING' AND P.STOCK_QUANTITY > 0 <if
+			test="keyword != null and keyword != ''">
+			<choose>
+				<when test="searchType == 'productId'">
+					AND CAST(P.PRODUCT_ID AS CHAR)
+					LIKE CONCAT('%', #{keyword}, '%')
+				</when>
+				<otherwise>
+					AND P.PRODUCT_NAME
+					LIKE CONCAT('%', #{keyword}, '%')
+				</otherwise>
+			</choose>
+		</if>
+	</select>
 
 
 </mapper>

@@ -3,333 +3,410 @@
 ========================================================= */
 
 :root {
-    --mm-gold:      #C5A477;
-    --mm-gold-deep: #94764b;
-    --mm-gold-dark: #765a36;
-    --mm-cream:     #FBF5EB;
-    --mm-cream-2:   #F4E9D6;
-    --mm-line:      #EBE0CC;
-    --mm-line-soft: #EBE7DF;
-    --mm-ink:       #39352F;
-    --mm-muted:     #6b645a;
+	--mm-gold: #C5A477;
+	--mm-gold-deep: #94764b;
+	--mm-gold-dark: #765a36;
+	--mm-cream: #FBF5EB;
+	--mm-cream-2: #F4E9D6;
+	--mm-line: #EBE0CC;
+	--mm-line-soft: #EBE7DF;
+	--mm-ink: #39352F;
+	--mm-muted: #6b645a;
 }
 
 /* 전체 영역 */
+
 #app {
-    width: 1200px;
-    max-width: calc(100% - 40px);
-    margin: 0 auto;
-    padding: 48px 0 100px;
-    box-sizing: border-box;
-    color: var(--mm-ink);
+	width: 1200px;
+	max-width: calc(100% - 40px);
+	margin: 0 auto;
+	padding: 48px 0 100px;
+	box-sizing: border-box;
+	color: var(--mm-ink);
 }
 
 #app *,
 #app *::before,
 #app *::after {
-    box-sizing: border-box;
+	box-sizing: border-box;
 }
 
 /* ---------- 페이지 제목 ---------- */
+
 .page-title {
-    margin-bottom: 28px;
-    padding: 46px 20px 42px;
-    border-radius: 28px;
-    background: linear-gradient(135deg, var(--mm-cream) 0%, var(--mm-cream-2) 100%);
-    border: 1px solid var(--mm-line);
-    text-align: center;
+	margin-bottom: 28px;
+	padding: 46px 20px 42px;
+	border-radius: 28px;
+	background: linear-gradient(135deg, var(--mm-cream) 0%, var(--mm-cream-2) 100%);
+	border: 1px solid var(--mm-line);
+	text-align: center;
 }
 
 .page-title::before {
-    content: "SINGLE ITEM";
-    display: inline-block;
-    margin-bottom: 14px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.75);
-    border: 1px solid #E3D6C1;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2.5px;
-    color: var(--mm-gold-deep);
+	content: "SINGLE ITEM";
+	display: inline-block;
+	margin-bottom: 14px;
+	padding: 5px 14px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.75);
+	border: 1px solid #E3D6C1;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 2.5px;
+	color: var(--mm-gold-deep);
 }
 
 .page-title h2 {
-    margin: 0;
-    font-size: 34px;
-    font-weight: 800;
-    letter-spacing: -1.2px;
-    color: var(--mm-ink);
+	margin: 0;
+	font-size: 34px;
+	font-weight: 800;
+	letter-spacing: -1.2px;
+	color: var(--mm-ink);
 }
 
-/* 배너 이미지를 쓰고 싶을 때 (패키지 페이지와 같은 방식) */
+/* ---------- 배너 ---------- */
+
 .page-banner {
-    margin-bottom: 36px;
-    overflow: hidden;
-    border-radius: 28px;
-    background: var(--mm-cream);
-    border: 1px solid var(--mm-line);
+	margin-bottom: 36px;
+	overflow: hidden;
+	border-radius: 28px;
+	background: var(--mm-cream);
+	border: 1px solid var(--mm-line);
 }
 
 .page-banner img {
-    display: block;
-    width: 100%;
-    height: auto;
+	display: block;
+	width: 100%;
+	height: auto;
 }
 
 .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }
 
 /* ---------- 대분류 카테고리 ---------- */
+
 .main-category {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 56px;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 56px;
 }
 
 .main-category button {
-    padding: 11px 22px;
-    border: 1px solid var(--mm-line);
-    border-radius: 999px;
-    background: #fff;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--mm-muted);
-    cursor: pointer;
-    transition: all 0.2s ease;
+	padding: 11px 22px;
+	border: 1px solid var(--mm-line);
+	border-radius: 999px;
+	background: #fff;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--mm-muted);
+	cursor: pointer;
+	transition: all 0.2s ease;
 }
 
 .main-category button:hover {
-    border-color: var(--mm-gold);
-    color: var(--mm-gold-deep);
-    background: var(--mm-cream);
+	border-color: var(--mm-gold);
+	color: var(--mm-gold-deep);
+	background: var(--mm-cream);
 }
 
 .main-category button.active {
-    border-color: var(--mm-gold);
-    background: var(--mm-gold);
-    color: #fff;
-    font-weight: 700;
-    box-shadow: 0 6px 14px rgba(118, 90, 54, 0.22);
+	border-color: var(--mm-gold);
+	background: var(--mm-gold);
+	color: #fff;
+	font-weight: 700;
+	box-shadow: 0 6px 14px rgba(118, 90, 54, 0.22);
 }
 
 /* ---------- 소분류 영역 ---------- */
+
 .sub-category {
-    margin-bottom: 68px;
+	margin-bottom: 68px;
 }
 
 .sub-category-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 22px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 22px;
 }
 
 .sub-category-header h3 {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0;
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.6px;
-    color: var(--mm-ink);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0;
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.6px;
+	color: var(--mm-ink);
 }
 
 .sub-category-header h3::before {
-    content: "";
-    width: 5px;
-    height: 24px;
-    border-radius: 3px;
-    background: var(--mm-gold);
+	content: "";
+	width: 5px;
+	height: 24px;
+	border-radius: 3px;
+	background: var(--mm-gold);
 }
 
 .more-button {
-    padding: 8px 18px;
-    border: 1px solid var(--mm-line);
-    border-radius: 999px;
-    background: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--mm-gold-deep);
-    cursor: pointer;
-    transition: all 0.2s ease;
+	padding: 8px 18px;
+	border: 1px solid var(--mm-line);
+	border-radius: 999px;
+	background: #fff;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--mm-gold-deep);
+	cursor: pointer;
+	transition: all 0.2s ease;
 }
 
 .more-button:hover {
-    border-color: var(--mm-gold);
-    background: var(--mm-cream);
+	border-color: var(--mm-gold);
+	background: var(--mm-cream);
 }
 
 /* ---------- 상품 목록 ---------- */
+
 .product-list {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 22px;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 22px;
 }
 
-/* 전체보기: 한 줄 4개, 넓은 간격 */
+/* 전체보기 */
+
 .product-list.all-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 40px 32px;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 40px 32px;
 }
 
 .product-item {
-    min-width: 0;
-    overflow: hidden;
-    border-radius: 20px;
-    background: #fff;
-    border: 1px solid var(--mm-line-soft);
-    cursor: pointer;
-    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+	min-width: 0;
+	overflow: hidden;
+	border-radius: 20px;
+	background: #fff;
+	border: 1px solid var(--mm-line-soft);
+	cursor: pointer;
+	transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
 .product-item:hover {
-    transform: translateY(-6px);
-    border-color: var(--mm-gold);
-    box-shadow: 0 16px 32px rgba(118, 90, 54, 0.14);
+	transform: translateY(-6px);
+	border-color: var(--mm-gold);
+	box-shadow: 0 16px 32px rgba(118, 90, 54, 0.14);
 }
 
-.product-item img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    background-color: var(--mm-cream);
-    transition: transform 0.4s ease;
+/* ---------- 상품 썸네일 ---------- */
+
+.product-thumbnail {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1 / 1;
+	overflow: hidden;
+	background: var(--mm-cream);
 }
 
-.product-item:hover img {
-    transform: scale(1.05);
+.product-thumbnail-image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.4s ease, filter 0.3s ease;
 }
+
+/* 상품 이미지 호버 */
+
+.product-item:hover .product-thumbnail-image {
+	transform: scale(1.05);
+}
+
+/* 품절 상품 이미지 */
+
+.product-thumbnail.sold-out .product-thumbnail-image {
+	filter: grayscale(50%) brightness(0.75);
+}
+
+/* 품절 표시 이미지 */
+
+.product-thumbnail .sold-out-image {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 80%;
+	height: auto;
+	transform: translate(-50%, -50%);
+	z-index: 2;
+	pointer-events: none;
+	filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.12));
+}
+
+/* 품절 표시 이미지는 호버 확대 제외 */
+
+.product-item:hover .product-thumbnail .sold-out-image {
+	transform: translate(-50%, -50%);
+}
+
+/* ---------- 상품 정보 ---------- */
 
 .product-info {
-    padding: 16px 18px 20px;
+	padding: 16px 18px 20px;
 }
 
 .product-info p {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.5;
-    letter-spacing: -0.3px;
-    color: var(--mm-ink);
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+	display: -webkit-box;
+	margin: 0;
+	overflow: hidden;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.5;
+	letter-spacing: -0.3px;
+	color: var(--mm-ink);
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
 }
 
 /* ---------- 페이지네이션 ---------- */
+
 .pagination {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
-    margin-top: 56px;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 6px;
+	margin-top: 56px;
 }
 
 .pagination button {
-    min-width: 38px;
-    height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--mm-line);
-    border-radius: 999px;
-    background: #fff;
-    color: var(--mm-muted);
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s ease;
+	min-width: 38px;
+	height: 38px;
+	padding: 0 12px;
+	border: 1px solid var(--mm-line);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--mm-muted);
+	font-size: 13px;
+	cursor: pointer;
+	transition: all 0.2s ease;
 }
 
 .pagination button:hover:not(:disabled) {
-    border-color: var(--mm-gold);
-    color: var(--mm-gold-deep);
+	border-color: var(--mm-gold);
+	color: var(--mm-gold-deep);
 }
 
 .pagination button.active {
-    border-color: var(--mm-gold);
-    background: var(--mm-gold);
-    color: #fff;
-    font-weight: 700;
+	border-color: var(--mm-gold);
+	background: var(--mm-gold);
+	color: #fff;
+	font-weight: 700;
 }
 
 .pagination button:disabled {
-    color: #c9c2b5;
-    background: #faf8f4;
-    cursor: default;
+	color: #c9c2b5;
+	background: #faf8f4;
+	cursor: default;
 }
 
 /* ---------- 반응형 ---------- */
-@media (max-width: 1024px) {
-    .product-list {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px;
-    }
 
-    .product-list.all-list {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 28px 22px;
-    }
+@media (max-width: 1024px) {
+	.product-list {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 18px;
+	}
+
+	.product-list.all-list {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 28px 22px;
+	}
 }
 
 @media (max-width: 600px) {
-    #app {
-        max-width: calc(100% - 32px);
-        padding-top: 28px;
-    }
+	#app {
+		max-width: calc(100% - 32px);
+		padding-top: 28px;
+	}
 
-    .page-title {
-        padding: 34px 16px 30px;
-        border-radius: 22px;
-    }
+	.page-title {
+		padding: 34px 16px 30px;
+		border-radius: 22px;
+	}
 
-    .page-title h2 { font-size: 26px; }
-    .page-banner { margin-bottom: 26px; border-radius: 18px; }
+	.page-title h2 {
+		font-size: 26px;
+	}
 
-    .main-category {
-        flex-wrap: nowrap;
-        justify-content: flex-start;
-        overflow-x: auto;
-        margin-bottom: 40px;
-        padding-bottom: 6px;
-        white-space: nowrap;
-        scrollbar-width: none;
-    }
+	.page-banner {
+		margin-bottom: 26px;
+		border-radius: 18px;
+	}
 
-    .main-category::-webkit-scrollbar { display: none; }
-    .main-category button { flex: 0 0 auto; padding: 10px 16px; font-size: 13px; }
+	.main-category {
+		flex-wrap: nowrap;
+		justify-content: flex-start;
+		overflow-x: auto;
+		margin-bottom: 40px;
+		padding-bottom: 6px;
+		white-space: nowrap;
+		scrollbar-width: none;
+	}
 
-    .product-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-    }
+	.main-category::-webkit-scrollbar {
+		display: none;
+	}
 
-    .product-list.all-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px 14px;
-    }
+	.main-category button {
+		flex: 0 0 auto;
+		padding: 10px 16px;
+		font-size: 13px;
+	}
 
-    .sub-category { margin-bottom: 44px; }
-    .sub-category-header h3 { font-size: 20px; }
-    .product-info { padding: 12px 12px 16px; }
-    .product-info p { font-size: 13.5px; }
+	.product-list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 14px;
+	}
+
+	.product-list.all-list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px 14px;
+	}
+
+	.sub-category {
+		margin-bottom: 44px;
+	}
+
+	.sub-category-header h3 {
+		font-size: 20px;
+	}
+
+	.product-info {
+		padding: 12px 12px 16px;
+	}
+
+	.product-info p {
+		font-size: 13.5px;
+	}
 }
 
+/* ---------- 모션 설정 ---------- */
+
 @media (prefers-reduced-motion: reduce) {
-    .product-item,
-    .product-item img { transition: none; }
+
+	.product-item,
+	.product-thumbnail-image {
+		transition: none;
+	}
 }
