@@ -56,23 +56,30 @@
                     <!-- 상품 카드 -->
                     <div class="product-grid">
 
-                        <div class="product-card" v-for="product in productList" :key="product.productId"
-                            @click="fnProductView(product.productId)">
+						<div class="product-card" v-for="product in productList" :key="product.productId"
+						    @click="fnProductView(product.productId)">
 
-                            <div class="product-image">
-                                <img v-if="product.thumbnailUrl" :src="product.thumbnailUrl" :alt="product.productName">
+						    <div class="product-image"
+						         :class="{ 'sold-out': product.productStatus === 'SOLD_OUT' }">
 
-                            </div>
+						        <img class="product-thumbnail-image"
+						             :src="product.thumbnailUrl || '${pageContext.request.contextPath}/resources/upload/common/no-image.png'"
+						             :alt="product.productName">
 
-                            <p class="product-name">
-                                {{ product.productName }}
-                            </p>
+						        <img v-if="product.productStatus === 'SOLD_OUT'"
+						             class="sold-out-image"
+						             src="${pageContext.request.contextPath}/resources/upload/common/soldout.png"
+						             alt="품절">
+						    </div>
 
-                            <p class="product-description">
-                                {{ fnStripHtml(product.productDescription) }}
-                            </p>
+						    <p class="product-name">
+						        {{ product.productName }}
+						    </p>
 
-                        </div>
+						    <p class="product-description">
+						        {{ fnStripHtml(product.productDescription) }}
+						    </p>
+						</div>
 
                         <div class="empty-message" v-if="productList.length === 0">
                             등록된 상품이 없습니다.

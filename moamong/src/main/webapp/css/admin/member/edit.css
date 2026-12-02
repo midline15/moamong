@@ -69,26 +69,27 @@
 .profile-left {
     display: flex;
     align-items: center;
-    gap: 16px;
     flex: 0 0 220px;
     min-width: 0;
 }
 
-.profile-image {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 65px;
-    height: 65px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: #edf0f5;
-    color: #8791a5;
-    font-size: 25px;
-}
-
 .profile-name {
     min-width: 0;
+}
+
+.profile-name strong {
+    display: block;
+    margin-bottom: 7px;
+    color: #30364d;
+    font-size: 19px;
+}
+
+.profile-name > span {
+    display: block;
+    margin-bottom: 11px;
+    color: #9299a8;
+    font-size: 12px;
+    word-break: break-all;
 }
 
 .profile-name strong {

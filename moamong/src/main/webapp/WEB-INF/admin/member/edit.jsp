@@ -43,14 +43,6 @@
 
 							<div class="profile-left">
 
-								<div class="profile-image">
-
-									<!-- 추후 회원 프로필 이미지 연동 -->
-									<!-- <img :src="userInfo.profileImage" alt="회원 프로필"> -->
-
-									<span>●</span>
-
-								</div>
 
 								<div class="profile-name">
 

@@ -1,282 +1,324 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-    <!DOCTYPE html>
-    <html lang="ko">
+	<!DOCTYPE html>
+	<html lang="ko">
 
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>모아몽</title>
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>모아몽</title>
 
-        <!-- jQuery -->
-        <script src="https://code.jquery.com/jquery-3.7.1.js"
-            integrity="sha256-eKhayi8LEQwp4NKxN+CfCh+3qOVUtJn3QNZ0TciWLP4=" crossorigin="anonymous"></script>
+		<!-- jQuery -->
+		<script src="https://code.jquery.com/jquery-3.7.1.js"
+			integrity="sha256-eKhayi8LEQwp4NKxN+CfCh+3qOVUtJn3QNZ0TciWLP4=" crossorigin="anonymous"></script>
 
-        <!-- Vue -->
-        <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+		<!-- Vue -->
+		<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+		<script src="${pageContext.request.contextPath}/js/page-change.js"></script>
 
-        <script src="${pageContext.request.contextPath}/js/page-change.js"></script>
+		<!-- 공통 CSS -->
+		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/header.css">
+		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/footer.css">
+		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/package/list.css">
 
-        <!-- 공통 CSS -->
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/header.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/footer.css">
+	</head>
 
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/package/list.css">
-    </head>
+	<body>
 
-    <body>
+		<!-- 공통 헤더 -->
+		<%@ include file="/WEB-INF/common/header.jsp" %>
 
-        <!-- 공통 헤더 -->
-        <%@ include file="/WEB-INF/common/header.jsp" %>
+			<div id="app">
 
-            <div id="app">
+				<!-- 상단 배너 -->
+				<div class="page-banner">
+					<img src="${pageContext.request.contextPath}/assets/banner/giftPackageBanner.png" alt="모아몽 선물 패키지">
+				</div>
 
-                <!-- 상단 배너 -->
-                <div class="page-banner">
-                    <img src="${pageContext.request.contextPath}/assets/banner/giftPackageBanner.png" alt="모아몽 선물 패키지">
-                </div>
-                <h2 class="sr-only">패키지</h2>
+				<h2 class="sr-only">패키지</h2>
 
-                <!-- 대상/ 목적 카테고리 -->
-                <div class="main-category">
-                    <!-- 전체보기 -->
-                    <button :class="{ active: selectedCategory == 'ALL' }"
-                        @click="fnCategorySelect('ALL')">전체보기</button>
-                    <!-- 대상 카테고리 -->
-                    <button v-for="item in targetCategoryList" :key="item.code"
-                        :class="{ active: selectedCategory == item.code }" @click="fnCategorySelect(item.code)">
-                        {{ item.name }}
-                    </button>
+				<!-- 대상 / 목적 카테고리 -->
+				<div class="main-category">
 
-                    <!-- 목적 카테고리 -->
-                    <button v-for="item in purposeCategoryList" :key="item.code"
-                        :class="{ active: selectedCategory == item.code }" @click="fnCategorySelect(item.code)">
-                        {{ item.name }}
-                    </button>
-                </div>
+					<!-- 전체보기 -->
+					<button :class="{ active: selectedCategory == 'ALL' }" @click="fnCategorySelect('ALL')">
+						전체보기
+					</button>
 
-                <!-- 카테고리 선택 시: 등급별 목록 (기존 그대로) -->
-                <template v-if="selectedCategory !== 'ALL'">
-                    <!-- 패키지 목록 영역 -->
-                    <template v-for="grade in packageGradeList" :key="grade.code">
+					<!-- 대상 카테고리 -->
+					<button v-for="item in targetCategoryList" :key="item.code"
+						:class="{ active: selectedCategory == item.code }" @click="fnCategorySelect(item.code)">
+						{{ item.name }}
+					</button>
 
-                        <div class="package-section" v-if="fnGradeList(grade.code).length > 0">
+					<!-- 목적 카테고리 -->
+					<button v-for="item in purposeCategoryList" :key="item.code"
+						:class="{ active: selectedCategory == item.code }" @click="fnCategorySelect(item.code)">
+						{{ item.name }}
+					</button>
 
-                            <!-- 등급 제목 및 더보기 -->
-                            <div class="sub-category-header">
-                                <h3>{{ grade.name }}</h3>
+				</div>
 
-                                <button class="more-button" @click="fnGradeMore(grade.code)">
-                                    더보기
-                                </button>
-                            </div>
+				<!-- 카테고리 선택 시: 등급별 목록 -->
+				<template v-if="selectedCategory !== 'ALL'">
 
-                            <!-- 등급별 패키지 목록 -->
-                            <div class="package-list">
+					<!-- 패키지 목록 영역 -->
+					<template v-for="grade in packageGradeList" :key="grade.code">
 
-                                <div class="package-item" v-for="item in fnGradeList(grade.code)" :key="item.packageId"
-                                    @click="fnPackageView(item.packageId)">
+						<div class="package-section" v-if="fnGradeList(grade.code).length > 0">
 
-                                    <img :src="item.thumbnailUrl || '/images/no-image.png'" :alt="item.packageName">
+							<!-- 등급 제목 및 더보기 -->
+							<div class="sub-category-header">
+								<h3>{{ grade.name }}</h3>
+								<button class="more-button" @click="fnGradeMore(grade.code)">
+									더보기
+								</button>
+							</div>
 
-                                    <div class="package-info">
-                                        <p>{{ item.packageName }}</p>
-                                    </div>
+							<!-- 등급별 패키지 목록 -->
+							<div class="package-list">
 
-                                </div>
+								<div class="package-item" v-for="item in fnGradeList(grade.code)" :key="item.packageId"
+									@click="fnPackageView(item.packageId)">
 
-                            </div>
+									<!-- 썸네일 -->
+									<div class="package-thumbnail"
+										:class="{ 'sold-out': item.packageStatus === 'SOLD_OUT' }">
 
-                        </div>
+										<img class="package-thumbnail-image"
+											:src="item.thumbnailUrl || '/images/no-image.png'" :alt="item.packageName">
 
-                    </template>
-                </template>
+										<img v-if="item.packageStatus === 'SOLD_OUT'" class="sold-out-image"
+											src="${pageContext.request.contextPath}/resources/upload/common/soldout.png"
+											alt="품절">
+									</div>
 
-                <!-- 전체보기 선택 시: 전체 목록 -->
-                <div class="package-section" v-else>
+									<div class="package-info">
+										<p>{{ item.packageName }}</p>
+									</div>
 
-                    <div class="sub-category-header">
-                        <h3>전체</h3>
-                    </div>
+								</div>
 
-                    <div class="package-list">
-                        <div class="package-item" v-for="item in packageList" :key="item.packageId"
-                            @click="fnPackageView(item.packageId)">
+							</div>
+						</div>
 
-                            <img :src="item.thumbnailUrl || '/images/no-image.png'" :alt="item.packageName">
+					</template>
+				</template>
 
-                            <div class="package-info">
-                                <p>{{ item.packageName }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+				<!-- 전체보기 선택 시: 전체 목록 -->
+				<div class="package-section" v-else>
 
-            <!-- 공통 푸터 -->
-            <%@ include file="/WEB-INF/common/footer.jsp" %>
+					<div class="sub-category-header">
+						<h3>전체</h3>
+					</div>
 
-                <script>
-                    const app = Vue.createApp({
-                        data() {
-                            return {
-                                selectedCategory: "FAMILY",
-                                targetType: "FAMILY",
-                                purposeType: "",
+					<div class="package-list">
 
-                                targetCategoryList: [
-                                    { code: "FAMILY", name: "가족" },
-                                    { code: "COUPLE", name: "연인" },
-                                    { code: "FRIEND", name: "친구" },
-                                    { code: "COLLEAGUE", name: "동료" },
-                                    { code: "SELF", name: "나에게" }
-                                ],
+						<div class="package-item" v-for="item in packageList" :key="item.packageId"
+							@click="fnPackageView(item.packageId)">
 
-                                purposeCategoryList: [
-                                    { code: "BIRTHDAY_ANNIVERSARY", name: "생일·기념일" },
-                                    { code: "THANKS", name: "감사·답례" },
-                                    { code: "CONGRATULATIONS", name: "축하·응원" },
-                                    { code: "COMFORT", name: "위로·격려" },
-                                    { code: "HEART", name: "마음전달" }
-                                ],
+							<!-- 썸네일 -->
+							<div class="package-thumbnail" :class="{ 'sold-out': item.packageStatus === 'SOLD_OUT' }">
 
-                                packageGradeList: [
-                                    { code: "BASIC", name: "Basic" },
-                                    { code: "STANDARD", name: "Standard" },
-                                    { code: "PREMIUM", name: "Premium" },
-                                    { code: "LUXURY", name: "Luxury" }
-                                ],
+								<img class="package-thumbnail-image" :src="item.thumbnailUrl || '/images/no-image.png'"
+									:alt="item.packageName">
 
-                                packageList: []
-                            };
-                        },
+								<img v-if="item.packageStatus === 'SOLD_OUT'" class="sold-out-image"
+									src="${pageContext.request.contextPath}/resources/upload/common/soldout.png"
+									alt="품절">
+							</div>
 
-                        methods: {
-                            // 대상 / 목적 카테고리 선택
-                            fnCategorySelect: function (code) {
-                                if (this.selectedCategory === code) {
-                                    return;
-                                }
+							<div class="package-info">
+								<p>{{ item.packageName }}</p>
+							</div>
 
-                                this.selectedCategory = code;
+						</div>
 
-                                // 전체보기
-                                if (code === "ALL") {
-                                    this.targetType = "";
-                                    this.purposeType = "";
-                                    this.packageList = [];
-                                    this.fnAllList();
-                                    return;
-                                }
+					</div>
+				</div>
 
-                                if (this.targetCategoryList.some(item => item.code === code)) {
-                                    this.targetType = code;
-                                    this.purposeType = "";
-                                } else {
-                                    this.targetType = "";
-                                    this.purposeType = code;
-                                }
-                                this.packageList = [];
-                                this.fnList();
-                            },
+			</div>
 
-                            // 전체 패키지 목록 조회
-                            fnAllList: function () {
-                                let self = this;
+			<!-- 공통 푸터 -->
+			<%@ include file="/WEB-INF/common/footer.jsp" %>
 
-                                $.ajax({
-                                    url: "all.dox",
-                                    dataType: "json",
-                                    type: "POST",
-                                    success: function (data) {
-                                        self.packageList = data.packageList || [];
-                                    }
-                                });
-                            },
+				<script>
+					const app = Vue.createApp({
 
-                            // 패키지 목록 조회
-                            fnList: function () {
-                                let self = this;
+						data() {
+							return {
+								selectedCategory: "FAMILY",
+								targetType: "FAMILY",
+								purposeType: "",
 
-                                let param = {
-                                    targetType: self.targetType,
-                                    purposeType: self.purposeType
-                                };
+								targetCategoryList: [
+									{code: "FAMILY", name: "가족"},
+									{code: "COUPLE", name: "연인"},
+									{code: "FRIEND", name: "친구"},
+									{code: "COLLEAGUE", name: "동료"},
+									{code: "SELF", name: "나에게"}
+								],
 
-                                $.ajax({
-                                    url: "list.dox",
-                                    dataType: "json",
-                                    type: "POST",
-                                    data: param,
-                                    success: function (data) {
-                                        self.packageList = data.packageList;
-                                    }
-                                });
-                            },
+								purposeCategoryList: [
+									{code: "BIRTHDAY_ANNIVERSARY", name: "생일·기념일"},
+									{code: "THANKS", name: "감사·답례"},
+									{code: "CONGRATULATIONS", name: "축하·응원"},
+									{code: "COMFORT", name: "위로·격려"},
+									{code: "HEART", name: "마음전달"}
+								],
 
-                            // 등급별 패키지 목록 조회
-                            fnGradeList: function (packageGrade) {
-                                return this.packageList
-                                    .filter(item => item.packageGrade == packageGrade)
-                                    .slice(0, 5);
-                            },
+								packageGradeList: [
+									{code: "BASIC", name: "Basic"},
+									{code: "STANDARD", name: "Standard"},
+									{code: "PREMIUM", name: "Premium"},
+									{code: "LUXURY", name: "Luxury"}
+								],
 
-                            // 등급별 더보기
-                            fnGradeMore: function (packageGrade) {
-                                location.href = "grade.do?packageGrade=" + packageGrade;
-                            },
+								packageList: []
+							};
+						},
 
-                            // 패키지 상세 조회
-                            fnPackageView: function (packageId) {
-                                location.href = "view.do?packageId=" + packageId;
-                            }
+						methods: {
 
-                        },
+							// 대상 / 목적 카테고리 선택
+							fnCategorySelect: function (code) {
 
-                        mounted() {
-                            const params = new URLSearchParams(window.location.search);
-                            const qTarget = (params.get("target") || "").trim();
-                            const qPurpose = (params.get("purpose") || "").trim();
+								if (this.selectedCategory === code) {
+									return;
+								}
 
+								this.selectedCategory = code;
 
-                            // 사이드바 등에서 ?view=all 로 들어온 경우 전체보기로 시작
-                            if (params.get("view") === "all") {
-                                this.selectedCategory = "ALL";
-                                this.targetType = "";
-                                this.purposeType = "";
-                                this.fnAllList();
-                                return;
-                            }
-                            // 한글명·가운뎃점(ㆍ vs ·)·영문코드 모두 매칭
-                            const normalize = (s) => s.replace(/[ㆍ·\s]/g, "");
+								// 전체보기
+								if (code === "ALL") {
+									this.targetType = "";
+									this.purposeType = "";
+									this.packageList = [];
+									this.fnAllList();
+									return;
+								}
 
-                            if (qTarget) {
-                                const found = this.targetCategoryList.find(
-                                    item => item.code === qTarget || normalize(item.name) === normalize(qTarget)
-                                );
-                                if (found) {
-                                    this.selectedCategory = found.code;
-                                    this.targetType = found.code;
-                                    this.purposeType = "";
-                                }
-                            } else if (qPurpose) {
-                                const found = this.purposeCategoryList.find(
-                                    item => item.code === qPurpose || normalize(item.name) === normalize(qPurpose)
-                                );
-                                if (found) {
-                                    this.selectedCategory = found.code;
-                                    this.targetType = "";
-                                    this.purposeType = found.code;
-                                }
-                            }
+								if (this.targetCategoryList.some(item => item.code === code)) {
+									this.targetType = code;
+									this.purposeType = "";
+								} else {
+									this.targetType = "";
+									this.purposeType = code;
+								}
 
-                            this.fnList();
-                        }
+								this.packageList = [];
+								this.fnList();
+							},
 
-                    });
+							// 전체 패키지 목록 조회
+							fnAllList: function () {
 
-                    app.mount('#app');
-                </script>
+								let self = this;
 
-    </body>
+								$.ajax({
+									url: "all.dox",
+									dataType: "json",
+									type: "POST",
 
-    </html>
+									success: function (data) {
+										self.packageList = data.packageList || [];
+									}
+								});
+							},
+
+							// 패키지 목록 조회
+							fnList: function () {
+
+								let self = this;
+
+								let param = {
+									targetType: self.targetType,
+									purposeType: self.purposeType
+								};
+
+								$.ajax({
+									url: "list.dox",
+									dataType: "json",
+									type: "POST",
+									data: param,
+
+									success: function (data) {
+										self.packageList = data.packageList || [];
+									}
+								});
+							},
+
+							// 등급별 패키지 목록 조회
+							fnGradeList: function (packageGrade) {
+
+								return this.packageList
+									.filter(item => item.packageGrade == packageGrade)
+									.slice(0, 5);
+							},
+
+							// 등급별 더보기
+							fnGradeMore: function (packageGrade) {
+								location.href = "grade.do?packageGrade=" + packageGrade;
+							},
+
+							// 패키지 상세 조회
+							fnPackageView: function (packageId) {
+								location.href = "view.do?packageId=" + packageId;
+							}
+						},
+
+						mounted() {
+
+							const params = new URLSearchParams(window.location.search);
+
+							const qTarget = (params.get("target") || "").trim();
+							const qPurpose = (params.get("purpose") || "").trim();
+
+							// 사이드바 등에서 ?view=all 로 들어온 경우 전체보기로 시작
+							if (params.get("view") === "all") {
+								this.selectedCategory = "ALL";
+								this.targetType = "";
+								this.purposeType = "";
+								this.fnAllList();
+								return;
+							}
+
+							// 한글명·가운뎃점(ㆍ vs ·)·영문코드 모두 매칭
+							const normalize = (s) => s.replace(/[ㆍ·\s]/g, "");
+
+							if (qTarget) {
+
+								const found = this.targetCategoryList.find(
+									item => item.code === qTarget ||
+										normalize(item.name) === normalize(qTarget)
+								);
+
+								if (found) {
+									this.selectedCategory = found.code;
+									this.targetType = found.code;
+									this.purposeType = "";
+								}
+
+							} else if (qPurpose) {
+
+								const found = this.purposeCategoryList.find(
+									item => item.code === qPurpose ||
+										normalize(item.name) === normalize(qPurpose)
+								);
+
+								if (found) {
+									this.selectedCategory = found.code;
+									this.targetType = "";
+									this.purposeType = found.code;
+								}
+							}
+
+							this.fnList();
+						}
+					});
+
+					app.mount('#app');
+				</script>
+
+	</body>
+
+	</html>
