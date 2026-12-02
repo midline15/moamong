@@ -30,7 +30,7 @@ public interface InquiryMapper {
 
     // 1:1문의 삭제
     int deleteInquiry(HashMap<String, Object> map);
- 
+
     // 1:1문의 이미지 목록
     List<HashMap<String, Object>> selectInquiryImageList(HashMap<String, Object> map);
 
@@ -42,5 +42,8 @@ public interface InquiryMapper {
 
     // 관리자 여부 확인 (1/0)
     int selectAdminCnt(HashMap<String, Object> map);
+
+    // 선택한 문의 이미지 삭제
+    int deleteInquiryImageByIds(HashMap<String, Object> map);
 
 }

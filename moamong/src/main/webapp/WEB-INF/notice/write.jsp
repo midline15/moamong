@@ -119,8 +119,8 @@
                     noticeId: "${noticeId}",    // 있으면 수정, 없으면 등록
                     noticeTitle: "",            // 제목
                     isPinned: false,            // 상단 고정 여부
-                    imageList: [],               // 업로드한 이미지 정보 (NOTICE_IMAGE 저장용)
-                    newImageUrls: []            // ← 추가: 이번 작성 중 새로 올린 사진 주소 (취소하면 삭제)
+                    imageList: [],      // 기존 이미지 정보
+                    newImageFiles: []   // 새로 첨부한 이미지 파일
                 };
             },
 
@@ -166,7 +166,7 @@
                     });
                 },
 
-                // 이미지 업로드
+                // 이미지 미리보기
                 fnImageUpload: function (file) {
                     let self = this;
 
@@ -176,48 +176,31 @@
                         return;
                     }
 
-                    let formData = new FormData();
-                    formData.append("file", file);
-                    formData.append("type", "notice");
+                    // 이미지 파일인지 확인
+                    if (!file.type.startsWith("image/")) {
+                        alert("이미지 파일만 첨부할 수 있습니다.");
+                        return;
+                    }
 
-                    $.ajax({
-                        url: "http://localhost:8080/common/image-upload.dox",
-                        dataType: "json",
-                        type: "POST",
-                        data: formData,
-                        processData: false,     // FormData는 그대로 전송
-                        contentType: false,
+                    let reader = new FileReader();
 
-                        success: function (data) {
-                            console.log(data);
-                            if (data.result == "success") {
-                                // 에디터에 이미지 삽입
-                                editor.summernote("insertImage", data.imageUrl, function ($image) {
-                                    $image.attr("alt", data.imageOriginName);
-                                });
-                                // 저장할 때 쓸 이미지 정보 보관
-                                self.imageList.push({
-                                    imageUrl: data.imageUrl,
-                                    imageOriginName: data.imageOriginName,
-                                    imageName: data.imageName,
-                                    imageSize: data.imageSize
-                                });
-                            } else {
-                                alert(data.msg || "이미지 업로드에 실패했습니다.");
-                            }
-                        }
-                    });
-                },
+                    reader.onload = function (e) {
+                        let imageUrl = e.target.result;
+                        let imageKey = crypto.randomUUID();
 
-                // 서버에 올라간 임시 이미지 삭제 (DB에 연결된 사진은 서버가 보호함)
-                fnImageDelete: function (urls) {
-                    if (!urls || urls.length == 0) return;
-                    $.ajax({
-                        url: "http://localhost:8080/common/image-delete.dox",
-                        dataType: "json",
-                        type: "POST",
-                        data: { urls: JSON.stringify(urls) }
-                    });
+                        editor.summernote("insertImage", imageUrl, function ($image) {
+                            $image.attr("alt", file.name);
+                            $image.attr("data-image-key", imageKey);
+                        });
+
+                        self.newImageFiles.push({
+                            file: file,
+                            previewUrl: imageUrl,
+                            imageKey: imageKey
+                        });
+                    };
+
+                    reader.readAsDataURL(file);
                 },
 
                 // 수정일 때 기존 내용 불러오기 (조회수 증가 X)
@@ -254,71 +237,99 @@
                 fnSave: function () {
                     let self = this;
 
-                    // 입력값 체크 (이미지만 넣은 경우는 비어있지 않은 것으로 처리됨)
                     if (self.noticeTitle.trim() == "") {
                         alert("제목을 입력해주세요.");
                         return;
                     }
+
                     if (editor.summernote("isEmpty")) {
                         alert("내용을 입력해주세요.");
                         return;
                     }
 
-                    // 본문에 실제로 남아있는 이미지만 저장 (지운 이미지는 제외)
                     let html = editor.summernote("code");
-                    let images = self.imageList.filter(function (img) {
-                        return html.indexOf(img.imageUrl) > -1;
+
+                    // 기존 이미지 중 본문에 남아 있는 이미지 ID
+                    let keepImageIds = self.imageList
+                        .filter(function (img) {
+                            return html.indexOf(img.imageUrl) > -1;
+                        })
+                        .map(function (img) {
+                            return String(img.imageId);
+                        });
+
+                    // FormData 구성
+                    let formData = new FormData();
+
+                    formData.append("noticeId", self.noticeId);
+                    formData.append("noticeTitle", self.noticeTitle);
+                    formData.append("isPinned", self.isPinned ? 1 : 0);
+                    formData.append("keepImageIds", JSON.stringify(keepImageIds));
+
+                    // HTML을 임시로 DOM에 넣어 신규 이미지 식별
+                    let $content = $("<div>").html(html);
+                    let imageKeys = [];
+
+                    self.newImageFiles.forEach(function (item) {
+                        let $image = $content.find(
+                            'img[data-image-key="' + item.imageKey + '"]'
+                        );
+
+                        if ($image.length > 0) {
+                            // 본문 HTML의 미리보기 URL을 고유 토큰으로 변경
+                            $image.attr("src", "__NOTICE_IMAGE_" + item.imageKey + "__");
+                            $image.removeAttr("data-image-key");
+
+                            formData.append("imageFiles", item.file);
+                            imageKeys.push(item.imageKey);
+                        }
                     });
 
-                    let param = {
-                        noticeId: self.noticeId,
-                        adminId: self.adminId,
-                        noticeTitle: self.noticeTitle,
-                        noticeContent: html,                    // HTML로 저장 (색상/정렬/크기 포함)
-                        isPinned: self.isPinned ? 1 : 0,
-                        images: JSON.stringify(images)          // NOTICE_IMAGE 저장용
-                    };
+                    formData.append("noticeContent", $content.html());
+                    formData.append("imageKeys", JSON.stringify(imageKeys));
+
 
                     let url = self.isEdit
-                        ? "http://localhost:8080/notice/update.dox"
-                        : "http://localhost:8080/notice/add.dox";
+                        ? "/notice/update.dox"
+                        : "/notice/add.dox";
 
                     $.ajax({
                         url: url,
                         dataType: "json",
                         type: "POST",
-                        data: param,
+                        data: formData,
+                        processData: false,
+                        contentType: false,
 
                         success: function (data) {
                             console.log(data);
+
                             if (data.result == "success") {
                                 alert(self.isEdit ? "수정되었습니다." : "등록되었습니다.");
+
                                 if (self.isEdit) {
                                     location.href = "/notice/view.do?noticeId=" + self.noticeId;
-                                    // 본문에서 지운 사진은 서버 파일도 정리
-                                    let removed = self.imageList.filter(function (img) {
-                                        return html.indexOf(img.imageUrl) == -1;
-                                    });
-                                    self.fnImageDelete(removed.map(function (img) { return img.imageUrl; }));
                                 } else {
                                     location.href = "/notice/list.do";
                                 }
                             } else {
-                                alert("저장에 실패했습니다.");
+                                alert(data.msg || "저장에 실패했습니다.");
                             }
+                        },
+
+                        error: function (xhr, status, error) {
+                            console.log(error);
+                            alert("저장 중 오류가 발생했습니다.");
                         }
                     });
                 },
 
                 // 취소
                 fnCancel: function () {
-                    let self = this;
                     if (!confirm("작성을 취소하시겠습니까?")) return;
-                    // 이번 작성에서 올린 사진 정리 (이미 저장된 글의 사진은 서버가 보호)
-                    self.fnImageDelete(self.imageList.map(function (img) { return img.imageUrl; }));
 
-                    if (self.isEdit) {
-                        location.href = "/notice/view.do?noticeId=" + self.noticeId;
+                    if (this.isEdit) {
+                        location.href = "/notice/view.do?noticeId=" + this.noticeId;
                     } else {
                         location.href = "/notice/list.do";
                     }
@@ -332,13 +343,6 @@
                 if (self.isEdit) {
                     self.fnInfo();
                 }
-                // 창을 닫거나 이동할 때, 올리기만 하고 저장 안 한 사진 정리
-                window.addEventListener("pagehide", function () {
-                    if (self.imageList.length == 0) return;
-                    let form = new FormData();
-                    form.append("urls", JSON.stringify(self.imageList.map(function (img) { return img.imageUrl; })));
-                    navigator.sendBeacon("http://localhost:8080/common/image-delete.dox", form);
-                });
             }
 
         });

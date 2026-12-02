@@ -44,20 +44,48 @@
         #{noticeId} </delete>
 
     <!-- 공지사항 이미지 목록 -->
-    <select id="selectNoticeImageList" parameterType="hashmap" resultType="hashmap"> SELECT IMAGE_ID
-        AS imageId, IMAGE_URL AS imageUrl, IMAGE_ORIGIN_NAME AS imageOriginName, IMAGE_NAME AS
+    <select id="selectNoticeImageList" parameterType="hashmap" resultType="hashmap"> 
+        SELECT IMAGE_ID AS imageId, IMAGE_URL AS imageUrl, 
+        CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId,
+        IMAGE_ORIGIN_NAME AS imageOriginName, IMAGE_NAME AS
         imageName, IMAGE_SIZE AS imageSize, IMAGE_TYPE AS imageType, DISPLAY_ORDER AS displayOrder
         FROM NOTICE_IMAGE WHERE NOTICE_ID = #{noticeId} ORDER BY DISPLAY_ORDER </select>
 
     <!-- 공지사항 이미지 등록 (본문 이미지라 타입은 DETAIL 고정) -->
-    <insert id="insertNoticeImage" parameterType="hashmap"> INSERT INTO NOTICE_IMAGE ( NOTICE_ID,
-        IMAGE_URL, IMAGE_ORIGIN_NAME, IMAGE_NAME, IMAGE_SIZE, IMAGE_TYPE, DISPLAY_ORDER ) VALUES (
-        #{noticeId}, #{imageUrl}, #{imageOriginName}, #{imageName}, #{imageSize}, 'DETAIL',
-        #{displayOrder} ) </insert>
+    <insert id="insertNoticeImage" parameterType="hashmap">
+        INSERT INTO NOTICE_IMAGE (
+            NOTICE_ID,
+            IMAGE_URL,
+            IMAGE_ORIGIN_NAME,
+            IMAGE_NAME,
+            IMAGE_SIZE,
+            IMAGE_TYPE,
+            DISPLAY_ORDER,
+            CLOUDINARY_PUBLIC_ID
+        ) VALUES (
+            #{noticeId},
+            #{imageUrl},
+            #{imageOriginName},
+            #{imageName},
+            #{imageSize},
+            'DETAIL',
+            #{displayOrder},
+            #{cloudinaryPublicId}
+        )
+    </insert>
 
     <!-- 공지사항 이미지 전체 삭제 (공지 기준) -->
-    <delete id="deleteNoticeImage" parameterType="hashmap"> DELETE FROM NOTICE_IMAGE WHERE NOTICE_ID
-        = #{noticeId} </delete>
+    <delete id="deleteNoticeImage" parameterType="hashmap"> 
+        DELETE FROM NOTICE_IMAGE 
+        WHERE NOTICE_ID = #{noticeId} 
+    </delete>
+
+    <!-- 이미지 단건 삭제 -->
+    <delete id="deleteNoticeImageById" parameterType="hashmap">
+        DELETE FROM NOTICE_IMAGE
+        WHERE IMAGE_ID = #{imageId}
+        AND NOTICE_ID = #{noticeId}
+    </delete>
 
     <!-- 관리자 여부 확인 -->
     <select id="selectAdminCnt" parameterType="hashmap" resultType="int"> SELECT COUNT(*) FROM
