@@ -17,4 +17,8 @@ public class GiftPackageItem {
     
     private String mainCategoryName;
     private String subCategoryName;
+    
+    // 관리자 구성 상품 상태 확인용
+    private String productStatus;
+    private Long stockQuantity;
 }

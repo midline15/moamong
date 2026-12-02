@@ -3,20 +3,21 @@
 
 <mapper namespace="com.mori.moamong.giftpackage.mapper.GiftPackageMapper">
 
-	<!-- 대상 또는 목적 기준 패키지 목록 조회 -->
-	<select id="selectPackageList" resultType="com.mori.moamong.dto.GiftPackage">
-		SELECT packageId, packageName, packageDescription, packageGrade,
-		packagePrice, packageStatus, viewCount, createdAt, updatedAt,
-		thumbnailUrl FROM ( SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME AS
-		packageName, P.PACKAGE_DESCRIPTION AS packageDescription,
-		P.PACKAGE_GRADE AS packageGrade, P.PACKAGE_PRICE AS packagePrice,
-		P.PACKAGE_STATUS AS packageStatus, P.VIEW_COUNT AS viewCount,
-		P.CREATED_AT AS createdAt, P.UPDATED_AT AS updatedAt, ( SELECT
-		PI.IMAGE_URL FROM PACKAGE_IMAGE PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID
-		AND PI.IMAGE_TYPE = 'THUMBNAIL' LIMIT 1 ) AS thumbnailUrl, ROW_NUMBER()
-		OVER ( PARTITION BY P.PACKAGE_GRADE ORDER BY P.CREATED_AT DESC,
-		P.PACKAGE_ID DESC ) AS rowNum FROM PACKAGE P WHERE P.PACKAGE_STATUS =
-		'SELLING' <if test="targetType != null and targetType != ''">
+	<!-- 대상 또는 목적 기준 패키지 목록 조회 (고객용) -->
+	<select id="selectPackageList"
+		resultType="com.mori.moamong.dto.GiftPackage"> SELECT packageId,
+		packageName, packageDescription, packageGrade, packagePrice,
+		packageStatus, viewCount, createdAt, updatedAt, thumbnailUrl FROM (
+		SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME AS packageName,
+		P.PACKAGE_DESCRIPTION AS packageDescription, P.PACKAGE_GRADE AS
+		packageGrade, P.PACKAGE_PRICE AS packagePrice, P.PACKAGE_STATUS AS
+		packageStatus, P.VIEW_COUNT AS viewCount, P.CREATED_AT AS createdAt,
+		P.UPDATED_AT AS updatedAt, ( SELECT PI.IMAGE_URL FROM PACKAGE_IMAGE PI
+		WHERE PI.PACKAGE_ID = P.PACKAGE_ID AND PI.IMAGE_TYPE = 'THUMBNAIL' LIMIT
+		1 ) AS thumbnailUrl, ROW_NUMBER() OVER ( PARTITION BY P.PACKAGE_GRADE
+		ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC ) AS rowNum FROM PACKAGE P
+		WHERE P.PACKAGE_STATUS = 'SELLING' <if
+			test="targetType != null and targetType != ''">
 			AND EXISTS (
 			SELECT 1
 			FROM PACKAGE_TARGET PT
@@ -24,7 +25,6 @@
 			AND PT.TARGET_TYPE = #{targetType}
 			)
 		</if>
-
             <if
 			test="purposeType != null and purposeType != ''">
 			AND EXISTS (
@@ -90,7 +90,6 @@
 		LIMIT #{limit} OFFSET #{offset}
 	</select>
 
-
 	<!-- 패키지 등급별 전체 개수 조회 -->
 	<select id="selectPackageCountByGrade" resultType="int">
 		SELECT COUNT(*)
@@ -99,9 +98,9 @@
 		AND PACKAGE_STATUS = 'SELLING'
 	</select>
 
-
 	<!-- 패키지 상세 정보 조회 -->
-	<select id="selectPackageInfo" resultType="com.mori.moamong.dto.GiftPackage">
+	<select id="selectPackageInfo"
+		resultType="com.mori.moamong.dto.GiftPackage">
 		SELECT
 		P.PACKAGE_ID AS packageId,
 		P.PACKAGE_NAME AS packageName,
@@ -122,7 +121,6 @@
 		WHERE P.PACKAGE_ID = #{packageId}
 	</select>
 
-
 	<!-- 패키지 조회수 증가 -->
 	<update id="updatePackageViewCount">
 		UPDATE PACKAGE
@@ -130,8 +128,7 @@
 		WHERE PACKAGE_ID = #{packageId}
 	</update>
 
-
-	<!-- 패키지 구성 상품 조회 -->
+	<!-- 패키지 구성 상품 조회 (고객용 - 기존 동작 유지) -->
 	<select id="selectPackageItemList"
 		parameterType="hashmap"
 		resultType="com.mori.moamong.dto.GiftPackageItem">
@@ -164,8 +161,72 @@
 		ORDER BY PI.ITEM_ORDER ASC
 	</select>
 
+	<!-- 관리자 패키지 구성 상품 조회 -->
+	<select id="selectAdminPackageItemList"
+		parameterType="hashmap"
+		resultType="com.mori.moamong.dto.GiftPackageItem">
+		SELECT
+		PI.PACKAGE_ITEM_ID AS packageItemId,
+		PI.PACKAGE_ID AS packageId,
+		PI.PRODUCT_ID AS productId,
+		PI.ITEM_ROLE AS itemRole,
+		PI.ITEM_ORDER AS itemOrder,
+		PI.QUANTITY AS quantity,
+		P.PRODUCT_NAME AS productName,
+		P.PRICE AS productPrice,
+		P.PRODUCT_STATUS AS productStatus,
+		P.STOCK_QUANTITY AS stockQuantity,
+		PC.CATEGORY_NAME AS mainCategoryName,
+		C.CATEGORY_NAME AS subCategoryName,
+		(
+		SELECT IMAGE_URL
+		FROM PRODUCT_IMAGE
+		WHERE PRODUCT_ID = P.PRODUCT_ID
+		ORDER BY DISPLAY_ORDER ASC, IMAGE_ID ASC
+		LIMIT 1
+		) AS thumbnailUrl
+		FROM PACKAGE_ITEM PI
+		LEFT JOIN PRODUCT P
+		ON PI.PRODUCT_ID = P.PRODUCT_ID
+		LEFT JOIN CATEGORY C
+		ON P.CATEGORY_ID = C.CATEGORY_ID
+		LEFT JOIN CATEGORY PC
+		ON C.PARENT_CATEGORY_ID = PC.CATEGORY_ID
+		WHERE PI.PACKAGE_ID = #{packageId}
+		ORDER BY PI.ITEM_ORDER ASC
+	</select>
 
-	<!-- 패키지 구성 상품 교체 옵션 조회 -->
+	<!-- 기존 패키지 기본 구성 상품 중 판매 불가 상품 개수 -->
+	<select id="selectUnavailablePackageItemCount"
+		parameterType="hashmap"
+		resultType="int">
+		SELECT COUNT(*)
+		FROM PACKAGE_ITEM PI
+		LEFT JOIN PRODUCT P
+		ON PI.PRODUCT_ID = P.PRODUCT_ID
+		WHERE PI.PACKAGE_ID = #{packageId}
+		AND (
+		P.PRODUCT_ID IS NULL
+		OR P.PRODUCT_STATUS != 'SELLING'
+		OR P.STOCK_QUANTITY IS NULL
+		OR P.STOCK_QUANTITY &lt;= 0
+		)
+	</select>
+
+	<!-- 등록 또는 수정 요청으로 전달된 상품 중 판매 불가 상품 개수 -->
+	<select id="selectUnavailablePackageProductCount"
+		parameterType="hashmap"
+		resultType="int"> SELECT COUNT(*) FROM ( <foreach
+			collection="productIdList"
+			item="productId"
+			separator=" UNION ALL ">
+			SELECT #{productId} AS productId
+		</foreach>
+		) AS REQUEST_PRODUCT LEFT JOIN PRODUCT P ON REQUEST_PRODUCT.productId =
+		P.PRODUCT_ID WHERE P.PRODUCT_ID IS NULL OR P.PRODUCT_STATUS != 'SELLING'
+		OR P.STOCK_QUANTITY IS NULL OR P.STOCK_QUANTITY &lt;= 0 </select>
+
+	<!-- 패키지 구성 상품 교체 옵션 조회 (고객용 - 기존 동작 유지) -->
 	<select id="selectPackageItemOptionList"
 		parameterType="hashmap"
 		resultType="com.mori.moamong.dto.GiftPackageItemOption">
@@ -192,7 +253,6 @@
 		ORDER BY PI.ITEM_ORDER ASC, PIO.PACKAGE_ITEM_OPTION_ID ASC
 	</select>
 
-
 	<!-- 패키지 추가 구성 유형 조회 -->
 	<select id="selectPackageExtraList"
 		parameterType="hashmap"
@@ -208,7 +268,6 @@
 		WHERE PACKAGE_ID = #{packageId}
 		ORDER BY DISPLAY_ORDER ASC
 	</select>
-
 
 	<!-- 패키지 추가 구성 옵션 조회 -->
 	<select id="selectPackageExtraOptionList"
@@ -227,154 +286,98 @@
 		ORDER BY PE.DISPLAY_ORDER ASC, PEO.DISPLAY_ORDER ASC
 	</select>
 
+	<!-- 구성 단품 상태에 따른 패키지 판매 상태 동기화 -->
+	<update id="updatePackageStatusByProduct">
+		UPDATE PACKAGE P
+		SET
+		P.PACKAGE_STATUS = CASE
+		WHEN EXISTS (
+		SELECT 1
+		FROM PACKAGE_ITEM PI
+		LEFT JOIN PRODUCT PR
+		ON PI.PRODUCT_ID = PR.PRODUCT_ID
+		WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+		AND (
+		PR.PRODUCT_ID IS NULL
+		OR PR.PRODUCT_STATUS != 'SELLING'
+		OR PR.STOCK_QUANTITY IS NULL
+		OR PR.STOCK_QUANTITY &lt;= 0
+		)
+		) THEN 'SOLD_OUT'
+		ELSE 'SELLING'
+		END,
+		P.UPDATED_AT = NOW()
+		WHERE P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
+	</update>
 
 	<!-- 관리자 패키지 목록 -->
-<select id="selectAdminPackageList"
-    parameterType="hashmap"
-    resultType="hashmap">
+	<select id="selectAdminPackageList"
+		parameterType="hashmap"
+		resultType="hashmap"> SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME
+		AS packageName, P.PACKAGE_GRADE AS packageGrade, P.PACKAGE_PRICE AS
+		packagePrice, P.PACKAGE_STATUS AS packageStatus, P.VIEW_COUNT AS
+		viewCount, P.CREATED_AT AS createdAt, ( SELECT PI.IMAGE_URL FROM
+		PACKAGE_IMAGE PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID AND PI.IMAGE_TYPE =
+		'THUMBNAIL' ORDER BY PI.DISPLAY_ORDER ASC, PI.IMAGE_ID ASC LIMIT 1 ) AS
+		thumbnailUrl, ( SELECT IFNULL(SUM(OI.QUANTITY), 0) FROM ORDER_ITEM OI
+		INNER JOIN ORDERS O ON O.ORDER_ID = OI.ORDER_ID WHERE OI.PACKAGE_ID =
+		P.PACKAGE_ID AND O.ORDER_STATUS NOT IN ('CANCELED', 'RETURNED') ) AS
+		totalSales FROM PACKAGE P WHERE P.PACKAGE_STATUS != 'DELETE' AND (
+		SELECT COUNT(*) FROM PACKAGE_ITEM PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+		) = 4 <if test="packageStatus != null and packageStatus != ''">
+			AND P.PACKAGE_STATUS = #{packageStatus}
+		</if>
+        <if
+			test="keyword != null and keyword != ''">
+			<choose>
+				<when test="searchType == 'packageName'">
+					AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+				</when>
+				<when test="searchType == 'packageId'">
+					AND CAST(P.PACKAGE_ID AS CHAR)
+					LIKE CONCAT('%', #{keyword}, '%')
+				</when>
+				<otherwise>
+					AND (
+					P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+					OR CAST(P.PACKAGE_ID AS CHAR)
+					LIKE CONCAT('%', #{keyword}, '%')
+					)
+				</otherwise>
+			</choose>
+		</if>
+		ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC LIMIT #{pageSize} OFFSET
+		#{offset} </select>
 
-    SELECT
-        P.PACKAGE_ID AS packageId,
-        P.PACKAGE_NAME AS packageName,
-        P.PACKAGE_GRADE AS packageGrade,
-        P.PACKAGE_PRICE AS packagePrice,
-        P.PACKAGE_STATUS AS packageStatus,
-        P.VIEW_COUNT AS viewCount,
-        P.CREATED_AT AS createdAt,
-
-        (
-		    SELECT PI.IMAGE_URL
-		    FROM PACKAGE_IMAGE PI
-		    WHERE PI.PACKAGE_ID = P.PACKAGE_ID
-		      AND PI.IMAGE_TYPE = 'THUMBNAIL'
-		    ORDER BY PI.DISPLAY_ORDER ASC, PI.IMAGE_ID ASC
-		    LIMIT 1
-		) AS thumbnailUrl,
-
-        (
-            SELECT IFNULL(SUM(OI.QUANTITY), 0)
-            FROM ORDER_ITEM OI
-            INNER JOIN ORDERS O
-                ON O.ORDER_ID = OI.ORDER_ID
-            WHERE OI.PACKAGE_ID = P.PACKAGE_ID
-              AND O.ORDER_STATUS NOT IN ('CANCELED', 'RETURNED')
-        ) AS totalSales
-
-    FROM PACKAGE P
-
-    WHERE P.PACKAGE_STATUS != 'DELETE'
-
-    <!-- 기본 구성 상품이 정확히 4개인 패키지만 조회 -->
-    AND (
-        SELECT COUNT(*)
-        FROM PACKAGE_ITEM PI
-        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
-    ) = 4
-
-    <!-- 구성 상품 중 구매 불가능한 상품이 없어야 함 -->
-    AND NOT EXISTS (
-        SELECT 1
-        FROM PACKAGE_ITEM PI
-        LEFT JOIN PRODUCT PR
-            ON PI.PRODUCT_ID = PR.PRODUCT_ID
-        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
-          AND (
-              PR.PRODUCT_ID IS NULL
-              OR PR.PRODUCT_STATUS != 'SELLING'
-              OR PR.STOCK_QUANTITY &lt;= 0
-          )
-    )
-
-    <if test="packageStatus != null and packageStatus != ''">
-        AND P.PACKAGE_STATUS = #{packageStatus}
-    </if>
-
-    <if test="keyword != null and keyword != ''">
-        <choose>
-            <when test="searchType == 'packageName'">
-                AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-            </when>
-
-            <when test="searchType == 'packageId'">
-                AND CAST(P.PACKAGE_ID AS CHAR)
-                    LIKE CONCAT('%', #{keyword}, '%')
-            </when>
-
-            <otherwise>
-                AND (
-                    P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-                    OR CAST(P.PACKAGE_ID AS CHAR)
-                        LIKE CONCAT('%', #{keyword}, '%')
-                )
-            </otherwise>
-        </choose>
-    </if>
-
-    ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC
-
-    LIMIT #{pageSize} OFFSET #{offset}
-
-</select>
-
-<!-- 관리자 패키지 전체 개수 -->
-<select id="selectAdminPackageCount"
-    parameterType="hashmap"
-    resultType="int">
-
-    SELECT COUNT(*)
-
-    FROM PACKAGE P
-
-    WHERE P.PACKAGE_STATUS != 'DELETE'
-
-    <!-- 기본 구성 상품이 정확히 4개인 패키지만 조회 -->
-    AND (
-        SELECT COUNT(*)
-        FROM PACKAGE_ITEM PI
-        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
-    ) = 4
-
-    <!-- 구성 상품 중 구매 불가능한 상품이 없어야 함 -->
-    AND NOT EXISTS (
-        SELECT 1
-        FROM PACKAGE_ITEM PI
-        LEFT JOIN PRODUCT PR
-            ON PI.PRODUCT_ID = PR.PRODUCT_ID
-        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
-          AND (
-              PR.PRODUCT_ID IS NULL
-              OR PR.PRODUCT_STATUS != 'SELLING'
-              OR PR.STOCK_QUANTITY &lt;= 0
-          )
-    )
-
-    <if test="packageStatus != null and packageStatus != ''">
-        AND P.PACKAGE_STATUS = #{packageStatus}
-    </if>
-
-    <if test="keyword != null and keyword != ''">
-        <choose>
-            <when test="searchType == 'packageName'">
-                AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-            </when>
-
-            <when test="searchType == 'packageId'">
-                AND CAST(P.PACKAGE_ID AS CHAR)
-                    LIKE CONCAT('%', #{keyword}, '%')
-            </when>
-
-            <otherwise>
-                AND (
-                    P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
-                    OR CAST(P.PACKAGE_ID AS CHAR)
-                        LIKE CONCAT('%', #{keyword}, '%')
-                )
-            </otherwise>
-        </choose>
-    </if>
-
-</select>
-
+	<!-- 관리자 패키지 전체 개수 -->
+	<select id="selectAdminPackageCount"
+		parameterType="hashmap"
+		resultType="int"> SELECT COUNT(*) FROM PACKAGE P WHERE P.PACKAGE_STATUS
+		!= 'DELETE' AND ( SELECT COUNT(*) FROM PACKAGE_ITEM PI WHERE
+		PI.PACKAGE_ID = P.PACKAGE_ID ) = 4 <if
+			test="packageStatus != null and packageStatus != ''">
+			AND P.PACKAGE_STATUS = #{packageStatus}
+		</if>
+        <if
+			test="keyword != null and keyword != ''">
+			<choose>
+				<when test="searchType == 'packageName'">
+					AND P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+				</when>
+				<when test="searchType == 'packageId'">
+					AND CAST(P.PACKAGE_ID AS CHAR)
+					LIKE CONCAT('%', #{keyword}, '%')
+				</when>
+				<otherwise>
+					AND (
+					P.PACKAGE_NAME LIKE CONCAT('%', #{keyword}, '%')
+					OR CAST(P.PACKAGE_ID AS CHAR)
+					LIKE CONCAT('%', #{keyword}, '%')
+					)
+				</otherwise>
+			</choose>
+		</if>
+	</select>
 
 	<!-- 패키지 기본 정보 등록 -->
 	<insert id="insertPackage"
@@ -403,7 +406,6 @@
 		)
 	</insert>
 
-
 	<!-- 패키지 구성 상품 등록 -->
 	<insert id="insertPackageItem"
 		parameterType="hashmap"
@@ -426,7 +428,6 @@
 		)
 	</insert>
 
-
 	<!-- 패키지 구성 상품 교체 옵션 등록 -->
 	<insert id="insertPackageItemOption" parameterType="hashmap">
 		INSERT INTO PACKAGE_ITEM_OPTION (
@@ -441,7 +442,6 @@
 		)
 	</insert>
 
-
 	<!-- 패키지 대상 등록 -->
 	<insert id="insertPackageTarget" parameterType="hashmap">
 		INSERT INTO PACKAGE_TARGET (
@@ -454,7 +454,6 @@
 		)
 	</insert>
 
-
 	<!-- 패키지 목적 등록 -->
 	<insert id="insertPackagePurpose" parameterType="hashmap">
 		INSERT INTO PACKAGE_PURPOSE (
@@ -466,7 +465,6 @@
 		#{purposeType}
 		)
 	</insert>
-
 
 	<!-- 패키지 추가 구성 유형 등록 -->
 	<insert id="insertPackageExtra"
@@ -489,7 +487,6 @@
 		)
 	</insert>
 
-
 	<!-- 패키지 추가 구성 옵션 등록 -->
 	<insert id="insertPackageExtraOption" parameterType="hashmap">
 		INSERT INTO PACKAGE_EXTRA_OPTION (
@@ -506,77 +503,68 @@
 		)
 	</insert>
 
-
-	<!-- 패키지 이미지 등록 -->
-    <insert id="insertPackageImage" parameterType="hashmap">
-        INSERT INTO PACKAGE_IMAGE (
-            PACKAGE_ID,
-            IMAGE_URL,
-            IMAGE_ORIGIN_NAME,
-            IMAGE_NAME,
-            IMAGE_SIZE,
-            IMAGE_TYPE,
-            DISPLAY_ORDER,
-            CLOUDINARY_PUBLIC_ID
-        )
-        VALUES (
-            #{packageId},
-            #{imageUrl},
-            #{imageOriginName},
-            #{imageName},
-            #{imageSize},
-            #{imageType},
-            #{displayOrder},
-            #{cloudinaryPublicId}
-        )
-    </insert>
-
+	<!-- 패키지 이미지 등록 (Cloudinary) -->
+	<insert id="insertPackageImage" parameterType="hashmap">
+		INSERT INTO PACKAGE_IMAGE (
+		PACKAGE_ID,
+		IMAGE_URL,
+		IMAGE_ORIGIN_NAME,
+		IMAGE_NAME,
+		IMAGE_SIZE,
+		IMAGE_TYPE,
+		DISPLAY_ORDER,
+		CLOUDINARY_PUBLIC_ID
+		)
+		VALUES (
+		#{packageId},
+		#{imageUrl},
+		#{imageOriginName},
+		#{imageName},
+		#{imageSize},
+		#{imageType},
+		#{displayOrder},
+		#{cloudinaryPublicId}
+		)
+	</insert>
 
 	<!-- 관리자 패키지 수정 조회 -->
 	<select id="selectPackageTargetList"
 		parameterType="hashmap"
 		resultType="hashmap">
-		SELECT
-		TARGET_TYPE AS targetType
+		SELECT TARGET_TYPE AS targetType
 		FROM PACKAGE_TARGET
 		WHERE PACKAGE_ID = #{packageId}
 	</select>
 
-
 	<select id="selectPackagePurposeList"
 		parameterType="hashmap"
 		resultType="hashmap">
-		SELECT
-		PURPOSE_TYPE AS purposeType
+		SELECT PURPOSE_TYPE AS purposeType
 		FROM PACKAGE_PURPOSE
 		WHERE PACKAGE_ID = #{packageId}
 	</select>
 
-
-	<!-- 패키지 이미지 조회 -->
-    <select id="selectPackageImageList"
-        parameterType="hashmap"
-        resultType="PackageImage">
-
-        SELECT
-            IMAGE_ID AS imageId,
-            PACKAGE_ID AS packageId,
-            IMAGE_URL AS imageUrl,
-            IMAGE_ORIGIN_NAME AS imageOriginName,
-            IMAGE_NAME AS imageName,
-            IMAGE_SIZE AS imageSize,
-            IMAGE_TYPE AS imageType,
-            DISPLAY_ORDER AS displayOrder,
-            CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId
-        FROM PACKAGE_IMAGE
-        WHERE PACKAGE_ID = #{packageId}
-        ORDER BY
-            CASE WHEN IMAGE_TYPE = 'THUMBNAIL' THEN 0 ELSE 1 END,
-            DISPLAY_ORDER ASC,
-            IMAGE_ID ASC
-
-    </select>
-
+	<!-- 패키지 이미지 조회 (Cloudinary) -->
+	<select id="selectPackageImageList"
+		parameterType="hashmap"
+		resultType="com.mori.moamong.dto.PackageImage">
+		SELECT
+		IMAGE_ID AS imageId,
+		PACKAGE_ID AS packageId,
+		IMAGE_URL AS imageUrl,
+		IMAGE_ORIGIN_NAME AS imageOriginName,
+		IMAGE_NAME AS imageName,
+		IMAGE_SIZE AS imageSize,
+		IMAGE_TYPE AS imageType,
+		DISPLAY_ORDER AS displayOrder,
+		CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId
+		FROM PACKAGE_IMAGE
+		WHERE PACKAGE_ID = #{packageId}
+		ORDER BY
+		CASE WHEN IMAGE_TYPE = 'THUMBNAIL' THEN 0 ELSE 1 END,
+		DISPLAY_ORDER ASC,
+		IMAGE_ID ASC
+	</select>
 
 	<!-- 패키지 기본 정보 수정 -->
 	<update id="updatePackage" parameterType="hashmap">
@@ -592,7 +580,6 @@
 		AND PACKAGE_STATUS != 'DELETE'
 	</update>
 
-
 	<!-- 구성 상품 수정 -->
 	<update id="updatePackageItem" parameterType="hashmap">
 		UPDATE PACKAGE_ITEM
@@ -605,13 +592,11 @@
 		AND PACKAGE_ID = #{packageId}
 	</update>
 
-
 	<!-- 구성 상품 교체 옵션 삭제 -->
 	<delete id="deletePackageItemOptionById" parameterType="hashmap">
 		DELETE FROM PACKAGE_ITEM_OPTION
 		WHERE PACKAGE_ITEM_ID = #{packageItemId}
 	</delete>
-
 
 	<!-- 구성 상품 삭제 -->
 	<delete id="deletePackageItemById" parameterType="hashmap">
@@ -620,20 +605,17 @@
 		AND PACKAGE_ID = #{packageId}
 	</delete>
 
-
 	<!-- 추천 대상 전체 삭제 -->
 	<delete id="deletePackageTarget" parameterType="hashmap">
 		DELETE FROM PACKAGE_TARGET
 		WHERE PACKAGE_ID = #{packageId}
 	</delete>
 
-
 	<!-- 선물 목적 전체 삭제 -->
 	<delete id="deletePackagePurpose" parameterType="hashmap">
 		DELETE FROM PACKAGE_PURPOSE
 		WHERE PACKAGE_ID = #{packageId}
 	</delete>
-
 
 	<!-- 추가 옵션 항목 전체 삭제 -->
 	<delete id="deletePackageExtraOption" parameterType="hashmap">
@@ -644,13 +626,11 @@
 		WHERE PE.PACKAGE_ID = #{packageId}
 	</delete>
 
-
 	<!-- 추가 옵션 그룹 전체 삭제 -->
 	<delete id="deletePackageExtra" parameterType="hashmap">
 		DELETE FROM PACKAGE_EXTRA
 		WHERE PACKAGE_ID = #{packageId}
 	</delete>
-
 
 	<!-- 상세 이미지 순서 수정 -->
 	<update id="updatePackageImageOrder" parameterType="hashmap">
@@ -661,14 +641,12 @@
 		AND IMAGE_TYPE = 'DETAIL'
 	</update>
 
-
 	<!-- 이미지 삭제 -->
 	<delete id="deletePackageImageById" parameterType="hashmap">
 		DELETE FROM PACKAGE_IMAGE
 		WHERE IMAGE_ID = #{imageId}
 		AND PACKAGE_ID = #{packageId}
 	</delete>
-
 
 	<!-- 패키지 논리 삭제 -->
 	<update id="deletePackage" parameterType="hashmap">

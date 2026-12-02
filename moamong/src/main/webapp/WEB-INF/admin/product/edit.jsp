@@ -384,7 +384,7 @@
 
 							$.ajax({
 
-								url: self.contextPath + "/product/view.dox",
+								url: self.contextPath + "/admin/product/view.dox",
 								type: "POST",
 								dataType: "json",
 

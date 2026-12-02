@@ -269,8 +269,9 @@
 										<label>옵션 유형</label>
 										<select v-model="extra.extraType">
 											<option value="">유형 선택</option>
-											<option value="BOX_COLOR">BOX_COLOR</option>
-											<option value="CARD">CARD</option>
+											<option value="MESSAGE_CARD">메시지 카드</option>
+											<option value="GIFT_WRAPPING">선물 포장 옵션</option>
+											<option value="SHOPPING_BAG">쇼핑백 추가 옵션</option>
 										</select>
 									</div>
 
@@ -598,9 +599,10 @@
 							this.showProductModal = false;
 						},
 
+						// 패키지 구성 상품 전용 조회
 						fnSearchProduct() {
 							$.ajax({
-								url: contextPath + "/admin/product/list.dox",
+								url: contextPath + "/admin/product/package-option/list.dox",
 								type: "POST",
 								data: {
 									page: this.productPage,

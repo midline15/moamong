@@ -1,3 +1,4 @@
+
 package com.mori.moamong.product.mapper;
 
 import java.util.HashMap;
@@ -23,7 +24,7 @@ public interface ProductMapper {
     // 서브 카테고리에 해당하는 상품 목록
     List<Product> selectProductListBySubCategory(HashMap<String, Object> map);
 
-    // 서브 카테고리 상품 총 갯수
+    // 서브 카테고리 상품 총 개수
     int selectProductCountBySubCategory(HashMap<String, Object> map);
 
     // 상품 하나 조회
@@ -38,11 +39,8 @@ public interface ProductMapper {
     // 상품 추가
     int insertProduct(HashMap<String, Object> map);
 
-    // 상품 추가시 이미지 추가
+    // 상품 추가 시 이미지 추가
     int insertProductImage(HashMap<String, Object> map);
-
-    // 이미지 정보 조회
-    // ProductImage selectProductImage(HashMap<String, Object> map);
 
     // 이미지 DB 삭제
     int deleteProductImage(HashMap<String, Object> map);
@@ -53,7 +51,7 @@ public interface ProductMapper {
     // 상품 이미지 순서 수정
     int updateProductImageDisplayOrder(HashMap<String, Object> map);
 
-    // 상품 상태 수정(판매,매진,숨김,삭제)
+    // 상품 상태 수정 (판매, 품절, 숨김, 삭제)
     int updateProductStatus(HashMap<String, Object> map);
 
     // 관리자 상품 목록
@@ -65,4 +63,9 @@ public interface ProductMapper {
     // 고객용 상품 상세 조회
     Product selectCustomerProductInfo(HashMap<String, Object> map);
 
+    // 패키지 구성 상품 선택용 목록
+    List<Product> selectPackageProductList(HashMap<String, Object> map);
+
+    // 패키지 구성 상품 선택용 전체 개수
+    int selectPackageProductCount(HashMap<String, Object> map);
 }
