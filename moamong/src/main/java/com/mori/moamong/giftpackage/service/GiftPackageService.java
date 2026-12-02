@@ -162,11 +162,8 @@ public class GiftPackageService {
 
 		try {
 			List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
-
 			List<String> targetList = parseStringList(map.get("packageTargetList"));
-
 			List<String> purposeList = parseStringList(map.get("packagePurposeList"));
-
 			List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
 
 			String packageName = map.get("packageName") == null ? "" : map.get("packageName").toString().trim();
@@ -321,14 +318,15 @@ public class GiftPackageService {
 				throw new RuntimeException("패키지 번호가 없습니다.");
 			}
 
-			// 기존 이미지 및 구성 상품 조회
+			// 기존 이미지 및 관리자용 구성 상품 조회
 			List<PackageImage> oldImageList = giftPackageMapper.selectPackageImageList(map);
 
 			if (oldImageList == null) {
 				oldImageList = new ArrayList<>();
 			}
 
-			List<GiftPackageItem> oldItemList = giftPackageMapper.selectPackageItemList(map);
+			// 수정 시 기존 구성 상품을 모두 확인할 수 있도록 관리자 조회 사용
+			List<GiftPackageItem> oldItemList = giftPackageMapper.selectAdminPackageItemList(map);
 
 			if (oldItemList == null) {
 				oldItemList = new ArrayList<>();
@@ -337,17 +335,15 @@ public class GiftPackageService {
 			Set<String> oldItemIdSet = new HashSet<>();
 
 			for (GiftPackageItem item : oldItemList) {
+
 				if (item.getPackageItemId() != null) {
 					oldItemIdSet.add(String.valueOf(item.getPackageItemId()));
 				}
 			}
 
 			List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
-
 			List<String> targetList = parseStringList(map.get("packageTargetList"));
-
 			List<String> purposeList = parseStringList(map.get("packagePurposeList"));
-
 			List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
 
 			if (itemList.isEmpty()) {
@@ -375,7 +371,7 @@ public class GiftPackageService {
 				validatePackageItemOptionList(item);
 			}
 
-			// 상세 이미지 순서 정보 확인
+			// 상세 이미지 순서 정보 필수 확인
 			if (map.get("packageImageOrderList") == null) {
 				throw new RuntimeException("상세 이미지 순서 정보가 없습니다.");
 			}
@@ -400,6 +396,7 @@ public class GiftPackageService {
 
 				if ("THUMBNAIL".equals(image.get("imageType"))) {
 					newThumbnailList.add(image);
+
 				} else if ("DETAIL".equals(image.get("imageType"))) {
 					newDetailList.add(image);
 				}

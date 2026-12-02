@@ -411,11 +411,12 @@ public class ProductService {
 				}
 			}
 
-			// 재고에 따라 상품 판매 상태 자동 변경
+			// 재고가 0이면 판매중 상태만 자동 품절 처리
 			applyStockProductStatus(map);
 
 			map.put("productDescription", productDescription);
 
+			// 상품 정보 수정
 			int result = productMapper.updateProduct(map);
 
 			if (result <= 0) {
@@ -448,12 +449,12 @@ public class ProductService {
 	// 재고 수량에 따라 상품 판매 상태 자동 변경
 	private void applyStockProductStatus(HashMap<String, Object> map) {
 
-	    int stockQuantity = Integer.parseInt(map.get("stockQuantity").toString());
+		int stockQuantity = Integer.parseInt(map.get("stockQuantity").toString());
 
-	    // 재고가 0이면 판매중 상태를 품절로 변경
-	    if (stockQuantity <= 0 && "SELLING".equals(map.get("productStatus"))) {
-	        map.put("productStatus", "SOLD_OUT");
-	    }
+		// 재고가 0이면 판매중 상태를 품절로 변경
+		if (stockQuantity <= 0 && "SELLING".equals(map.get("productStatus"))) {
+			map.put("productStatus", "SOLD_OUT");
+		}
 	}
 
 	// 상품 상태값 검증

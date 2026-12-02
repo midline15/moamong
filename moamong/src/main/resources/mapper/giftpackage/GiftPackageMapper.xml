@@ -3,7 +3,7 @@
 
 <mapper namespace="com.mori.moamong.giftpackage.mapper.GiftPackageMapper">
 
-	<!-- 대상 또는 목적 기준 패키지 목록 조회 -->
+	<!-- 대상 또는 목적 기준 패키지 목록 조회 (고객용) -->
 	<select id="selectPackageList"
 		resultType="com.mori.moamong.dto.GiftPackage"> SELECT packageId,
 		packageName, packageDescription, packageGrade, packagePrice,
@@ -36,7 +36,7 @@
 		</if>
 		) AS packageList WHERE rowNum &lt;= 5 ORDER BY packageGrade, rowNum </select>
 
-	<!-- 패키지 등급별 목록 조회 -->
+	<!-- 패키지 등급별 목록 조회 (고객용) -->
 	<select id="selectPackageListByGrade"
 		resultType="com.mori.moamong.dto.GiftPackage">
 		SELECT
@@ -100,7 +100,7 @@
 		WHERE PACKAGE_ID = #{packageId}
 	</update>
 
-	<!-- 패키지 구성 상품 조회 (고객용 - 변경하지 않음) -->
+	<!-- 패키지 구성 상품 조회 (고객용 - 기존 동작 유지) -->
 	<select id="selectPackageItemList"
 		parameterType="hashmap"
 		resultType="com.mori.moamong.dto.GiftPackageItem">
@@ -198,7 +198,7 @@
 		P.PRODUCT_ID WHERE P.PRODUCT_ID IS NULL OR P.PRODUCT_STATUS != 'SELLING'
 		OR P.STOCK_QUANTITY IS NULL OR P.STOCK_QUANTITY &lt;= 0 </select>
 
-	<!-- 패키지 구성 상품 교체 옵션 조회 (고객용 - 변경하지 않음) -->
+	<!-- 패키지 구성 상품 교체 옵션 조회 (고객용 - 기존 동작 유지) -->
 	<select id="selectPackageItemOptionList"
 		parameterType="hashmap"
 		resultType="com.mori.moamong.dto.GiftPackageItemOption">
@@ -475,6 +475,30 @@
 		)
 	</insert>
 
+	<!-- 패키지 이미지 등록 (Cloudinary) -->
+	<insert id="insertPackageImage" parameterType="hashmap">
+		INSERT INTO PACKAGE_IMAGE (
+		PACKAGE_ID,
+		IMAGE_URL,
+		IMAGE_ORIGIN_NAME,
+		IMAGE_NAME,
+		IMAGE_SIZE,
+		IMAGE_TYPE,
+		DISPLAY_ORDER,
+		CLOUDINARY_PUBLIC_ID
+		)
+		VALUES (
+		#{packageId},
+		#{imageUrl},
+		#{imageOriginName},
+		#{imageName},
+		#{imageSize},
+		#{imageType},
+		#{displayOrder},
+		#{cloudinaryPublicId}
+		)
+	</insert>
+
 	<!-- 관리자 패키지 수정 조회 -->
 	<select id="selectPackageTargetList"
 		parameterType="hashmap"
@@ -490,6 +514,28 @@
 		SELECT PURPOSE_TYPE AS purposeType
 		FROM PACKAGE_PURPOSE
 		WHERE PACKAGE_ID = #{packageId}
+	</select>
+
+	<!-- 패키지 이미지 조회 (Cloudinary) -->
+	<select id="selectPackageImageList"
+		parameterType="hashmap"
+		resultType="com.mori.moamong.dto.PackageImage">
+		SELECT
+		IMAGE_ID AS imageId,
+		PACKAGE_ID AS packageId,
+		IMAGE_URL AS imageUrl,
+		IMAGE_ORIGIN_NAME AS imageOriginName,
+		IMAGE_NAME AS imageName,
+		IMAGE_SIZE AS imageSize,
+		IMAGE_TYPE AS imageType,
+		DISPLAY_ORDER AS displayOrder,
+		CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId
+		FROM PACKAGE_IMAGE
+		WHERE PACKAGE_ID = #{packageId}
+		ORDER BY
+		CASE WHEN IMAGE_TYPE = 'THUMBNAIL' THEN 0 ELSE 1 END,
+		DISPLAY_ORDER ASC,
+		IMAGE_ID ASC
 	</select>
 
 	<!-- 패키지 기본 정보 수정 -->
@@ -558,30 +604,6 @@
 		WHERE PACKAGE_ID = #{packageId}
 	</delete>
 
-	<!-- 패키지 이미지 등록 (Cloudinary) -->
-	<insert id="insertPackageImage" parameterType="hashmap">
-		INSERT INTO PACKAGE_IMAGE (
-		PACKAGE_ID,
-		IMAGE_URL,
-		IMAGE_ORIGIN_NAME,
-		IMAGE_NAME,
-		IMAGE_SIZE,
-		IMAGE_TYPE,
-		DISPLAY_ORDER,
-		CLOUDINARY_PUBLIC_ID
-		)
-		VALUES (
-		#{packageId},
-		#{imageUrl},
-		#{imageOriginName},
-		#{imageName},
-		#{imageSize},
-		#{imageType},
-		#{displayOrder},
-		#{cloudinaryPublicId}
-		)
-	</insert>
-
 	<!-- 상세 이미지 순서 수정 -->
 	<update id="updatePackageImageOrder" parameterType="hashmap">
 		UPDATE PACKAGE_IMAGE
@@ -597,28 +619,6 @@
 		WHERE IMAGE_ID = #{imageId}
 		AND PACKAGE_ID = #{packageId}
 	</delete>
-
-	<!-- 패키지 이미지 조회 (Cloudinary) -->
-	<select id="selectPackageImageList"
-		parameterType="hashmap"
-		resultType="com.mori.moamong.dto.PackageImage">
-		SELECT
-		IMAGE_ID AS imageId,
-		PACKAGE_ID AS packageId,
-		IMAGE_URL AS imageUrl,
-		IMAGE_ORIGIN_NAME AS imageOriginName,
-		IMAGE_NAME AS imageName,
-		IMAGE_SIZE AS imageSize,
-		IMAGE_TYPE AS imageType,
-		DISPLAY_ORDER AS displayOrder,
-		CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId
-		FROM PACKAGE_IMAGE
-		WHERE PACKAGE_ID = #{packageId}
-		ORDER BY
-		CASE WHEN IMAGE_TYPE = 'THUMBNAIL' THEN 0 ELSE 1 END,
-		DISPLAY_ORDER ASC,
-		IMAGE_ID ASC
-	</select>
 
 	<!-- 패키지 논리 삭제 -->
 	<update id="deletePackage" parameterType="hashmap">
