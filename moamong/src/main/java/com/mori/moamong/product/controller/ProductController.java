@@ -145,6 +145,19 @@ public class ProductController {
         return new Gson().toJson(resultMap);
     }
 
+    // 전체 상품 목록 조회 (최신순, 페이징)
+    @RequestMapping(value = "/product/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String all(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+    
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+    
+        resultMap.put("productList", productService.getProductListAll(map));
+        resultMap.put("totalCount", productService.getProductCountAll(map));
+    
+        return new Gson().toJson(resultMap);
+    }
+
     // 세부 카테고리에 해당하는 상품 목록 조회, 페이징을 위해 상품 수 조회
     @RequestMapping(value = "/product/subList.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody

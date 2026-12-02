@@ -35,6 +35,11 @@ public class GiftPackageService {
 
     private final Gson gson = new Gson();
 
+    // 전체 패키지 목록 조회
+    public List<GiftPackage> getPackageListAll(HashMap<String, Object> map) {
+        return giftPackageMapper.selectPackageListAll(map);
+    }
+
     // 패키지 목록 조회
     public List<GiftPackage> getPackageList(HashMap<String, Object> map) {
         return giftPackageMapper.selectPackageList(map);

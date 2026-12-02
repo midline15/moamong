@@ -40,6 +40,34 @@
 		ORDER BY category_id, rowNum
 	</select>
 
+    <!-- 전체 상품 목록 (최신순, 페이징) -->
+    <select id="selectProductListAll" resultType="Product">
+        SELECT
+            p.product_id,
+            p.product_name,
+            p.category_id,
+            p.price,
+            (
+                SELECT pi.image_url
+                FROM PRODUCT_IMAGE pi
+                WHERE pi.product_id = p.product_id
+                  AND pi.image_type = 'THUMBNAIL'
+                ORDER BY pi.display_order ASC, pi.image_id ASC
+                LIMIT 1
+            ) AS thumbnailUrl
+        FROM PRODUCT p
+        WHERE p.product_status IN ('SELLING', 'SOLD_OUT')
+        ORDER BY p.created_at DESC, p.product_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+    
+    <!-- 전체 상품 개수 -->
+    <select id="selectProductCountAll" resultType="int">
+        SELECT COUNT(*)
+        FROM PRODUCT
+        WHERE product_status IN ('SELLING', 'SOLD_OUT')
+    </select>
+
 	<!-- 서브 카테고리에 해당하는 상품 목록 -->
 	<select id="selectProductListBySubCategory" resultType="Product"> SELECT
 		P.*, ( SELECT PI.image_url FROM PRODUCT_IMAGE PI WHERE PI.product_id =
