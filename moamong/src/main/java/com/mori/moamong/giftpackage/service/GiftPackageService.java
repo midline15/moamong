@@ -740,9 +740,9 @@ public class GiftPackageService {
 
             if (additionalPrice != null && !String.valueOf(additionalPrice).isBlank()) {
 
-                if (toInt(additionalPrice) < 0) {
-                    throw new RuntimeException("교체 상품 추가 금액을 확인하세요.");
-                }
+                // if (toInt(additionalPrice) < 0) {
+                //     throw new RuntimeException("교체 상품 추가 금액을 확인하세요.");
+                // }
             }
         }
     }
