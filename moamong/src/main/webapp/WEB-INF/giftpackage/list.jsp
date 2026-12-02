@@ -38,6 +38,9 @@
 
                 <!-- 대상/ 목적 카테고리 -->
                 <div class="main-category">
+                    <!-- 전체보기 -->
+                    <button :class="{ active: selectedCategory == 'ALL' }"
+                        @click="fnCategorySelect('ALL')">전체보기</button>
                     <!-- 대상 카테고리 -->
                     <button v-for="item in targetCategoryList" :key="item.code"
                         :class="{ active: selectedCategory == item.code }" @click="fnCategorySelect(item.code)">
@@ -51,40 +54,62 @@
                     </button>
                 </div>
 
-                <!-- 패키지 목록 영역 -->
-                <template v-for="grade in packageGradeList" :key="grade.code">
+                <!-- 카테고리 선택 시: 등급별 목록 (기존 그대로) -->
+                <template v-if="selectedCategory !== 'ALL'">
+                    <!-- 패키지 목록 영역 -->
+                    <template v-for="grade in packageGradeList" :key="grade.code">
 
-                    <div class="package-section" v-if="fnGradeList(grade.code).length > 0">
+                        <div class="package-section" v-if="fnGradeList(grade.code).length > 0">
 
-                        <!-- 등급 제목 및 더보기 -->
-                        <div class="sub-category-header">
-                            <h3>{{ grade.name }}</h3>
+                            <!-- 등급 제목 및 더보기 -->
+                            <div class="sub-category-header">
+                                <h3>{{ grade.name }}</h3>
 
-                            <button class="more-button" @click="fnGradeMore(grade.code)">
-                                더보기
-                            </button>
-                        </div>
+                                <button class="more-button" @click="fnGradeMore(grade.code)">
+                                    더보기
+                                </button>
+                            </div>
 
-                        <!-- 등급별 패키지 목록 -->
-                        <div class="package-list">
+                            <!-- 등급별 패키지 목록 -->
+                            <div class="package-list">
 
-                            <div class="package-item" v-for="item in fnGradeList(grade.code)" :key="item.packageId"
-                                @click="fnPackageView(item.packageId)">
+                                <div class="package-item" v-for="item in fnGradeList(grade.code)" :key="item.packageId"
+                                    @click="fnPackageView(item.packageId)">
 
-                                <img :src="item.thumbnailUrl || '/images/no-image.png'" :alt="item.packageName">
+                                    <img :src="item.thumbnailUrl || '/images/no-image.png'" :alt="item.packageName">
 
-                                <div class="package-info">
-                                    <p>{{ item.packageName }}</p>
+                                    <div class="package-info">
+                                        <p>{{ item.packageName }}</p>
+                                    </div>
+
                                 </div>
 
                             </div>
 
                         </div>
 
-                    </div>
-
+                    </template>
                 </template>
 
+                <!-- 전체보기 선택 시: 전체 목록 -->
+                <div class="package-section" v-else>
+
+                    <div class="sub-category-header">
+                        <h3>전체</h3>
+                    </div>
+
+                    <div class="package-list">
+                        <div class="package-item" v-for="item in packageList" :key="item.packageId"
+                            @click="fnPackageView(item.packageId)">
+
+                            <img :src="item.thumbnailUrl || '/images/no-image.png'" :alt="item.packageName">
+
+                            <div class="package-info">
+                                <p>{{ item.packageName }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- 공통 푸터 -->
@@ -134,6 +159,15 @@
 
                                 this.selectedCategory = code;
 
+                                // 전체보기
+                                if (code === "ALL") {
+                                    this.targetType = "";
+                                    this.purposeType = "";
+                                    this.packageList = [];
+                                    this.fnAllList();
+                                    return;
+                                }
+
                                 if (this.targetCategoryList.some(item => item.code === code)) {
                                     this.targetType = code;
                                     this.purposeType = "";
@@ -141,8 +175,22 @@
                                     this.targetType = "";
                                     this.purposeType = code;
                                 }
-
+                                this.packageList = [];
                                 this.fnList();
+                            },
+
+                            // 전체 패키지 목록 조회
+                            fnAllList: function () {
+                                let self = this;
+
+                                $.ajax({
+                                    url: "all.dox",
+                                    dataType: "json",
+                                    type: "POST",
+                                    success: function (data) {
+                                        self.packageList = data.packageList || [];
+                                    }
+                                });
                             },
 
                             // 패키지 목록 조회
@@ -189,6 +237,15 @@
                             const qTarget = (params.get("target") || "").trim();
                             const qPurpose = (params.get("purpose") || "").trim();
 
+
+                            // 사이드바 등에서 ?view=all 로 들어온 경우 전체보기로 시작
+                            if (params.get("view") === "all") {
+                                this.selectedCategory = "ALL";
+                                this.targetType = "";
+                                this.purposeType = "";
+                                this.fnAllList();
+                                return;
+                            }
                             // 한글명·가운뎃점(ㆍ vs ·)·영문코드 모두 매칭
                             const normalize = (s) => s.replace(/[ㆍ·\s]/g, "");
 

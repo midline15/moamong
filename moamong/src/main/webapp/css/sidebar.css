@@ -475,6 +475,26 @@
 }
 
 
+.sub-group-all {
+    padding-top: 6px;
+    padding-bottom: 24px;
+    text-align: right;
+}
+
+.menu-container .all-view-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sb-gold);
+    border-bottom: 1px solid var(--sb-line-strong);
+    padding-bottom: 2px;
+}
+
+.menu-container .all-view-link:hover {
+    color: #765a36;
+    border-bottom-color: var(--sb-gold);
+}
+
+
 /* =========================================
    10. 하단 (로그인 + 고객센터 정보)
 ========================================= */

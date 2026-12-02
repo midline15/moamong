@@ -26,550 +26,691 @@ import lombok.RequiredArgsConstructor;
 @Service
 public class ProductService {
 
-	private final ProductMapper productMapper;
-	private final GiftPackageMapper giftPackageMapper;
-	private final CloudinaryService cloudinaryService;
-
-	// 메인 카테고리에 해당하는 상품 목록 조회
-	public List<Product> getProductListByMainCategory(HashMap<String, Object> map) {
-		List<Product> list = new ArrayList<>();
-		try {
-			list = productMapper.selectProductListByMainCategory(map);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
-		return list;
-	}
-
-	// 서브 카테고리에 해당하는 상품 목록 조회
-	public List<Product> getProductListBySubCategory(HashMap<String, Object> map) {
-		List<Product> productList = new ArrayList<>();
-		try {
-			int limit = Integer.parseInt(map.get("limit").toString());
-			int offset = Integer.parseInt(map.get("offset").toString());
-
-			map.put("limit", limit);
-			map.put("offset", offset);
-
-			productList = productMapper.selectProductListBySubCategory(map);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
-		return productList;
-	}
-
-	// 서브 카테고리의 전체 상품 개수 조회
-	public int getProductCountBySubCategory(HashMap<String, Object> map) {
-		int totalCount = 0;
-		try {
-			totalCount = productMapper.selectProductCountBySubCategory(map);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
-		return totalCount;
-	}
-
-	// 상품 정보와 이미지 목록 조회 (관리자용)
-	public Product getProductInfo(HashMap<String, Object> map) {
-		try {
-			Product info = productMapper.selectProductInfo(map);
-
-			if (info != null) {
-				info.setProductImageList(productMapper.selectProductImageList(map));
-			}
-			return info;
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-			return null;
-		}
-	}
-
-	// 상품 정보와 이미지 목록 조회 (고객용)
-	public Product getCustomerProductInfo(HashMap<String, Object> map) {
-		try {
-			Product info = productMapper.selectCustomerProductInfo(map);
-
-			if (info != null) {
-				info.setProductImageList(productMapper.selectProductImageList(map));
-			}
-			return info;
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-			return null;
-		}
-	}
-
-	// 상품 조회수 증가
-	public void updateProductViewCount(HashMap<String, Object> map) {
-		try {
-			productMapper.updateProductViewCount(map);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
-	}
-
-	// =========================================================
-	// 상품 등록
-	// =========================================================
-
-	// 상품 정보와 이미지를 함께 등록
-	@Transactional(rollbackFor = Exception.class)
-	public int addProduct(HashMap<String, Object> map, MultipartFile thumbnailImage, MultipartFile[] productImageList) {
-
-		List<HashMap<String, Object>> uploadedList = new ArrayList<>();
-		boolean synchronizationRegistered = false;
-
-		try {
-			validateProductStatus(map, false);
-			applyStockProductStatus(map);
-
-			String productDescription = map.get("productDescription") == null ? ""
-					: map.get("productDescription").toString();
-
-			String previewUrlJson = (String) map.get("previewUrlList");
+    private final ProductMapper productMapper;
+    private final GiftPackageMapper giftPackageMapper;
+    private final CloudinaryService cloudinaryService;
 
-			String[] previewUrlList = previewUrlJson == null || previewUrlJson.isBlank() ? new String[0]
-					: new Gson().fromJson(previewUrlJson, String[].class);
+    // =========================================================
+    // 상품 목록 조회
+    // =========================================================
 
-			List<MultipartFile> newFileList = cloudinaryService.getValidFileList(productImageList);
+    // 전체 상품 목록 조회
+    public List<Product> getProductListAll(HashMap<String, Object> map) {
+        List<Product> list = new ArrayList<>();
 
-			if (previewUrlList.length != newFileList.size()) {
-				throw new RuntimeException("상세 이미지 파일 정보가 일치하지 않습니다.");
-			}
+        try {
+            int limit = Integer.parseInt(map.get("limit").toString());
+            int offset = Integer.parseInt(map.get("offset").toString());
 
-			List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(thumbnailImage,
-					newFileList.toArray(new MultipartFile[0]));
+            map.put("limit", limit);
+            map.put("offset", offset);
 
-			uploadedList = cloudinaryService.uploadImages(fileList, "product");
+            list = productMapper.selectProductListAll(map);
 
-			int detailIndex = 0;
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
 
-			for (int i = 0; i < newFileList.size(); i++) {
-				HashMap<String, Object> imageMap = uploadedList
-						.get((thumbnailImage != null && !thumbnailImage.isEmpty() ? 1 : 0) + detailIndex++);
+        return list;
+    }
 
-				productDescription = productDescription.replace(previewUrlList[i], imageMap.get("imageUrl").toString());
-			}
+    // 전체 상품 개수 조회
+    public int getProductCountAll(HashMap<String, Object> map) {
+        int totalCount = 0;
+
+        try {
+            totalCount = productMapper.selectProductCountAll(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        return totalCount;
+    }
+
+    // 메인 카테고리에 해당하는 상품 목록 조회
+    public List<Product> getProductListByMainCategory(HashMap<String, Object> map) {
+        List<Product> list = new ArrayList<>();
+
+        try {
+            list = productMapper.selectProductListByMainCategory(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        return list;
+    }
+
+    // 서브 카테고리에 해당하는 상품 목록 조회
+    public List<Product> getProductListBySubCategory(HashMap<String, Object> map) {
+        List<Product> productList = new ArrayList<>();
+
+        try {
+            int limit = Integer.parseInt(map.get("limit").toString());
+            int offset = Integer.parseInt(map.get("offset").toString());
+
+            map.put("limit", limit);
+            map.put("offset", offset);
+
+            productList = productMapper.selectProductListBySubCategory(map);
+
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        return productList;
+    }
+
+    // 서브 카테고리의 전체 상품 개수 조회
+    public int getProductCountBySubCategory(HashMap<String, Object> map) {
+        int totalCount = 0;
+
+        try {
+            totalCount = productMapper.selectProductCountBySubCategory(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        return totalCount;
+    }
+
+    // =========================================================
+    // 상품 상세 조회
+    // =========================================================
+
+    // 상품 정보와 이미지 목록 조회 (관리자용)
+    public Product getProductInfo(HashMap<String, Object> map) {
+        try {
+            Product info = productMapper.selectProductInfo(map);
+
+            if (info != null) {
+                info.setProductImageList(productMapper.selectProductImageList(map));
+            }
+
+            return info;
+
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
+    }
+
+    // 상품 정보와 이미지 목록 조회 (고객용)
+    public Product getCustomerProductInfo(HashMap<String, Object> map) {
+        try {
+            Product info = productMapper.selectCustomerProductInfo(map);
+
+            if (info != null) {
+                info.setProductImageList(productMapper.selectProductImageList(map));
+            }
+
+            return info;
+
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
+    }
 
-			map.put("productDescription", productDescription);
+    // 상품 조회수 증가
+    public void updateProductViewCount(HashMap<String, Object> map) {
+        try {
+            productMapper.updateProductViewCount(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    // =========================================================
+    // 상품 등록
+    // =========================================================
+
+    // 상품 정보와 이미지를 함께 등록
+    @Transactional(rollbackFor = Exception.class)
+    public int addProduct(
+            HashMap<String, Object> map,
+            MultipartFile thumbnailImage,
+            MultipartFile[] productImageList) {
+
+        List<HashMap<String, Object>> uploadedList = new ArrayList<>();
+        boolean synchronizationRegistered = false;
+
+        try {
+            // 상품 상태 검증
+            validateProductStatus(map, false);
+
+            // 재고 수량에 따른 상품 상태 변경
+            applyStockProductStatus(map);
+
+            // 상품 상세 설명
+            String productDescription = map.get("productDescription") == null
+                    ? ""
+                    : map.get("productDescription").toString();
+
+            // 상세 설명에 삽입된 임시 이미지 주소 목록
+            String previewUrlJson = (String) map.get("previewUrlList");
+
+            String[] previewUrlList = previewUrlJson == null || previewUrlJson.isBlank()
+                    ? new String[0]
+                    : new Gson().fromJson(previewUrlJson, String[].class);
 
-			int result = productMapper.insertProduct(map);
+            // 실제 업로드할 파일 목록
+            List<MultipartFile> newFileList =
+                    cloudinaryService.getValidFileList(productImageList);
 
-			if (result <= 0) {
-				throw new RuntimeException("상품 등록에 실패했습니다.");
-			}
+            // 미리보기 주소와 파일 개수 검증
+            if (previewUrlList.length != newFileList.size()) {
+                throw new RuntimeException("상세 이미지 파일 정보가 일치하지 않습니다.");
+            }
 
-			long productId = Long.parseLong(map.get("productId").toString());
+            // 썸네일 및 상세 이미지 파일 목록 생성
+            List<HashMap<String, Object>> fileList =
+                    cloudinaryService.createImageFileList(
+                            thumbnailImage,
+                            newFileList.toArray(new MultipartFile[0]));
 
-			for (HashMap<String, Object> imageMap : uploadedList) {
-				imageMap.put("productId", productId);
-				productMapper.insertProductImage(imageMap);
-			}
+            // Cloudinary 이미지 업로드
+            uploadedList = cloudinaryService.uploadImages(fileList, "product");
 
-			cloudinaryService.registerUploadedImageRollback(uploadedList);
-			synchronizationRegistered = true;
+            // 상세 설명에 포함된 임시 이미지 주소를 Cloudinary 주소로 변경
+            int detailIndex = 0;
 
-			return result;
+            for (int i = 0; i < newFileList.size(); i++) {
 
-		} catch (Exception e) {
-			if (!synchronizationRegistered) {
-				cloudinaryService.deleteUploadedImages(uploadedList);
-			}
+                HashMap<String, Object> imageMap = uploadedList.get(
+                        (thumbnailImage != null && !thumbnailImage.isEmpty() ? 1 : 0)
+                                + detailIndex++);
 
-			System.out.println(e.getMessage());
-			throw new RuntimeException(e);
-		}
-	}
+                productDescription = productDescription.replace(
+                        previewUrlList[i],
+                        imageMap.get("imageUrl").toString());
+            }
 
-	// =========================================================
-	// 상품 수정
-	// =========================================================
+            map.put("productDescription", productDescription);
 
-	// 상품 정보 수정 및 이미지 추가, 삭제, 순서 변경
-	@Transactional(rollbackFor = Exception.class)
-	public int editProduct(HashMap<String, Object> map, MultipartFile thumbnailImage,
-			MultipartFile[] productImageList) {
+            // 상품 기본 정보 DB 등록
+            int result = productMapper.insertProduct(map);
 
-		List<BaseImage> deleteImageList = new ArrayList<>();
-		List<HashMap<String, Object>> uploadedList = new ArrayList<>();
+            if (result <= 0) {
+                throw new RuntimeException("상품 등록에 실패했습니다.");
+            }
 
-		boolean synchronizationRegistered = false;
+            long productId = Long.parseLong(map.get("productId").toString());
 
-		try {
-			if (map.get("productId") == null) {
-				throw new RuntimeException("상품 정보가 없습니다.");
-			}
+            // 상품 이미지 DB 등록
+            for (HashMap<String, Object> imageMap : uploadedList) {
+                imageMap.put("productId", productId);
+                productMapper.insertProductImage(imageMap);
+            }
 
-			long productId = Long.parseLong(map.get("productId").toString());
+            // DB 롤백 시 새로 업로드한 Cloudinary 이미지 삭제
+            cloudinaryService.registerUploadedImageRollback(uploadedList);
+            synchronizationRegistered = true;
 
-			if (productId <= 0) {
-				throw new RuntimeException("올바르지 않은 상품 번호입니다.");
-			}
+            return result;
+
+        } catch (Exception e) {
 
-			map.put("productId", productId);
+            // 트랜잭션 동기화가 등록되지 않은 경우 직접 업로드 이미지 삭제
+            if (!synchronizationRegistered) {
+                cloudinaryService.deleteUploadedImages(uploadedList);
+            }
 
-			Product oldProduct = productMapper.selectProductInfo(map);
+            System.out.println(e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
+
+    // =========================================================
+    // 상품 수정
+    // =========================================================
 
-			if (oldProduct == null) {
-				throw new RuntimeException("상품 정보를 찾을 수 없습니다.");
-			}
+    // 상품 정보 수정 및 이미지 추가, 삭제, 순서 변경
+    @Transactional(rollbackFor = Exception.class)
+    public int editProduct(
+            HashMap<String, Object> map,
+            MultipartFile thumbnailImage,
+            MultipartFile[] productImageList) {
 
-			if ("DELETE".equals(oldProduct.getProductStatus())) {
-				throw new RuntimeException("삭제된 상품은 수정할 수 없습니다.");
-			}
+        List<BaseImage> deleteImageList = new ArrayList<>();
+        List<HashMap<String, Object>> uploadedList = new ArrayList<>();
 
-			validateProductStatus(map, false);
+        boolean synchronizationRegistered = false;
 
-			List<ProductImage> oldImageList = productMapper.selectProductImageList(map);
+        try {
+            if (map.get("productId") == null) {
+                throw new RuntimeException("상품 정보가 없습니다.");
+            }
 
-			if (oldImageList == null) {
-				oldImageList = new ArrayList<>();
-			}
+            long productId = Long.parseLong(map.get("productId").toString());
 
-			HashMap<Long, ProductImage> oldImageMap = new HashMap<>();
+            if (productId <= 0) {
+                throw new RuntimeException("올바르지 않은 상품 번호입니다.");
+            }
 
-			for (ProductImage image : oldImageList) {
-				oldImageMap.put(image.getImageId(), image);
-			}
+            map.put("productId", productId);
 
-			String imageOrderJson = (String) map.get("imageOrderList");
+            // 기존 상품 정보 조회
+            Product oldProduct = productMapper.selectProductInfo(map);
 
-			if (imageOrderJson == null) {
-				throw new RuntimeException("상품 이미지 목록이 없습니다.");
-			}
+            if (oldProduct == null) {
+                throw new RuntimeException("상품 정보를 찾을 수 없습니다.");
+            }
 
-			List<HashMap<String, Object>> imageOrderList = new Gson().fromJson(imageOrderJson,
-					new TypeToken<List<HashMap<String, Object>>>() {
-					}.getType());
+            if ("DELETE".equals(oldProduct.getProductStatus())) {
+                throw new RuntimeException("삭제된 상품은 수정할 수 없습니다.");
+            }
 
-			if (imageOrderList == null) {
-				throw new RuntimeException("상품 이미지 목록이 올바르지 않습니다.");
-			}
+            // 상품 상태 검증
+            validateProductStatus(map, false);
 
-			List<MultipartFile> newFileList = cloudinaryService.getValidFileList(productImageList);
+            // 기존 이미지 목록 조회
+            List<ProductImage> oldImageList =
+                    productMapper.selectProductImageList(map);
 
-			String previewUrlJson = (String) map.get("previewUrlList");
+            if (oldImageList == null) {
+                oldImageList = new ArrayList<>();
+            }
 
-			List<String> previewUrlList = previewUrlJson == null || previewUrlJson.isBlank() ? new ArrayList<>()
-					: new Gson().fromJson(previewUrlJson, new TypeToken<List<String>>() {
-					}.getType());
+            HashMap<Long, ProductImage> oldImageMap = new HashMap<>();
 
-			if (previewUrlList == null || previewUrlList.size() != newFileList.size()) {
-				throw new RuntimeException("이미지 미리보기 정보가 일치하지 않습니다.");
-			}
+            for (ProductImage image : oldImageList) {
+                oldImageMap.put(image.getImageId(), image);
+            }
 
-			Set<Long> keepImageIdSet = new HashSet<>();
-			Set<Integer> usedFileIndexSet = new HashSet<>();
+            // 이미지 순서 정보
+            String imageOrderJson = (String) map.get("imageOrderList");
 
-			// 이미지 목록 검증
-			for (HashMap<String, Object> image : imageOrderList) {
+            if (imageOrderJson == null) {
+                throw new RuntimeException("상품 이미지 목록이 없습니다.");
+            }
 
-				String type = String.valueOf(image.get("type"));
+            List<HashMap<String, Object>> imageOrderList =
+                    new Gson().fromJson(
+                            imageOrderJson,
+                            new TypeToken<List<HashMap<String, Object>>>() {
+                            }.getType());
 
-				if ("EXISTING".equals(type)) {
+            if (imageOrderList == null) {
+                throw new RuntimeException("상품 이미지 목록이 올바르지 않습니다.");
+            }
 
-					Object imageIdObject = image.get("imageId");
+            // 새로 업로드할 파일 목록
+            List<MultipartFile> newFileList =
+                    cloudinaryService.getValidFileList(productImageList);
 
-					if (!(imageIdObject instanceof Number)) {
-						throw new RuntimeException("기존 이미지 정보가 올바르지 않습니다.");
-					}
+            // 새 이미지 미리보기 주소 목록
+            String previewUrlJson = (String) map.get("previewUrlList");
 
-					long imageId = ((Number) imageIdObject).longValue();
+            List<String> previewUrlList =
+                    previewUrlJson == null || previewUrlJson.isBlank()
+                            ? new ArrayList<>()
+                            : new Gson().fromJson(
+                                    previewUrlJson,
+                                    new TypeToken<List<String>>() {
+                                    }.getType());
 
-					ProductImage oldImage = oldImageMap.get(imageId);
+            if (previewUrlList == null
+                    || previewUrlList.size() != newFileList.size()) {
+                throw new RuntimeException("이미지 미리보기 정보가 일치하지 않습니다.");
+            }
 
-					if (oldImage == null || !"DETAIL".equals(oldImage.getImageType())) {
-						throw new RuntimeException("잘못된 상품 이미지 정보입니다.");
-					}
+            Set<Long> keepImageIdSet = new HashSet<>();
+            Set<Integer> usedFileIndexSet = new HashSet<>();
 
-					if (!keepImageIdSet.add(imageId)) {
-						throw new RuntimeException("중복된 상품 이미지 정보입니다.");
-					}
+            // =====================================================
+            // 이미지 목록 검증
+            // =====================================================
 
-				} else if ("NEW".equals(type)) {
+            for (HashMap<String, Object> image : imageOrderList) {
 
-					Object fileIndexObject = image.get("fileIndex");
+                String type = String.valueOf(image.get("type"));
 
-					if (!(fileIndexObject instanceof Number)) {
-						throw new RuntimeException("새 이미지 파일 정보가 올바르지 않습니다.");
-					}
+                if ("EXISTING".equals(type)) {
 
-					int fileIndex = ((Number) fileIndexObject).intValue();
+                    Object imageIdObject = image.get("imageId");
 
-					if (fileIndex < 0 || fileIndex >= newFileList.size()) {
-						throw new RuntimeException("새 이미지 파일 순서가 올바르지 않습니다.");
-					}
+                    if (!(imageIdObject instanceof Number)) {
+                        throw new RuntimeException("기존 이미지 정보가 올바르지 않습니다.");
+                    }
 
-					if (!usedFileIndexSet.add(fileIndex)) {
-						throw new RuntimeException("중복된 새 이미지 파일 정보입니다.");
-					}
+                    long imageId = ((Number) imageIdObject).longValue();
 
-				} else {
-					throw new RuntimeException("올바르지 않은 이미지 유형입니다.");
-				}
-			}
+                    ProductImage oldImage = oldImageMap.get(imageId);
 
-			if (usedFileIndexSet.size() != newFileList.size()) {
-				throw new RuntimeException("상세 이미지 파일 정보가 일치하지 않습니다.");
-			}
+                    if (oldImage == null
+                            || !"DETAIL".equals(oldImage.getImageType())) {
+                        throw new RuntimeException("잘못된 상품 이미지 정보입니다.");
+                    }
 
-			boolean deleteThumbnail = Boolean.parseBoolean(String.valueOf(map.get("deleteThumbnail")));
+                    if (!keepImageIdSet.add(imageId)) {
+                        throw new RuntimeException("중복된 상품 이미지 정보입니다.");
+                    }
 
-			List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(thumbnailImage,
-					newFileList.toArray(new MultipartFile[0]));
+                } else if ("NEW".equals(type)) {
 
-			uploadedList = cloudinaryService.uploadImages(fileList, "product");
+                    Object fileIndexObject = image.get("fileIndex");
 
-			cloudinaryService.registerUploadedImageRollback(uploadedList);
-			synchronizationRegistered = true;
+                    if (!(fileIndexObject instanceof Number)) {
+                        throw new RuntimeException("새 이미지 파일 정보가 올바르지 않습니다.");
+                    }
 
-			HashMap<String, Object> thumbnailMap = null;
-			List<HashMap<String, Object>> uploadedDetailList = new ArrayList<>();
+                    int fileIndex = ((Number) fileIndexObject).intValue();
 
-			for (HashMap<String, Object> image : uploadedList) {
+                    if (fileIndex < 0 || fileIndex >= newFileList.size()) {
+                        throw new RuntimeException("새 이미지 파일 순서가 올바르지 않습니다.");
+                    }
 
-				if ("THUMBNAIL".equals(image.get("imageType"))) {
-					thumbnailMap = image;
+                    if (!usedFileIndexSet.add(fileIndex)) {
+                        throw new RuntimeException("중복된 새 이미지 파일 정보입니다.");
+                    }
 
-				} else if ("DETAIL".equals(image.get("imageType"))) {
-					uploadedDetailList.add(image);
-				}
-			}
+                } else {
+                    throw new RuntimeException("올바르지 않은 이미지 유형입니다.");
+                }
+            }
 
-			String productDescription = map.get("productDescription") == null ? ""
-					: map.get("productDescription").toString();
+            if (usedFileIndexSet.size() != newFileList.size()) {
+                throw new RuntimeException("상세 이미지 파일 정보가 일치하지 않습니다.");
+            }
 
-			int displayOrder = 1;
+            // 썸네일 삭제 여부
+            boolean deleteThumbnail =
+                    Boolean.parseBoolean(String.valueOf(map.get("deleteThumbnail")));
 
-			// 최종 이미지 순서 반영
-			for (HashMap<String, Object> image : imageOrderList) {
+            // =====================================================
+            // Cloudinary 이미지 업로드
+            // =====================================================
 
-				String type = String.valueOf(image.get("type"));
+            List<HashMap<String, Object>> fileList =
+                    cloudinaryService.createImageFileList(
+                            thumbnailImage,
+                            newFileList.toArray(new MultipartFile[0]));
 
-				if ("EXISTING".equals(type)) {
+            uploadedList = cloudinaryService.uploadImages(fileList, "product");
 
-					long imageId = ((Number) image.get("imageId")).longValue();
+            // DB 롤백 시 새 이미지 삭제 등록
+            cloudinaryService.registerUploadedImageRollback(uploadedList);
+            synchronizationRegistered = true;
 
-					HashMap<String, Object> updateMap = new HashMap<>();
-					updateMap.put("imageId", imageId);
-					updateMap.put("productId", productId);
-					updateMap.put("displayOrder", displayOrder);
+            HashMap<String, Object> thumbnailMap = null;
+            List<HashMap<String, Object>> uploadedDetailList = new ArrayList<>();
 
-					productMapper.updateProductImageDisplayOrder(updateMap);
+            for (HashMap<String, Object> image : uploadedList) {
 
-				} else {
+                if ("THUMBNAIL".equals(image.get("imageType"))) {
+                    thumbnailMap = image;
 
-					int fileIndex = ((Number) image.get("fileIndex")).intValue();
+                } else if ("DETAIL".equals(image.get("imageType"))) {
+                    uploadedDetailList.add(image);
+                }
+            }
 
-					HashMap<String, Object> newImage = uploadedDetailList.get(fileIndex);
+            String productDescription =
+                    map.get("productDescription") == null
+                            ? ""
+                            : map.get("productDescription").toString();
 
-					newImage.put("productId", productId);
-					newImage.put("displayOrder", displayOrder);
+            int displayOrder = 1;
 
-					productDescription = productDescription.replace(previewUrlList.get(fileIndex),
-							newImage.get("imageUrl").toString());
+            // =====================================================
+            // 최종 이미지 순서 반영
+            // =====================================================
 
-					productMapper.insertProductImage(newImage);
-				}
+            for (HashMap<String, Object> image : imageOrderList) {
 
-				displayOrder++;
-			}
+                String type = String.valueOf(image.get("type"));
 
-			// 제외된 기존 상세 이미지 삭제
-			for (ProductImage image : oldImageList) {
+                if ("EXISTING".equals(type)) {
 
-				if ("DETAIL".equals(image.getImageType()) && !keepImageIdSet.contains(image.getImageId())) {
+                    long imageId =
+                            ((Number) image.get("imageId")).longValue();
 
-					HashMap<String, Object> deleteMap = new HashMap<>();
-					deleteMap.put("imageId", image.getImageId());
-					deleteMap.put("productId", productId);
+                    HashMap<String, Object> updateMap = new HashMap<>();
+                    updateMap.put("imageId", imageId);
+                    updateMap.put("productId", productId);
+                    updateMap.put("displayOrder", displayOrder);
 
-					productMapper.deleteProductImage(deleteMap);
-					deleteImageList.add(image);
-				}
-			}
+                    productMapper.updateProductImageDisplayOrder(updateMap);
 
-			// 썸네일 교체 또는 삭제
-			if (thumbnailMap != null || deleteThumbnail) {
+                } else {
 
-				for (ProductImage image : oldImageList) {
+                    int fileIndex =
+                            ((Number) image.get("fileIndex")).intValue();
 
-					if ("THUMBNAIL".equals(image.getImageType())) {
+                    HashMap<String, Object> newImage =
+                            uploadedDetailList.get(fileIndex);
 
-						HashMap<String, Object> deleteMap = new HashMap<>();
-						deleteMap.put("imageId", image.getImageId());
-						deleteMap.put("productId", productId);
+                    newImage.put("productId", productId);
+                    newImage.put("displayOrder", displayOrder);
 
-						productMapper.deleteProductImage(deleteMap);
-						deleteImageList.add(image);
-					}
-				}
+                    // 임시 이미지 주소를 Cloudinary 주소로 교체
+                    productDescription = productDescription.replace(
+                            previewUrlList.get(fileIndex),
+                            newImage.get("imageUrl").toString());
 
-				if (thumbnailMap != null) {
-					thumbnailMap.put("productId", productId);
-					productMapper.insertProductImage(thumbnailMap);
-				}
-			}
+                    productMapper.insertProductImage(newImage);
+                }
 
-			// 재고가 0이면 판매중 상태만 자동 품절 처리
-			applyStockProductStatus(map);
+                displayOrder++;
+            }
 
-			map.put("productDescription", productDescription);
+            // =====================================================
+            // 제외된 기존 상세 이미지 삭제
+            // =====================================================
 
-			// 상품 정보 수정
-			int result = productMapper.updateProduct(map);
+            for (ProductImage image : oldImageList) {
 
-			if (result <= 0) {
-				throw new RuntimeException("상품 정보 수정에 실패했습니다.");
-			}
+                if ("DETAIL".equals(image.getImageType())
+                        && !keepImageIdSet.contains(image.getImageId())) {
 
-			// 단품 상태 변경에 따라 연결된 패키지 상태도 갱신
-			giftPackageMapper.updatePackageStatusByProduct();
+                    HashMap<String, Object> deleteMap = new HashMap<>();
+                    deleteMap.put("imageId", image.getImageId());
+                    deleteMap.put("productId", productId);
 
-			// DB 커밋 성공 후 기존 Cloudinary 이미지 삭제
-			cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
+                    productMapper.deleteProductImage(deleteMap);
 
-			return result;
+                    deleteImageList.add(image);
+                }
+            }
 
-		} catch (Exception e) {
+            // =====================================================
+            // 썸네일 교체 또는 삭제
+            // =====================================================
 
-			if (!synchronizationRegistered) {
-				cloudinaryService.deleteUploadedImages(uploadedList);
-			}
+            if (thumbnailMap != null || deleteThumbnail) {
 
-			System.out.println(e.getMessage());
-			throw new RuntimeException(e);
-		}
-	}
+                for (ProductImage image : oldImageList) {
 
-	// =========================================================
-	// 공통 처리 메서드
-	// =========================================================
+                    if ("THUMBNAIL".equals(image.getImageType())) {
 
-	// 재고 수량에 따라 상품 판매 상태 자동 변경
-	private void applyStockProductStatus(HashMap<String, Object> map) {
+                        HashMap<String, Object> deleteMap = new HashMap<>();
+                        deleteMap.put("imageId", image.getImageId());
+                        deleteMap.put("productId", productId);
 
-		int stockQuantity = Integer.parseInt(map.get("stockQuantity").toString());
+                        productMapper.deleteProductImage(deleteMap);
 
-		// 재고가 0이면 판매중 상태를 품절로 변경
-		if (stockQuantity <= 0 && "SELLING".equals(map.get("productStatus"))) {
-			map.put("productStatus", "SOLD_OUT");
-		}
-	}
+                        deleteImageList.add(image);
+                    }
+                }
 
-	// 상품 상태값 검증
-	private void validateProductStatus(HashMap<String, Object> map, boolean allowDelete) {
+                if (thumbnailMap != null) {
+                    thumbnailMap.put("productId", productId);
+                    productMapper.insertProductImage(thumbnailMap);
+                }
+            }
 
-		Object statusObject = map.get("productStatus");
+            // 재고가 0이면 판매중 상태만 자동 품절 처리
+            applyStockProductStatus(map);
 
-		if (statusObject == null) {
-			throw new RuntimeException("상품 상태값이 없습니다.");
-		}
+            map.put("productDescription", productDescription);
 
-		String status = statusObject.toString();
+            // 상품 정보 수정
+            int result = productMapper.updateProduct(map);
 
-		boolean validStatus = "SELLING".equals(status) || "SOLD_OUT".equals(status) || "HIDDEN".equals(status);
+            if (result <= 0) {
+                throw new RuntimeException("상품 정보 수정에 실패했습니다.");
+            }
 
-		if (allowDelete && "DELETE".equals(status)) {
-			validStatus = true;
-		}
+            // 단품 상태 변경에 따라 연결된 패키지 상태 갱신
+            giftPackageMapper.updatePackageStatusByProduct();
 
-		if (!validStatus) {
-			throw new RuntimeException("올바른 상품 상태값이 아닙니다.");
-		}
-	}
+            // DB 커밋 성공 후 기존 Cloudinary 이미지 삭제
+            cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
 
-	// =========================================================
-	// 상품 상태 및 관리자 상품 조회
-	// =========================================================
+            return result;
 
-	// 상품 상태 수정 (판매, 품절, 숨김, 삭제)
-	@Transactional(rollbackFor = Exception.class)
-	public int editProductStatus(HashMap<String, Object> map) {
+        } catch (Exception e) {
 
-		try {
-			if (map.get("productId") == null) {
-				return 0;
-			}
+            if (!synchronizationRegistered) {
+                cloudinaryService.deleteUploadedImages(uploadedList);
+            }
 
-			validateProductStatus(map, true);
+            System.out.println(e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
 
-			int result = productMapper.updateProductStatus(map);
+    // =========================================================
+    // 공통 처리 메서드
+    // =========================================================
 
-			if (result > 0) {
-				// 단품 상태 변경에 따라 연결된 패키지 상태도 갱신
-				giftPackageMapper.updatePackageStatusByProduct();
-			}
+    // 재고 수량에 따라 상품 판매 상태 자동 변경
+    private void applyStockProductStatus(HashMap<String, Object> map) {
 
-			return result;
+        int stockQuantity =
+                Integer.parseInt(map.get("stockQuantity").toString());
 
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-			throw new RuntimeException(e);
-		}
-	}
+        // 재고가 0이면 판매중 상태를 품절로 변경
+        if (stockQuantity <= 0
+                && "SELLING".equals(map.get("productStatus"))) {
+            map.put("productStatus", "SOLD_OUT");
+        }
+    }
 
-	// 관리자 상품 목록 조회
-	public List<Product> getAdminProductList(HashMap<String, Object> map) {
+    // 상품 상태값 검증
+    private void validateProductStatus(
+            HashMap<String, Object> map,
+            boolean allowDelete) {
 
-		List<Product> list = new ArrayList<>();
+        Object statusObject = map.get("productStatus");
 
-		try {
-			list = productMapper.selectAdminProductList(map);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
+        if (statusObject == null) {
+            throw new RuntimeException("상품 상태값이 없습니다.");
+        }
 
-		return list;
-	}
+        String status = statusObject.toString();
 
-	// 관리자 상품 전체 개수 조회
-	public int getAdminProductCount(HashMap<String, Object> map) {
+        boolean validStatus =
+                "SELLING".equals(status)
+                        || "SOLD_OUT".equals(status)
+                        || "HIDDEN".equals(status);
 
-		int totalCount = 0;
+        if (allowDelete && "DELETE".equals(status)) {
+            validStatus = true;
+        }
 
-		try {
-			totalCount = productMapper.selectAdminProductCount(map);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
+        if (!validStatus) {
+            throw new RuntimeException("올바른 상품 상태값이 아닙니다.");
+        }
+    }
 
-		return totalCount;
-	}
+    // =========================================================
+    // 상품 상태 및 관리자 상품 조회
+    // =========================================================
 
-	// 패키지 구성 상품 선택용 목록 조회
-	public List<Product> getPackageProductList(HashMap<String, Object> map) {
+    // 상품 상태 수정 (판매, 품절, 숨김, 삭제)
+    @Transactional(rollbackFor = Exception.class)
+    public int editProductStatus(HashMap<String, Object> map) {
 
-		List<Product> list = new ArrayList<>();
+        try {
+            if (map.get("productId") == null) {
+                return 0;
+            }
 
-		try {
-			int pageSize = Integer.parseInt(map.getOrDefault("pageSize", "10").toString());
+            validateProductStatus(map, true);
 
-			int offset = Integer.parseInt(map.getOrDefault("offset", "0").toString());
+            int result = productMapper.updateProductStatus(map);
 
-			map.put("pageSize", pageSize);
-			map.put("offset", offset);
+            if (result > 0) {
+                // 단품 상태 변경에 따라 연결된 패키지 상태 갱신
+                giftPackageMapper.updatePackageStatusByProduct();
+            }
 
-			list = productMapper.selectPackageProductList(map);
+            return result;
 
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
 
-		return list;
-	}
+    // 관리자 상품 목록 조회
+    public List<Product> getAdminProductList(HashMap<String, Object> map) {
 
-	// 패키지 구성 상품 선택용 전체 개수 조회
-	public int getPackageProductCount(HashMap<String, Object> map) {
+        List<Product> list = new ArrayList<>();
 
-		int totalCount = 0;
+        try {
+            list = productMapper.selectAdminProductList(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
 
-		try {
-			totalCount = productMapper.selectPackageProductCount(map);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
+        return list;
+    }
 
-		return totalCount;
-	}
+    // 관리자 상품 전체 개수 조회
+    public int getAdminProductCount(HashMap<String, Object> map) {
+
+        int totalCount = 0;
+
+        try {
+            totalCount = productMapper.selectAdminProductCount(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        return totalCount;
+    }
+
+    // =========================================================
+    // 패키지 구성 상품 조회
+    // =========================================================
+
+    // 패키지 구성 상품 선택용 목록 조회
+    public List<Product> getPackageProductList(HashMap<String, Object> map) {
+
+        List<Product> list = new ArrayList<>();
+
+        try {
+            int pageSize =
+                    Integer.parseInt(map.getOrDefault("pageSize", "10").toString());
+
+            int offset =
+                    Integer.parseInt(map.getOrDefault("offset", "0").toString());
+
+            map.put("pageSize", pageSize);
+            map.put("offset", offset);
+
+            list = productMapper.selectPackageProductList(map);
+
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        return list;
+    }
+
+    // 패키지 구성 상품 선택용 전체 개수 조회
+    public int getPackageProductCount(HashMap<String, Object> map) {
+
+        int totalCount = 0;
+
+        try {
+            totalCount = productMapper.selectPackageProductCount(map);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        return totalCount;
+    }
 }

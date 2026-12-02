@@ -85,10 +85,22 @@ public class GiftPackageController {
 		return gson.toJson(resultMap);
 	}
 
-	// 등급별 패키지 목록
-	@RequestMapping(value = "/package/grade.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public String packageGrade(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+    // 전체 패키지 목록 (최신순)
+    @RequestMapping(value = "/package/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String packageAll(@RequestParam HashMap<String, Object> map) throws Exception {
+
+        HashMap<String, Object> resultMap = new HashMap<>();
+
+        resultMap.put("packageList", giftPackageService.getPackageListAll(map));
+
+        return gson.toJson(resultMap);
+    }
+
+    // 등급별 패키지 목록
+    @RequestMapping(value = "/package/grade.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String packageGrade(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
 		HashMap<String, Object> resultMap = new HashMap<>();
 

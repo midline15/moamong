@@ -30,36 +30,29 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class GiftPackageService {
 
-	private final GiftPackageMapper giftPackageMapper;
-	private final CloudinaryService cloudinaryService;
+    private final GiftPackageMapper giftPackageMapper;
+    private final CloudinaryService cloudinaryService;
 
-	private final Gson gson = new Gson();
+    private final Gson gson = new Gson();
 
-	// =========================================================
-	// 고객용 패키지 조회
-	// =========================================================
+    // 전체 패키지 목록 조회
+    public List<GiftPackage> getPackageListAll(HashMap<String, Object> map) {
+        return giftPackageMapper.selectPackageListAll(map);
+    }
 
-	// 패키지 목록 조회
-	public List<GiftPackage> getPackageList(HashMap<String, Object> map) {
-		return giftPackageMapper.selectPackageList(map);
-	}
+    // 패키지 목록 조회
+    public List<GiftPackage> getPackageList(HashMap<String, Object> map) {
+        return giftPackageMapper.selectPackageList(map);
+    }
 
-	// 등급별 패키지 목록 조회
-	public List<GiftPackage> getPackageListByGrade(HashMap<String, Object> map) {
-		int page = 1;
-		int limit = 9;
+    // 등급별 패키지 목록 조회
+    public List<GiftPackage> getPackageListByGrade(HashMap<String, Object> map) {
+        int page = 1;
+        int limit = 9;
 
-		if (map.get("page") != null) {
-			page = toInt(map.get("page"));
-		}
-
-		int offset = (page - 1) * limit;
-
-		map.put("limit", limit);
-		map.put("offset", offset);
-
-		return giftPackageMapper.selectPackageListByGrade(map);
-	}
+        if (map.get("page") != null) {
+            page = toInt(map.get("page"));
+        }
 
 	// 등급별 패키지 개수 조회
 	public int getPackageCountByGrade(HashMap<String, Object> map) {

@@ -105,4 +105,7 @@ public interface GiftPackageMapper {
 	// 패키지 삭제
 	int deletePackage(HashMap<String, Object> map);
 
+    // 전체보기
+    List<GiftPackage> selectPackageListAll(HashMap<String, Object> map);
+
 }

@@ -12,7 +12,13 @@ import com.mori.moamong.dto.ProductImage;
 @Mapper
 public interface ProductMapper {
 
-    // 메인 카테고리에 해당하는 상품 목록
+    // 전체 상품 목록 (최신순)
+    List<Product> selectProductListAll(HashMap<String, Object> map);
+
+    // 전체 상품 개수
+    int selectProductCountAll(HashMap<String, Object> map);
+
+    // 메인 카테고리에 해당하는 상품목록
     List<Product> selectProductListByMainCategory(HashMap<String, Object> map);
 
     // 서브 카테고리에 해당하는 상품 목록
