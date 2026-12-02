@@ -2,15 +2,19 @@ package com.mori.moamong.notice.service;
 
 import lombok.RequiredArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.mori.moamong.common.service.CloudinaryService;
+import com.mori.moamong.dto.BaseImage;
 import com.mori.moamong.dto.Notice;
 import com.mori.moamong.notice.mapper.NoticeMapper;
 
@@ -18,6 +22,7 @@ import com.mori.moamong.notice.mapper.NoticeMapper;
 @Service
 public class NoticeService {
     private final NoticeMapper noticeMapper;
+    private final CloudinaryService cloudinaryService;
 
     // 관리자 여부 (ROLE 이 ADMIN 이고 탈퇴 상태가 아니면 true)
     public boolean isAdmin(long memberId) {
@@ -81,70 +86,223 @@ public class NoticeService {
 
     // 공지사항 등록 (이미지 함께 저장)
     @Transactional
-    public HashMap<String, Object> addNotice(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+    public HashMap<String, Object> addNotice(
+            HashMap<String, Object> map,
+            MultipartFile[] imageFiles) {
+
+        HashMap<String, Object> resultMap = new HashMap<>();
+
         try {
-            noticeMapper.insertNotice(map); // 생성된 noticeId가 map에 담김
-            saveNoticeImages(map);
+            // 신규 이미지 파일 목록 구성
+            List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(
+                    null,
+                    imageFiles == null ? new MultipartFile[0] : imageFiles);
+
+            List<HashMap<String, Object>> uploadedList = new ArrayList<>();
+
+            // Cloudinary 이미지 업로드
+            if (!fileList.isEmpty()) {
+                uploadedList = cloudinaryService.uploadImages(fileList, "notice");
+
+                // DB 롤백 시 신규 이미지 삭제 예약
+                cloudinaryService.registerUploadedImageRollback(uploadedList);
+            }
+
+            // 본문 이미지 토큰을 Cloudinary URL로 교체
+            replaceNoticeImageTokens(map, uploadedList);
+
+            // 공지사항 등록
+            noticeMapper.insertNotice(map);
+
+            // 이미지 정보 DB 저장
+            int order = 1;
+
+            for (HashMap<String, Object> image : uploadedList) {
+                image.put("noticeId", map.get("noticeId"));
+                image.put("displayOrder", order++);
+
+                noticeMapper.insertNoticeImage(image);
+            }
+
             resultMap.put("result", "success");
+
         } catch (Exception e) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             resultMap.put("result", "fail");
             e.printStackTrace();
         }
+
         return resultMap;
     }
 
-    // 공지사항 수정 (이미지는 지우고 다시 저장)
+    // 공지사항 수정
     @Transactional
-    public HashMap<String, Object> updateNotice(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+    public HashMap<String, Object> updateNotice(
+            HashMap<String, Object> map,
+            MultipartFile[] imageFiles) {
+
+        HashMap<String, Object> resultMap = new HashMap<>();
+
+        List<HashMap<String, Object>> uploadedList = new ArrayList<>();
+        List<BaseImage> deleteImageList = new ArrayList<>();
+
         try {
+            // 기존 이미지 조회
+            List<HashMap<String, Object>> oldImageList = noticeMapper.selectNoticeImageList(map);
+
+            // 유지할 이미지 ID
+            List<String> keepImageIds = new Gson().fromJson(
+                    String.valueOf(map.get("keepImageIds")),
+                    new TypeToken<List<String>>() {
+                    }.getType());
+
+            if (keepImageIds == null) {
+                keepImageIds = new ArrayList<>();
+            }
+
+            // 신규 이미지 업로드
+            List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(
+                    null,
+                    imageFiles == null ? new MultipartFile[0] : imageFiles);
+
+            if (!fileList.isEmpty()) {
+                uploadedList = cloudinaryService.uploadImages(fileList, "notice");
+
+                // DB 롤백 시 신규 이미지 삭제 예약
+                cloudinaryService.registerUploadedImageRollback(uploadedList);
+            }
+
+            // 본문 이미지 토큰을 Cloudinary URL로 교체
+            replaceNoticeImageTokens(map, uploadedList);
+
+            // 삭제 대상 기존 이미지 구분 및 DB 삭제
+            for (HashMap<String, Object> image : oldImageList) {
+                if (!keepImageIds.contains(String.valueOf(image.get("imageId")))) {
+
+                    BaseImage baseImage = new BaseImage();
+                    baseImage.setCloudinaryPublicId(
+                            (String) image.get("cloudinaryPublicId"));
+
+                    deleteImageList.add(baseImage);
+
+                    HashMap<String, Object> deleteMap = new HashMap<>();
+                    deleteMap.put("noticeId", map.get("noticeId"));
+                    deleteMap.put("imageId", image.get("imageId"));
+
+                    noticeMapper.deleteNoticeImageById(deleteMap);
+                }
+            }
+
+            // 공지사항 내용 수정
             noticeMapper.updateNotice(map);
-            noticeMapper.deleteNoticeImage(map);
-            saveNoticeImages(map);
+
+            // 유지 이미지 개수만큼 displayOrder 증가
+            int order = 1;
+
+            for (HashMap<String, Object> image : oldImageList) {
+                if (keepImageIds.contains(String.valueOf(image.get("imageId")))) {
+                    order++;
+                }
+            }
+
+            // 신규 이미지 DB 저장
+            for (HashMap<String, Object> image : uploadedList) {
+                image.put("noticeId", map.get("noticeId"));
+                image.put("displayOrder", order++);
+
+                noticeMapper.insertNoticeImage(image);
+            }
+
+            // 기존 이미지 Cloudinary 삭제는 DB 커밋 이후 처리
+            if (!deleteImageList.isEmpty()) {
+                cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
+            }
+
             resultMap.put("result", "success");
+
         } catch (Exception e) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             resultMap.put("result", "fail");
             e.printStackTrace();
         }
+
         return resultMap;
     }
 
-    // 공지사항 삭제 (FK 때문에 이미지 먼저 삭제)
+    // 공지사항 삭제
     @Transactional
     public HashMap<String, Object> removeNotice(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+
+        HashMap<String, Object> resultMap = new HashMap<>();
+
         try {
+            List<HashMap<String, Object>> imageList = noticeMapper.selectNoticeImageList(map);
+
+            List<BaseImage> deleteImageList = new ArrayList<>();
+
+            for (HashMap<String, Object> image : imageList) {
+                BaseImage baseImage = new BaseImage();
+
+                baseImage.setCloudinaryPublicId(
+                        (String) image.get("cloudinaryPublicId"));
+
+                deleteImageList.add(baseImage);
+            }
+
             noticeMapper.deleteNoticeImage(map);
             noticeMapper.deleteNotice(map);
+
+            if (!deleteImageList.isEmpty()) {
+                cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
+            }
+
             resultMap.put("result", "success");
+
         } catch (Exception e) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             resultMap.put("result", "fail");
             e.printStackTrace();
         }
+
         return resultMap;
     }
 
-    // 이미지 기록 저장 (화면에서 JSON 문자열로 넘어온 images 처리)
-    private void saveNoticeImages(HashMap<String, Object> map) {
-        Object json = map.get("images");
-        if (json == null || String.valueOf(json).trim().isEmpty())
-            return;
+    // 본문에 있는 신규 이미지 토큰을 Cloudinary URL로 교체
+    private void replaceNoticeImageTokens(
+            HashMap<String, Object> map,
+            List<HashMap<String, Object>> uploadedList) {
 
-        List<HashMap<String, Object>> images = new Gson().fromJson(
-                String.valueOf(json),
-                new TypeToken<List<HashMap<String, Object>>>() {
+        List<String> imageKeys = new Gson().fromJson(
+                String.valueOf(map.get("imageKeys")),
+                new TypeToken<List<String>>() {
                 }.getType());
 
-        int order = 1;
-        for (HashMap<String, Object> img : images) {
-            img.put("noticeId", map.get("noticeId"));
-            img.put("displayOrder", order++);
-            noticeMapper.insertNoticeImage(img);
+        if (imageKeys == null) {
+            imageKeys = new ArrayList<>();
         }
+
+        // 파일과 이미지 식별자 개수가 다르면 저장 중단
+        if (uploadedList.size() != imageKeys.size()) {
+            throw new IllegalArgumentException("이미지 파일과 식별자 개수가 일치하지 않습니다.");
+        }
+
+        String content = String.valueOf(map.get("noticeContent"));
+
+        // 업로드된 이미지 URL로 본문 토큰 교체
+        for (int i = 0; i < uploadedList.size(); i++) {
+            String imageKey = imageKeys.get(i);
+            String imageUrl = String.valueOf(uploadedList.get(i).get("imageUrl"));
+
+            String token = "__NOTICE_IMAGE_" + imageKey + "__";
+
+            if (!content.contains(token)) {
+                throw new IllegalArgumentException("본문에서 이미지 위치를 찾을 수 없습니다.");
+            }
+
+            content = content.replace(token, imageUrl);
+        }
+
+        map.put("noticeContent", content);
     }
 
 }

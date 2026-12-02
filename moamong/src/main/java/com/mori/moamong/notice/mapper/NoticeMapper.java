@@ -43,4 +43,7 @@ public interface NoticeMapper {
     // 관리자 여부 확인 (1/0)
     int selectAdminCnt(HashMap<String, Object> map);
 
+    // 공지사항 이미지 단건 삭제
+    int deleteNoticeImageById(HashMap<String, Object> map);
+
 }

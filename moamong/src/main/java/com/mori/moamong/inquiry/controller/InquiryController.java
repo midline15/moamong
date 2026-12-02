@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 import com.google.gson.Gson;
@@ -96,7 +97,7 @@ public class InquiryController {
         HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
         long memberId = getMemberId(session);
-        map.put("viewerId", memberId);                          // 서버에서 다시 지정
+        map.put("viewerId", memberId); // 서버에서 다시 지정
         map.put("isAdmin", isAdmin(memberId) ? "Y" : "N");
         resultMap = inquiryService.getInquiry(map);
 
@@ -106,13 +107,17 @@ public class InquiryController {
     // 1:1문의 등록 (로그인 필요)
     @RequestMapping(value = "/inquiry/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody
-    public String add(Model model, HttpSession session, @RequestParam HashMap<String, Object> map) throws Exception {
+    public String add(
+            Model model,
+            HttpSession session,
+            @RequestParam HashMap<String, Object> map,
+            @RequestParam(value = "imageFiles", required = false) MultipartFile[] imageFiles) throws Exception {
         long memberId = getMemberId(session);
         if (memberId == 0)
             return needLogin();
 
         map.put("memberId", memberId);
-        HashMap<String, Object> resultMap = inquiryService.addInquiry(map);
+        HashMap<String, Object> resultMap = inquiryService.addInquiry(map, imageFiles);
 
         return new Gson().toJson(resultMap);
     }
@@ -120,13 +125,20 @@ public class InquiryController {
     // 1:1문의 수정 (작성자만, 답변 대기 상태에서만)
     @RequestMapping(value = "/inquiry/update.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody
-    public String update(Model model, HttpSession session, @RequestParam HashMap<String, Object> map) throws Exception {
+    public String update(
+            Model model,
+            HttpSession session,
+            @RequestParam HashMap<String, Object> map,
+            @RequestParam(value = "imageFiles", required = false) MultipartFile[] imageFiles) throws Exception {
+
         long memberId = getMemberId(session);
+
         if (memberId == 0)
             return needLogin();
 
         map.put("memberId", memberId);
-        HashMap<String, Object> resultMap = inquiryService.updateInquiry(map);
+
+        HashMap<String, Object> resultMap = inquiryService.updateInquiry(map, imageFiles);
 
         return new Gson().toJson(resultMap);
     }
@@ -145,7 +157,7 @@ public class InquiryController {
             resultMap.put("msg", "답변은 관리자만 등록할 수 있어요.");
             return new Gson().toJson(resultMap);
         }
-        map.put("adminId", memberId);                           // 화면 값 대신 세션의 관리자 번호
+        map.put("adminId", memberId); // 화면 값 대신 세션의 관리자 번호
         HashMap<String, Object> resultMap = inquiryService.answerInquiry(map);
 
         return new Gson().toJson(resultMap);

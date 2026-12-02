@@ -74,6 +74,7 @@
     <select id="selectInquiryImageList" parameterType="hashmap" resultType="hashmap">
         SELECT IMAGE_ID AS imageId,
                IMAGE_URL AS imageUrl,
+               CLOUDINARY_PUBLIC_ID AS cloudinaryPublicId,
                IMAGE_ORIGIN_NAME AS imageOriginName,
                IMAGE_NAME AS imageName,
                IMAGE_SIZE AS imageSize,
@@ -87,10 +88,14 @@
     <!-- 1:1문의 이미지 등록 (본문 이미지라 타입은 DETAIL 고정) -->
     <insert id="insertInquiryImage" parameterType="hashmap">
         INSERT INTO INQ_IMAGE (
-            INQ_ID, IMAGE_URL, IMAGE_ORIGIN_NAME, IMAGE_NAME,
+            INQ_ID, IMAGE_URL, 
+            CLOUDINARY_PUBLIC_ID,
+            IMAGE_ORIGIN_NAME, IMAGE_NAME,
             IMAGE_SIZE, IMAGE_TYPE, DISPLAY_ORDER
         ) VALUES (
-            #{inqId}, #{imageUrl}, #{imageOriginName}, #{imageName},
+            #{inqId}, #{imageUrl}, 
+            #{cloudinaryPublicId},
+            #{imageOriginName}, #{imageName},
             #{imageSize}, 'DETAIL', #{displayOrder}
         )
     </insert>
@@ -109,5 +114,15 @@
           AND ROLE = 'ADMIN'
           AND IFNULL(STATUS, 'ACTIVE') != 'WITHDRAWN'
     </select>
+
+    <!-- 선택한 문의 이미지 삭제 -->
+    <delete id="deleteInquiryImageByIds" parameterType="hashmap">
+        DELETE FROM INQ_IMAGE
+        WHERE INQ_ID = #{inqId}
+        AND IMAGE_ID IN
+        <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+    </delete>
 
 </mapper>

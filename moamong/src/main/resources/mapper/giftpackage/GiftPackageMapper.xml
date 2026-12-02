@@ -6,8 +6,16 @@
 	<!-- 대상 또는 목적 기준 패키지 목록 조회 (고객용) -->
 	<select id="selectPackageList"
 		resultType="com.mori.moamong.dto.GiftPackage"> SELECT packageId,
-		packageName, packageDescription, packageGrade, packagePrice,
-		packageStatus, viewCount, createdAt, updatedAt, thumbnailUrl FROM (
+		packageName, 
+        packageDescription, 
+        packageGrade, 
+        packagePrice,
+		packageStatus, 
+        viewCount, 
+        createdAt, 
+        updatedAt, 
+        thumbnailUrl 
+        FROM (
 		SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME AS packageName,
 		P.PACKAGE_DESCRIPTION AS packageDescription, P.PACKAGE_GRADE AS
 		packageGrade, P.PACKAGE_PRICE AS packagePrice, P.PACKAGE_STATUS AS
@@ -15,7 +23,8 @@
 		P.UPDATED_AT AS updatedAt, ( SELECT PI.IMAGE_URL FROM PACKAGE_IMAGE PI
 		WHERE PI.PACKAGE_ID = P.PACKAGE_ID AND PI.IMAGE_TYPE = 'THUMBNAIL' LIMIT
 		1 ) AS thumbnailUrl, ROW_NUMBER() OVER ( PARTITION BY P.PACKAGE_GRADE
-		ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC ) AS rowNum FROM PACKAGE P
+		ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC ) AS rowNum 
+        FROM PACKAGE P
 		WHERE P.PACKAGE_STATUS = 'SELLING' <if
 			test="targetType != null and targetType != ''">
 			AND EXISTS (

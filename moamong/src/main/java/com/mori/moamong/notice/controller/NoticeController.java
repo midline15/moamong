@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 import com.google.gson.Gson;
@@ -60,7 +61,8 @@ public class NoticeController {
 
     // 공지사항 상세 페이지
     @RequestMapping("/notice/view.do")
-    public String view(Model model, HttpSession session, @RequestParam(required = false) Long noticeId) throws Exception {
+    public String view(Model model, HttpSession session, @RequestParam(required = false) Long noticeId)
+            throws Exception {
         model.addAttribute("noticeId", noticeId);
         model.addAttribute("isAdmin", isAdmin(getMemberId(session)));
         return "/notice/view";
@@ -68,7 +70,8 @@ public class NoticeController {
 
     // 공지사항 등록/수정 페이지 (관리자만, noticeId 있으면 수정)
     @RequestMapping("/notice/write.do")
-    public String write(Model model, HttpSession session, @RequestParam(required = false) Long noticeId) throws Exception {
+    public String write(Model model, HttpSession session, @RequestParam(required = false) Long noticeId)
+            throws Exception {
         if (!isAdmin(getMemberId(session))) {
             return "redirect:/notice/list.do";
         }
@@ -101,14 +104,21 @@ public class NoticeController {
     // 공지사항 등록 (관리자만)
     @RequestMapping(value = "/notice/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody
-    public String add(Model model, HttpSession session, @RequestParam HashMap<String, Object> map) throws Exception {
+    public String add(
+            Model model,
+            HttpSession session,
+            @RequestParam HashMap<String, Object> map,
+            @RequestParam(value = "imageFiles", required = false) MultipartFile[] imageFiles) throws Exception {
+
         long memberId = getMemberId(session);
         String denied = checkAdmin(memberId);
+
         if (denied != null)
             return denied;
 
-        map.put("adminId", memberId);   // 화면 값 대신 세션의 관리자 번호
-        HashMap<String, Object> resultMap = noticeService.addNotice(map);
+        map.put("adminId", memberId);
+
+        HashMap<String, Object> resultMap = noticeService.addNotice(map, imageFiles);
 
         return new Gson().toJson(resultMap);
     }
@@ -116,12 +126,18 @@ public class NoticeController {
     // 공지사항 수정 (관리자만)
     @RequestMapping(value = "/notice/update.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody
-    public String update(Model model, HttpSession session, @RequestParam HashMap<String, Object> map) throws Exception {
+    public String update(
+            Model model,
+            HttpSession session,
+            @RequestParam HashMap<String, Object> map,
+            @RequestParam(value = "imageFiles", required = false) MultipartFile[] imageFiles) throws Exception {
+
         String denied = checkAdmin(getMemberId(session));
+
         if (denied != null)
             return denied;
 
-        HashMap<String, Object> resultMap = noticeService.updateNotice(map);
+        HashMap<String, Object> resultMap = noticeService.updateNotice(map, imageFiles);
 
         return new Gson().toJson(resultMap);
     }
