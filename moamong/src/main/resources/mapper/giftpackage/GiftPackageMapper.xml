@@ -16,7 +16,7 @@
 		WHERE PI.PACKAGE_ID = P.PACKAGE_ID AND PI.IMAGE_TYPE = 'THUMBNAIL' LIMIT
 		1 ) AS thumbnailUrl, ROW_NUMBER() OVER ( PARTITION BY P.PACKAGE_GRADE
 		ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC ) AS rowNum FROM PACKAGE P
-		WHERE P.PACKAGE_STATUS = 'SELLING' <if
+		WHERE P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT') <if
 			test="targetType != null and targetType != ''">
 			AND EXISTS (
 			SELECT 1
@@ -59,7 +59,7 @@
                 LIMIT 1
             ) AS thumbnailUrl
         FROM PACKAGE P
-        WHERE P.PACKAGE_STATUS = 'SELLING'
+      	WHERE P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
         ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC
     </select>
 
@@ -85,7 +85,7 @@
 		) AS thumbnailUrl
 		FROM PACKAGE P
 		WHERE P.PACKAGE_GRADE = #{packageGrade}
-		AND P.PACKAGE_STATUS = 'SELLING'
+		AND P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
 		ORDER BY P.CREATED_AT DESC
 		LIMIT #{limit} OFFSET #{offset}
 	</select>
@@ -95,7 +95,7 @@
 		SELECT COUNT(*)
 		FROM PACKAGE
 		WHERE PACKAGE_GRADE = #{packageGrade}
-		AND PACKAGE_STATUS = 'SELLING'
+		AND PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
 	</select>
 
 	<!-- 패키지 상세 정보 조회 -->

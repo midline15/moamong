@@ -41,7 +41,18 @@
                     <div class="package-item" v-for="item in packageList" :key="item.packageId"
                         @click="fnPackageView(item.packageId)">
 
-                        <img :src="item.thumbnailUrl || '/images/no-image.png'" :alt="item.packageName">
+						<div class="package-thumbnail"
+						     :class="{ 'sold-out': item.packageStatus === 'SOLD_OUT' }">
+
+						    <img class="package-thumbnail-image"
+						         :src="item.thumbnailUrl || '${pageContext.request.contextPath}/resources/upload/common/no-image.png'"
+						         :alt="item.packageName">
+
+						    <img v-if="item.packageStatus === 'SOLD_OUT'"
+						         class="sold-out-image"
+						         src="${pageContext.request.contextPath}/resources/upload/common/soldout.png"
+						         alt="품절">
+						</div>
 
                         <div class="package-info">
                             <p>{{ item.packageName }}</p>
