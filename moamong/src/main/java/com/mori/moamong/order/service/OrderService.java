@@ -657,9 +657,6 @@ public class OrderService {
             res.put("message", "주문 취소 요청을 거절했습니다.");
         }
 
-        res.put("result", "success");
-        res.put("message", "주문이 정상적으로 취소되었습니다.");
-
         return res;
     }
 
@@ -707,35 +704,7 @@ public class OrderService {
             throw new IllegalStateException("유효하지 않은 주문입니다.");
         }
 
-        // 2. 반품 정보 등록
-        int returnResult = orderMapper.insertReturn(map);
-
-        if (returnResult == 0) {
-            throw new IllegalStateException("반품 정보 등록에 실패했습니다.");
-        }
-
-        // 3. 환불 정보 등록
-        int refundResult = orderMapper.insertRefund(map);
-
-        if (refundResult == 0) {
-            throw new IllegalStateException("환불 정보 등록에 실패했습니다.");
-        }
-
-        // 4. 재고 복구
-        if (productId != null && restoreQty > 0) {
-            orderMapper.increaseProductStock(productId, restoreQty);
-        } else {
-            restoreStockByOrder(orderId);
-        }
-
-        // 5. 주문 상태 변경
-        HashMap<String, Object> statusMap = new HashMap<>();
-        statusMap.put("orderId", orderId);
-        statusMap.put("orderStatus", "RETURNED");
-
-        orderMapper.updateAdminOrderStatus(statusMap);
-
-        // 6. PG 결제 취소 및 결제 정보 가져오기
+        // 2. PG 결제 취소 및 결제 정보 가져오기
         Payment payment = paymentService.cancelPaymentByOrderId(
                 orderId, "반품 완료 환불");
 
@@ -744,6 +713,34 @@ public class OrderService {
         }
 
         map.put("refundMethod", payment.getPaymentMethod());
+
+        // 3. 반품 정보 등록
+        int returnResult = orderMapper.insertReturn(map);
+
+        if (returnResult == 0) {
+            throw new IllegalStateException("반품 정보 등록에 실패했습니다.");
+        }
+
+        // 4. 환불 정보 등록
+        int refundResult = orderMapper.insertRefund(map);
+
+        if (refundResult == 0) {
+            throw new IllegalStateException("환불 정보 등록에 실패했습니다.");
+        }
+
+        // 5. 재고 복구
+        if (productId != null && restoreQty > 0) {
+            orderMapper.increaseProductStock(productId, restoreQty);
+        } else {
+            restoreStockByOrder(orderId);
+        }
+
+        // 6. 주문 상태 변경
+        HashMap<String, Object> statusMap = new HashMap<>();
+        statusMap.put("orderId", orderId);
+        statusMap.put("orderStatus", "RETURNED");
+
+        orderMapper.updateAdminOrderStatus(statusMap);
 
         // 7. 멤버십 누적 구매 금액 차감
         long shippingFee = toInt(orderInfo.get("shippingFee"));

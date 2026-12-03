@@ -132,9 +132,10 @@ public class PaymentService {
         return payment;
     }
 
-    // [내부 유틸] 포트원 결제 취소 REST API 호출
+    // 포트원 결제 취소 REST API 호출
     public void cancelPortOnePayment(String impUid, String reason) {
         String token = getAccessToken();
+
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -143,13 +144,74 @@ public class PaymentService {
         body.put("imp_uid", impUid);
         body.put("reason", reason != null ? reason : "구매자 요청 취소");
 
-        String cancelUrl = "https://" + "api.iamport.kr/payments/cancel";
-        ResponseEntity<String> res = restTemplate.postForEntity(cancelUrl, new HttpEntity<>(body, headers),
+        String cancelUrl = "https://api.iamport.kr/payments/cancel";
+
+        ResponseEntity<String> res = restTemplate.postForEntity(
+                cancelUrl,
+                new HttpEntity<>(body, headers),
                 String.class);
 
         JsonObject json = JsonParser.parseString(res.getBody()).getAsJsonObject();
-        if (json.get("code").getAsInt() != 0) {
-            throw new IllegalStateException("PG 결제 취소 실패: " + json.get("message").getAsString());
+
+        int code = json.get("code").getAsInt();
+        String message = json.has("message") && !json.get("message").isJsonNull()
+                ? json.get("message").getAsString()
+                : "알 수 없는 취소 오류";
+
+        // code 0 정상 취소
+        // KG이니시스 기 취소 거래(500626)인 경우
+        // 이미 취소된 거래라면 환불 완료로 간주
+        if (code == 0 || message.contains("500626")) {
+            return;
         }
+
+        System.out.println(json);
+
+        throw new IllegalStateException("PG 결제 취소 실패: " + message);
+    }
+
+    // 포트원 결제 단건조회로 전액 취소 여부 확인
+    private boolean isFullyCancelled(String impUid, String token) {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+
+        String url = "https://api.iamport.kr/payments/" + impUid
+                + "?include_sandbox=true";
+
+        ResponseEntity<String> res = restTemplate.exchange(
+                url,
+                HttpMethod.GET,
+                new HttpEntity<>(headers),
+                String.class);
+
+        JsonObject json = JsonParser.parseString(res.getBody()).getAsJsonObject();
+
+        // 포트원 API 조회 성공 여부
+        if (!json.has("code") || json.get("code").getAsInt() != 0) {
+            return false;
+        }
+
+        if (!json.has("response") || json.get("response").isJsonNull()) {
+            return false;
+        }
+
+        JsonObject payment = json.getAsJsonObject("response");
+
+        // 결제 취소 상태인지 확인
+        if (!payment.has("status")
+                || !"cancelled".equalsIgnoreCase(payment.get("status").getAsString())) {
+            return false;
+        }
+
+        // 전액 취소 여부 확인
+        if (!payment.has("amount") || !payment.has("cancel_amount")) {
+            return false;
+        }
+
+        long amount = payment.get("amount").getAsLong();
+        long cancelAmount = payment.get("cancel_amount").getAsLong();
+
+        return amount > 0 && cancelAmount >= amount;
     }
 }

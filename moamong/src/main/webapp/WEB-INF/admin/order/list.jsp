@@ -210,10 +210,10 @@
 
                                                         </template>
 
-                                                        <!-- 배송 완료 상태: 반품 완료 버튼 -->
+                                                        <!-- 배송 완료 상태: 반품 처리 버튼 -->
                                                         <button v-if="order.orderStatus === 'DELIVERED'"
                                                             class="btn-cancel" @click="fnCompleteReturn(order)">
-                                                            반품 완료
+                                                            반품 처리
                                                         </button>
                                                     </td>
 
@@ -292,6 +292,50 @@
 
                                     </div>
 
+                                    <!-- 반품 내용 입력 모달 -->
+                                    <div class="shipment-modal" v-if="showReturnModal">
+
+                                        <div class="shipment-modal-content">
+
+                                            <h3>반품 완료 처리</h3>
+
+                                            <div v-if="selectedReturnOrder">
+
+                                                <div>
+                                                    <label>주문번호</label>
+                                                    <p>{{ selectedReturnOrder.orderNumber }}</p>
+                                                </div>
+
+                                                <div>
+                                                    <label>신청 회원</label>
+                                                    <p>{{ selectedReturnOrder.recipientName }}</p>
+                                                </div>
+
+                                                <div>
+                                                    <label>반품 내용</label>
+                                                    <textarea v-model.trim="returnContent" rows="5"
+                                                        placeholder="반품 처리 내용을 입력하세요.">
+                                                    </textarea>
+                                                </div>
+
+                                            </div>
+
+                                            <div class="shipment-modal-buttons">
+
+                                                <button @click="fnConfirmReturn">
+                                                    반품 처리
+                                                </button>
+
+                                                <button @click="showReturnModal = false">
+                                                    취소
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
                                     <!-- 페이지 이동 -->
                                     <div class="pagination">
 
@@ -360,14 +404,19 @@
 
                     // 배송 생성 대상 주문
                     selectedOrder: null,
-
                     // 운송장 번호
                     trackingNumber: "",
-
                     // 배송 정보 확인창
                     showShipmentModal: false,
 
                     selectedOrderIds: [],
+
+                    // 반품 처리 대상 주문
+                    selectedReturnOrder: null,
+                    // 반품 내용 모달
+                    showReturnModal: false,
+                    // 반품 내용
+                    returnContent: "",
 
                 };
 
@@ -776,28 +825,48 @@
 
                 },
 
-                // 관리자 반품 완료 처리
+                // 반품 내용 입력 모달 열기
                 fnCompleteReturn(order) {
+
+                    this.selectedReturnOrder = order;
+                    this.returnContent = "";
+                    this.showReturnModal = true;
+
+                },
+
+                // 반품 완료 처리 요청
+                fnConfirmReturn() {
 
                     let self = this;
 
-                    if (!confirm("해당 주문의 반품 및 환불 처리를 완료하시겠습니까?")) {
+                    if (!self.selectedReturnOrder) {
+                        alert("반품할 주문을 찾을 수 없습니다.");
                         return;
                     }
+
+                    if (!self.returnContent) {
+                        alert("반품 내용을 입력해 주세요.");
+                        return;
+                    }
+
+                    if (!confirm("입력한 내용으로 반품 및 환불을 완료하시겠습니까?")) {
+                        return;
+                    }
+
+                    let order = self.selectedReturnOrder;
 
                     let param = {
                         orderId: order.orderId,
                         memberId: order.memberId,
-                        productId: order.productId || "",
-                        returnQuantity: order.returnQuantity || 0,
                         refundAmount: order.finalAmount,
                         returnReason: "상품 반품",
-                        returnContent: "관리자 반품 완료 처리",
-                        refundReason: "상품 반품에 따른 환불",
-                        refundMethod: order.refundMethod
+                        returnContent: self.returnContent,
+                        returnQuantity: 0,
+                        refundReason: "상품 반품에 따른 환불"
                     };
 
                     $.ajax({
+
                         url: "/admin/order/completeReturn.dox",
                         type: "POST",
                         dataType: "json",
@@ -806,7 +875,12 @@
                         success: function (res) {
 
                             if (res.result === "success") {
+
                                 alert(res.message);
+
+                                self.showReturnModal = false;
+                                self.selectedReturnOrder = null;
+                                self.returnContent = "";
 
                                 self.fnList();
                                 self.fnGetOrderStats();
@@ -814,13 +888,16 @@
                             } else {
                                 alert(res.message || "반품 처리에 실패했습니다.");
                             }
+
                         },
 
                         error: function (xhr, status, error) {
                             console.log(error);
                             alert("반품 처리 중 서버 오류가 발생했습니다.");
                         }
+
                     });
+
                 },
 
             },

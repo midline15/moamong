@@ -499,7 +499,7 @@
         )
     </insert>
 
-	<!-- 환불 완료 정보 등록 -->
+	<!-- 환불 정보 등록 -->
     <insert id="insertRefund"
             parameterType="hashmap"
             useGeneratedKeys="true"

@@ -43,9 +43,9 @@
                                         @click="currentTab = 'PAID'">
                                         결제완료 ({{ paidCount }})
                                     </button>
-                                    <button class="mp-btn" :class="{ 'mp-btn-gold': currentTab === 'CANCELED' }"
-                                        @click="currentTab = 'CANCELED'">
-                                        주문취소 ({{ canceledCount }})
+                                    <button class="mp-btn" :class="{ 'mp-btn-gold': currentTab === 'DELIVERED' }"
+                                        @click="currentTab = 'DELIVERED'">
+                                        배송완료 ({{ deliveredCount }})
                                     </button>
                                 </div>
 
@@ -123,8 +123,9 @@
                                             @click="fnCancelOrder(order.orderId)">
                                             주문취소
                                         </button>
-                                        <button v-if="order.shipmentId" class="mp-btn"
+                                        <button v-if="order.shipmentId && order.orderStatus === 'SHIPPING'" class="mp-btn"
                                             @click="fnShowShipmentHistory(order.shipmentId)">배송조회</button>
+
                                     </div>
                                 </div>
                             </div>
@@ -230,11 +231,8 @@
                 };
             },
             methods: {
-                fnGoMain() { location.href = "/"; },
-                fnGoMypage() { location.href = "/member/mypage.do"; },
-                fnGoCart() { location.href = "/cart/list.do"; },
+                
                 fnGoDetail(orderId) { location.href = "/order/detail.do?orderId=" + orderId; },
-                fnGoCancelList() { location.href = "/order/cancel-list.do"; },
 
 
                 fnImgError(e) {
@@ -254,11 +252,7 @@
                     };
                     return map[status] || status;
                 },
-                fnStatusClass(status) {
-                    if (status === "CANCELED") return "status-canceled";
-                    if (status === "PAYMENT_PENDING") return "status-pending";
-                    return "status-paid";
-                },
+
                 fnList() {
                     let self = this;
                     $.ajax({
@@ -345,10 +339,10 @@
 
             computed: {
                 paidCount() {
-                    return this.orderList.filter(o => o.orderStatus !== "CANCELED").length;
+                    return this.orderList.filter(o => o.orderStatus === "PAID").length;
                 },
-                canceledCount() {
-                    return this.orderList.filter(o => o.orderStatus === "CANCELED").length;
+                deliveredCount() {
+                    return this.orderList.filter(o => o.orderStatus === "DELIVERED").length;
                 },
                 filteredOrderList() {
                     const now = new Date();
@@ -356,8 +350,8 @@
 
                     return this.orderList.filter(o => {
                         // 1) 상태 필터
-                        if (this.currentTab === "CANCELED" && o.orderStatus !== "CANCELED") return false;
-                        if (this.currentTab === "PAID" && o.orderStatus === "CANCELED") return false;
+                        if (this.currentTab === "DELIVERED" && o.orderStatus !== "DELIVERED") return false;
+                        if (this.currentTab === "PAID" && o.orderStatus !== "PAID") return false;
 
                         // 2) 기간 필터 (1·3·6개월)
                         if (this.periodMonths > 0 && o.orderedAt) {
@@ -379,7 +373,7 @@
                 },
                 filteredPaidTotal() {
                     return this.filteredOrderList
-                        .filter(o => o.orderStatus !== "CANCELED")
+                        .filter(o => o.orderStatus !== "CANCELED" && o.orderStatus !== "RETURNED")
                         .reduce((sum, o) => sum + Number(o.finalAmount || 0), 0);
                 },
 

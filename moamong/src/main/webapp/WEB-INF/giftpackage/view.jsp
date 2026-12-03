@@ -320,12 +320,22 @@
                         <!-- 리뷰 -->
                         <%@ include file="/WEB-INF/review/review.jsp" %>
 
-                            <!-- 문의 -->
-                            <%@ include file="/WEB-INF/productInq/productInq.jsp" %>
+                        <!-- 문의 -->
+                        <%@ include file="/WEB-INF/productInq/productInq.jsp" %>
 
                     </section>
 
                 </main>
+                
+                <!-- 패키지 조회 전 -->
+                <div class="empty-message" v-else-if="isLoading">
+                    패키지 정보를 불러오는 중입니다.
+                </div>
+
+                <!-- 패키지 조회 실패 -->
+                <div class="empty-message" v-else>
+                    패키지 정보를 불러올 수 없습니다.
+                </div>
 
                 <!-- 쿠폰 선택 모달 -->
                 <div class="coupon-modal" v-if="isCouponModalOpen">
@@ -396,15 +406,6 @@
 
                 </div>
 
-                <!-- 패키지 조회 전 -->
-                <div class="empty-message" v-else-if="isLoading">
-                    패키지 정보를 불러오는 중입니다.
-                </div>
-
-                <!-- 패키지 조회 실패 -->
-                <div class="empty-message" v-else>
-                    패키지 정보를 불러올 수 없습니다.
-                </div>
 
                 <!-- 멤버십 적립률 안내 모달 -->
                 <div class="membership-modal-overlay" v-if="isMembershipGradeOpen" @click.self="fnMembershipModalClose">
