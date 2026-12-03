@@ -86,6 +86,7 @@
                 return {
                     isOpen: false,
                     loaded: false,
+                    abortController: null,
                     messages: [],
 
                     quickQuestions: [
@@ -163,6 +164,13 @@
                     this.scrollBottom();
 
                     var self = this;
+                    var controller = new AbortController();
+                    this.abortController = controller;
+
+                    // 8초 타임아웃 설정 (무한 대기 원천 차단)
+                    var timeoutId = setTimeout(function() {
+                        controller.abort();
+                    }, 8000);
 
                     fetch("/chatbot/send.dox", {
                         method: "POST",
@@ -171,15 +179,17 @@
                         },
                         body: JSON.stringify({
                             message: text
-                        })
+                        }),
+                        signal: controller.signal
                     })
 
                     .then(function(r) {
                         return r.json();
                     })
                     .then(function(res) {
-
+                        clearTimeout(timeoutId);
                         self.loading = false;
+                        self.abortController = null;
 
                         var reply = res.result === "success"
                             ? res.reply
@@ -192,18 +202,33 @@
 
                         self.scrollBottom();
                     })
-                    .catch(function() {
+                    .catch(function(err) {
+                        clearTimeout(timeoutId);
                         self.loading = false;
-                        self.messages.push({
-                            sender_type: "BOT",
-                            message_content: "일시적인 통신 오류가 발생했습니다. 다시 시도해 주세요."
-                        });
-                        self.scrollBottom();
+                        self.abortController = null;
+
+                    // 사용자가 초기화 버튼으로 직접 중단한 경우는 에러 메시지 생략
+                    if (err && err.name === "AbortError" && self.messages.length === 0) {
+                        return;
+                    }
+
+                    self.messages.push({
+                        sender_type: "BOT",
+                        message_content: "응답 시간이 초과되었거나 일시적인 통신 오류가 발생했습니다. 다시 시도해 주세요."
+                    });
+                    self.scrollBottom();
                     });
                 },
 
                 endChat: function() {
                     var self = this;
+
+                    // 진행 중인 AI 응답 대기가 있다면 즉시 중단 및 로딩 해제
+                    if (this.abortController) {
+                        this.abortController.abort();
+                        this.abortController = null;
+                    }
+                    this.loading = false;
 
                     fetch("/chatbot/end.dox", {
                         method: "POST"
