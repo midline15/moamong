@@ -13,7 +13,7 @@
         <script src="/js/page-change.js"></script>
 
         <link rel="stylesheet" href="/css/admin/adminLayout.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/order/list.css">
+        <link rel="stylesheet" href="/css/admin/order/list.css">
 
         <link rel="icon"
             href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23E76F8A'/%3E%3Ctext x='50' y='72' font-size='70' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
@@ -160,7 +160,12 @@
                                                             v-model="selectedOrderIds" :value="order.orderId">
                                                     </td>
 
-                                                    <td>{{ order.orderNumber }}</td>
+                                                    <td>
+                                                        <a :href="'/admin/order/detail.do?orderId=' + order.orderId"
+                                                            class="order-detail-link">
+                                                            {{ order.orderNumber }}
+                                                        </a>
+                                                    </td>
 
                                                     <td>{{ order.recipientName }}</td>
 
@@ -210,10 +215,10 @@
 
                                                         </template>
 
-                                                        <!-- 배송 완료 상태: 반품 완료 버튼 -->
+                                                        <!-- 배송 완료 상태: 반품 처리 버튼 -->
                                                         <button v-if="order.orderStatus === 'DELIVERED'"
                                                             class="btn-cancel" @click="fnCompleteReturn(order)">
-                                                            반품 완료
+                                                            반품 처리
                                                         </button>
                                                     </td>
 
@@ -292,6 +297,77 @@
 
                                     </div>
 
+                                    <!-- 반품 내용 입력 모달 -->
+                                    <div class="shipment-modal" v-if="showReturnModal">
+
+                                        <div class="shipment-modal-content">
+
+                                            <h3>반품 완료 처리</h3>
+
+                                            <div v-if="selectedReturnOrder">
+
+                                                <div>
+                                                    <label>주문번호</label>
+                                                    <p>{{ selectedReturnOrder.orderNumber }}</p>
+                                                </div>
+
+                                                <div>
+                                                    <label>신청 회원</label>
+                                                    <p>{{ selectedReturnOrder.recipientName }}</p>
+                                                </div>
+
+                                                <div>
+                                                    <label>반품 내용</label>
+                                                    <textarea v-model.trim="returnContent" rows="5"
+                                                        placeholder="반품 처리 내용을 입력하세요.">
+                                                    </textarea>
+                                                </div>
+
+                                                <div
+                                                    v-if="selectedReturnOrder.paymentProvider === 'TOSS' && selectedReturnOrder.paymentStatus === 'DONE'">
+                                                    <label>가상계좌 환불 은행</label>
+                                                    <select v-model="refundBankCode">
+                                                        <option value="">환불받을 은행 선택</option>
+                                                        <option value="39">경남은행</option>
+                                                        <option value="34">광주은행</option>
+                                                        <option value="06">KB국민은행</option>
+                                                        <option value="03">IBK기업은행</option>
+                                                        <option value="11">NH농협은행</option>
+                                                        <option value="31">iM뱅크(대구)</option>
+                                                        <option value="32">부산은행</option>
+                                                        <option value="07">Sh수협은행</option>
+                                                        <option value="88">신한은행</option>
+                                                        <option value="20">우리은행</option>
+                                                        <option value="71">우체국예금보험</option>
+                                                        <option value="37">전북은행</option>
+                                                        <option value="81">하나은행</option>
+                                                    </select>
+                                                    <label>환불 계좌번호</label>
+                                                    <input type="text" v-model.trim="refundAccountNumber" maxlength="20"
+                                                        inputmode="numeric" placeholder="숫자만 입력">
+                                                    <label>예금주</label>
+                                                    <input type="text" v-model.trim="refundHolderName" maxlength="60"
+                                                        placeholder="예금주">
+                                                </div>
+
+                                            </div>
+
+                                            <div class="shipment-modal-buttons">
+
+                                                <button @click="fnConfirmReturn">
+                                                    반품 처리
+                                                </button>
+
+                                                <button @click="showReturnModal = false">
+                                                    취소
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
                                     <!-- 페이지 이동 -->
                                     <div class="pagination">
 
@@ -360,14 +436,22 @@
 
                     // 배송 생성 대상 주문
                     selectedOrder: null,
-
                     // 운송장 번호
                     trackingNumber: "",
-
                     // 배송 정보 확인창
                     showShipmentModal: false,
 
                     selectedOrderIds: [],
+
+                    // 반품 처리 대상 주문
+                    selectedReturnOrder: null,
+                    // 반품 내용 모달
+                    showReturnModal: false,
+                    // 반품 내용
+                    returnContent: "",
+                    refundBankCode: "",
+                    refundAccountNumber: "",
+                    refundHolderName: "",
 
                 };
 
@@ -546,6 +630,7 @@
 
                     const statusMap = {
 
+                        PAYMENT_PENDING: "결제 대기",
                         PAID: "결제 완료",
                         PREPARING: "상품 준비 중",
                         CANCEL_REQUESTED: "취소 승인 대기",
@@ -565,6 +650,7 @@
 
                     const statusMap = {
 
+                        PAYMENT_PENDING: "payment_pending",
                         PAID: "paid",
                         PREPARING: "preparing",
                         CANCEL_REQUESTED: "cancel_requested",
@@ -776,28 +862,64 @@
 
                 },
 
-                // 관리자 반품 완료 처리
+                // 반품 내용 입력 모달 열기
                 fnCompleteReturn(order) {
+
+                    this.selectedReturnOrder = order;
+                    this.returnContent = "";
+                    this.refundBankCode = "";
+                    this.refundAccountNumber = "";
+                    this.refundHolderName = "";
+                    this.showReturnModal = true;
+
+                },
+
+                // 반품 완료 처리 요청
+                fnConfirmReturn() {
 
                     let self = this;
 
-                    if (!confirm("해당 주문의 반품 및 환불 처리를 완료하시겠습니까?")) {
+                    if (!self.selectedReturnOrder) {
+                        alert("반품할 주문을 찾을 수 없습니다.");
                         return;
                     }
+
+                    if (!self.returnContent) {
+                        alert("반품 내용을 입력해 주세요.");
+                        return;
+                    }
+
+                    if (self.selectedReturnOrder.paymentProvider === "TOSS"
+                        && self.selectedReturnOrder.paymentStatus === "DONE"
+                        && (!/^[0-9]{2,3}$/.test(self.refundBankCode)
+                            || !/^[0-9]{1,20}$/.test(self.refundAccountNumber)
+                            || !self.refundHolderName.trim()
+                            || self.refundHolderName.trim().length > 60)) {
+                        alert("은행 코드, 숫자 계좌번호, 예금주를 입력해 주세요.");
+                        return;
+                    }
+
+                    if (!confirm("입력한 내용으로 반품 및 환불을 완료하시겠습니까?")) {
+                        return;
+                    }
+
+                    let order = self.selectedReturnOrder;
 
                     let param = {
                         orderId: order.orderId,
                         memberId: order.memberId,
-                        productId: order.productId || "",
-                        returnQuantity: order.returnQuantity || 0,
                         refundAmount: order.finalAmount,
                         returnReason: "상품 반품",
-                        returnContent: "관리자 반품 완료 처리",
+                        returnContent: self.returnContent,
+                        returnQuantity: 0,
                         refundReason: "상품 반품에 따른 환불",
-                        refundMethod: order.refundMethod
+                        refundBankCode: self.refundBankCode,
+                        refundAccountNumber: self.refundAccountNumber,
+                        refundHolderName: self.refundHolderName
                     };
 
                     $.ajax({
+
                         url: "/admin/order/completeReturn.dox",
                         type: "POST",
                         dataType: "json",
@@ -806,7 +928,12 @@
                         success: function (res) {
 
                             if (res.result === "success") {
+
                                 alert(res.message);
+
+                                self.showReturnModal = false;
+                                self.selectedReturnOrder = null;
+                                self.returnContent = "";
 
                                 self.fnList();
                                 self.fnGetOrderStats();
@@ -814,13 +941,16 @@
                             } else {
                                 alert(res.message || "반품 처리에 실패했습니다.");
                             }
+
                         },
 
                         error: function (xhr, status, error) {
                             console.log(error);
                             alert("반품 처리 중 서버 오류가 발생했습니다.");
                         }
+
                     });
+
                 },
 
             },

@@ -19,6 +19,8 @@ public class Order {
     private Long shippingFee;
     private Long finalAmount;
     private String orderStatus;
+    private String paymentProvider;
+    private String paymentStatus;
     private String orderedAt;
     private String updatedAt;
 

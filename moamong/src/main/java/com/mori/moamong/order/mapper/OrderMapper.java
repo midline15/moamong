@@ -51,6 +51,15 @@ public interface OrderMapper {
     // 주문 단건 조회 (본인 주문인지 확인용)
     HashMap<String, Object> selectOrderOne(@Param("orderId") Long orderId, @Param("memberId") Long memberId);
 
+    HashMap<String, Object> selectOrderForUpdate(@Param("orderId") Long orderId,
+            @Param("memberId") Long memberId);
+
+    HashMap<String, Object> selectOrderForToss(@Param("orderNumber") String orderNumber,
+            @Param("memberId") Long memberId);
+
+    int updateOrderStatusIfCurrent(@Param("orderId") Long orderId,
+            @Param("currentStatus") String currentStatus, @Param("orderStatus") String orderStatus);
+
     // 주문 1건에 포함된 상품 항목 목록 조회
     List<HashMap<String, Object>> selectOrderItems(Long orderId);
 
@@ -153,5 +162,20 @@ public interface OrderMapper {
 
     // 취소 요청 상태 및 관리자 처리 정보 수정
     int updateOrderCancelStatus(HashMap<String, Object> map);
+
+    // 관리자 주문 상세 조회
+    HashMap<String, Object> selectAdminOrderOne(Long orderId);
+
+    // 관리자 배송 정보 조회
+    HashMap<String, Object> selectAdminShipment(Long orderId);
+
+    // 관리자 배송 이력 조회
+    List<HashMap<String, Object>> selectAdminShipmentHistory(Long shipmentId);
+
+    // 관리자 반품 목록 조회
+    List<HashMap<String, Object>> selectAdminReturnList(Long orderId);
+
+    // 관리자 환불 목록 조회
+    List<HashMap<String, Object>> selectAdminRefundList(Long orderId);
 
 }

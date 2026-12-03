@@ -33,6 +33,9 @@ public class OrderController {
     @Value("${portone.channel.key:}")
     private String channelKey;
 
+    @Value("${toss.payments.client-key:}")
+    private String tossClientKey;
+
     private final OrderService orderService;
 
     // 1. 주문서 페이지 이동
@@ -62,6 +65,8 @@ public class OrderController {
 
         model.addAttribute("impCode", impCode != null ? impCode.trim() : "");
         model.addAttribute("channelKey", channelKey != null ? channelKey.trim() : "");
+        model.addAttribute("tossClientKey", tossClientKey != null ? tossClientKey.trim() : "");
+        model.addAttribute("tossCustomerKey", java.util.UUID.randomUUID().toString());
         return "order/checkout";
     }
 
@@ -183,12 +188,20 @@ public class OrderController {
     @RequestMapping(value = "/order/cancel.dox", method = RequestMethod.POST)
     @ResponseBody
     public HashMap<String, Object> cancelOrder(@RequestParam("orderId") Long orderId,
-            @RequestParam(value = "cancelReason", required = false) String cancelReason, HttpSession session) {
+            @RequestParam(value = "cancelReason", required = false) String cancelReason,
+            @RequestParam(value = "refundBankCode", required = false) String refundBankCode,
+            @RequestParam(value = "refundAccountNumber", required = false) String refundAccountNumber,
+            @RequestParam(value = "refundHolderName", required = false) String refundHolderName,
+            HttpSession session) {
         Long memberId = getMemberId(session);
         if (memberId == null)
             return noLoginMap();
 
-        return orderService.cancelOrder(memberId, orderId, cancelReason);
+        HashMap<String, Object> refundAccount = new HashMap<>();
+        refundAccount.put("bank", refundBankCode);
+        refundAccount.put("accountNumber", refundAccountNumber);
+        refundAccount.put("holderName", refundHolderName);
+        return orderService.cancelOrder(memberId, orderId, cancelReason, refundAccount);
     }
 
     // [공통] 세션에서 로그인 회원 번호 추출
@@ -352,6 +365,25 @@ public class OrderController {
         }
 
         return result;
+    }
+
+    // 관리자 주문 상세 데이터 조회
+    @RequestMapping(value = "/admin/order/detail.dox", method = RequestMethod.POST)
+    @ResponseBody
+    public HashMap<String, Object> adminOrderDetail(
+            @RequestParam("orderId") Long orderId,
+            HttpSession session) {
+
+        HashMap<String, Object> result = new HashMap<>();
+
+        if (session.getAttribute("sessionId") == null
+                || !"ADMIN".equals(session.getAttribute("sessionRole"))) {
+            result.put("result", "fail");
+            result.put("message", "관리자 권한이 필요합니다.");
+            return result;
+        }
+
+        return orderService.getAdminOrderDetail(orderId);
     }
 
     // 관리자 주문 상태 변경

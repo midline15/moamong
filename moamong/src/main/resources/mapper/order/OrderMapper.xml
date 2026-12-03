@@ -243,12 +243,20 @@
             O.shipping_fee AS shippingFee,
             O.final_amount AS finalAmount,
             O.order_status AS orderStatus,
+            P.payment_provider AS paymentProvider,
+            P.payment_status AS paymentStatus,
             DATE_FORMAT(
                 DATE_ADD(O.ordered_at, INTERVAL 9 HOUR),
                 '%Y-%m-%d %H:%i:%s'
             ) AS orderedAt,
             S.shipment_id AS shipmentId
         FROM ORDERS O
+        LEFT JOIN PAYMENT P
+            ON P.payment_id = (
+                SELECT MAX(P2.payment_id)
+                FROM PAYMENT P2
+                WHERE P2.order_id = O.order_id
+            )
         LEFT JOIN SHIPMENT S
             ON O.order_id = S.order_id
         WHERE O.member_id = #{memberId}
@@ -278,6 +286,34 @@
 		WHERE order_id = #{orderId}
 		  AND member_id = #{memberId}
 	</select>
+
+	<select id="selectOrderForToss" resultType="hashmap">
+		SELECT order_id AS orderId, member_id AS memberId, order_number AS orderNumber,
+		       order_status AS orderStatus, final_amount AS finalAmount,
+		       shipping_fee AS shippingFee, used_point AS usedPoint
+		FROM ORDERS
+		WHERE order_number = #{orderNumber}
+		<if test="memberId != null">
+		  AND member_id = #{memberId}
+		</if>
+		LIMIT 1
+		FOR UPDATE
+	</select>
+
+	<select id="selectOrderForUpdate" resultType="hashmap">
+		SELECT order_id AS orderId, member_id AS memberId, order_number AS orderNumber,
+		       final_amount AS finalAmount, used_point AS usedPoint, shipping_fee AS shippingFee,
+		       order_status AS orderStatus
+		FROM ORDERS
+		WHERE order_id = #{orderId} AND member_id = #{memberId}
+		FOR UPDATE
+	</select>
+
+	<update id="updateOrderStatusIfCurrent">
+		UPDATE ORDERS
+		SET order_status = #{orderStatus}, updated_at = NOW()
+		WHERE order_id = #{orderId} AND order_status = #{currentStatus}
+	</update>
 
 	<!-- 13. 주문별 주문 상품 목록 조회 -->
 	<select id="selectOrderItems" parameterType="long" resultType="hashmap">
@@ -393,9 +429,17 @@
 		SELECT
 			payment_id AS paymentId,
 			payment_key AS paymentKey,
+			payment_provider AS paymentProvider,
 			payment_method AS payMethod,
-			payment_amount AS paidAmount,
+            payment_method AS paymentMethod,
+            payment_amount AS paidAmount,
+            payment_amount AS paymentAmount,
 			payment_status AS paymentStatus,
+			virtual_account_bank_code AS virtualAccountBankCode,
+			virtual_account_bank_name AS virtualAccountBankName,
+			virtual_account_number AS virtualAccountNumber,
+			virtual_account_holder_name AS virtualAccountHolderName,
+			DATE_FORMAT(DATE_ADD(deposit_due_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS depositDueAt,
 			DATE_FORMAT(DATE_ADD(paid_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS paidAt
 		FROM PAYMENT
 		WHERE order_id = #{orderId}
@@ -410,12 +454,12 @@
 			OC.cancel_id AS claimId,
 			O.order_id AS orderId,
 			O.order_number AS orderNumber,
-			OC.cancel_reason AS reason,
-			OC.cancel_status AS status,
-			OC.cancel_amount AS refundAmount,
-			IFNULL(P.payment_method, 'CARD') AS refundMethod,
-			DATE_FORMAT(DATE_ADD(OC.created_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS requestedAt,
-			DATE_FORMAT(DATE_ADD(OC.created_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS processedAt,
+			COALESCE(RF.refund_reason, OC.cancel_reason) AS reason,
+			COALESCE(RF.refund_status, OC.cancel_status) AS status,
+			COALESCE(RF.refund_amount, OC.cancel_amount) AS refundAmount,
+			COALESCE(RF.refund_method, P.payment_method, 'CARD') AS refundMethod,
+			DATE_FORMAT(DATE_ADD(COALESCE(RF.requested_at, OC.created_at), INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS requestedAt,
+			DATE_FORMAT(DATE_ADD(COALESCE(RF.processed_at, OC.processed_at, OC.created_at), INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS processedAt,
 			(
 				SELECT OI.item_name_snapshot
 				FROM ORDER_ITEM OI
@@ -431,6 +475,7 @@
 		FROM ORDER_CANCEL OC
 		INNER JOIN ORDERS O ON OC.order_id = O.order_id
 		LEFT JOIN PAYMENT P ON P.order_id = O.order_id
+		LEFT JOIN REFUND RF ON RF.order_id = O.order_id AND RF.return_id IS NULL
 		WHERE O.member_id = #{memberId}
 
 		UNION ALL
@@ -499,7 +544,7 @@
         )
     </insert>
 
-	<!-- 환불 완료 정보 등록 -->
+	<!-- 환불 정보 등록 -->
     <insert id="insertRefund"
             parameterType="hashmap"
             useGeneratedKeys="true"
@@ -524,10 +569,10 @@
             #{memberId},
             #{refundAmount},
             #{refundMethod},
-            'COMPLETED',
+            #{refundStatus},
             #{refundReason},
             #{adminId},
-            '반품 완료 및 환불 처리',
+            #{refundContent},
             NOW(),
             NOW(),
             NOW()
@@ -713,6 +758,8 @@
             O.shipping_fee,
             O.final_amount,
             O.order_status,
+            (SELECT P.payment_provider FROM PAYMENT P WHERE P.order_id = O.order_id ORDER BY P.payment_id DESC LIMIT 1) AS payment_provider,
+            (SELECT P.payment_status FROM PAYMENT P WHERE P.order_id = O.order_id ORDER BY P.payment_id DESC LIMIT 1) AS payment_status,
             C.cancel_id,
             DATE_FORMAT(
                 DATE_ADD(O.ordered_at, INTERVAL 9 HOUR),
@@ -924,4 +971,103 @@
         WHERE member_coupon_id = #{memberCouponId}
           AND coupon_status = 'USED'
     </update>
+
+    <!-- 관리자 주문 기본 정보 -->
+    <select id="selectAdminOrderOne" parameterType="long" resultType="hashmap">
+        SELECT
+            order_id AS orderId,
+            member_id AS memberId,
+            order_number AS orderNumber,
+            recipient_name AS recipientName,
+            recipient_phone AS recipientPhone,
+            postal_code AS postalCode,
+            address_default AS addressDefault,
+            IFNULL(address_detail, '') AS addressDetail,
+            total_product_amount AS totalProductAmount,
+            total_additional_amount AS totalAdditionalAmount,
+            discount_amount AS discountAmount,
+            used_point AS usedPoint,
+            shipping_fee AS shippingFee,
+            final_amount AS finalAmount,
+            order_status AS orderStatus,
+            DATE_FORMAT(DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS orderedAt,
+            DATE_FORMAT(DATE_ADD(updated_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS updatedAt
+        FROM ORDERS
+        WHERE order_id = #{orderId}
+    </select>
+
+    <!-- 관리자 배송 정보 -->
+    <select id="selectAdminShipment" parameterType="long" resultType="hashmap">
+        SELECT
+            shipment_id AS shipmentId,
+            order_id AS orderId,
+            courier_name AS courierName,
+            tracking_number AS trackingNumber,
+            shipment_status AS shipmentStatus,
+            DATE_FORMAT(DATE_ADD(shipped_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS shippedAt,
+            DATE_FORMAT(DATE_ADD(delivered_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS deliveredAt
+        FROM SHIPMENT
+        WHERE order_id = #{orderId}
+        ORDER BY shipment_id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 관리자 배송 이력 -->
+    <select id="selectAdminShipmentHistory" parameterType="long" resultType="hashmap">
+        SELECT
+            history_id AS historyId,
+            shipment_id AS shipmentId,
+            DATE_FORMAT(DATE_ADD(occurred_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS occurredAt,
+            location,
+            status_text AS statusText,
+            stage,
+            time_precision AS timePrecision
+        FROM SHIPMENT_HISTORY
+        WHERE shipment_id = #{shipmentId}
+        ORDER BY occurred_at ASC
+    </select>
+
+    <!-- 관리자 반품 목록 -->
+    <select id="selectAdminReturnList" parameterType="long" resultType="hashmap">
+        SELECT
+            R.return_id AS returnId,
+            R.product_id AS productId,
+            R.return_reason AS returnReason,
+            R.return_content AS returnContent,
+            R.return_status AS returnStatus,
+            R.return_quantity AS returnQuantity,
+            R.refund_amount AS refundAmount,
+            R.refund_status AS refundStatus,
+            DATE_FORMAT(DATE_ADD(R.requested_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS requestedAt,
+            DATE_FORMAT(DATE_ADD(R.processed_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS processedAt
+        FROM `RETURN` R
+        WHERE R.order_id = #{orderId}
+        ORDER BY R.return_id DESC
+    </select>
+
+    <!-- 관리자 환불 목록 -->
+    <select id="selectAdminRefundList" parameterType="long" resultType="hashmap">
+        SELECT
+            refund_id AS refundId,
+            return_id AS returnId,
+            refund_amount AS refundAmount,
+            refund_method AS refundMethod,
+            refund_status AS refundStatus,
+            refund_reason AS refundReason,
+            refund_content AS refundContent,
+            DATE_FORMAT(DATE_ADD(requested_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS requestedAt,
+            DATE_FORMAT(DATE_ADD(processed_at, INTERVAL 9 HOUR),
+                '%Y-%m-%d %H:%i:%s') AS processedAt
+        FROM REFUND
+        WHERE order_id = #{orderId}
+        ORDER BY refund_id DESC
+    </select>
 </mapper>
