@@ -246,14 +246,6 @@ public class OrderController {
                 : orderService.getCancelRefundDetail(memberId, claimType, claimId, orderId);
     }
 
-    // 10. 반품/환불 신청 (+ 임시 관리자 자동 승인 처리) (.dox)
-    @RequestMapping(value = "/order/return-request.dox", method = RequestMethod.POST, consumes = "application/json")
-    @ResponseBody
-    public HashMap<String, Object> requestReturn(@RequestBody Map<String, Object> payload, HttpSession session) {
-        Long memberId = getMemberId(session);
-        return memberId == null ? noLoginMap() : orderService.requestReturnAndRefund(memberId, payload);
-    }
-
     // 바로구매
     // 세션에 구매할 단품 정보 저장
     @RequestMapping(value = "/order/direct-buy.dox", method = RequestMethod.POST)
@@ -457,6 +449,44 @@ public class OrderController {
 
             resultMap.put("result", "fail");
             resultMap.put("message", "주문 취소 처리 중 오류가 발생했습니다.");
+        }
+
+        return new Gson().toJson(resultMap);
+    }
+
+    // ==================== 관리자 반품 완료 처리 ====================
+    @RequestMapping(value = "/admin/order/completeReturn.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String completeAdminReturn(
+            @RequestParam HashMap<String, Object> map,
+            HttpSession session) {
+
+        HashMap<String, Object> resultMap = new HashMap<>();
+
+        try {
+            // 관리자 권한 확인
+            if (session.getAttribute("sessionId") == null
+                    || !"ADMIN".equals(session.getAttribute("sessionRole"))) {
+
+                resultMap.put("result", "fail");
+                resultMap.put("message", "관리자만 처리할 수 있습니다.");
+
+                return new Gson().toJson(resultMap);
+            }
+
+            // 관리자 ID 전달
+            map.put("adminId", session.getAttribute("sessionId"));
+
+            // 반품 완료 처리
+            resultMap = orderService.completeAdminReturn(map);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            resultMap.put("result", "fail");
+            resultMap.put("message", e.getMessage() != null
+                    ? e.getMessage()
+                    : "반품 완료 처리 중 오류가 발생했습니다.");
         }
 
         return new Gson().toJson(resultMap);

@@ -1,5 +1,6 @@
 package com.mori.moamong.member.service;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -241,8 +242,6 @@ public class MemberService {
             org.springframework.http.ResponseEntity<String> certRes = restTemplate.exchange(certUrl,
                     org.springframework.http.HttpMethod.GET, entity, String.class);
 
-            System.out.println("[포트원 본인인증 원본 응답] " + certRes.getBody());
-
             com.google.gson.JsonObject certJson = com.google.gson.JsonParser.parseString(certRes.getBody())
                     .getAsJsonObject();
             com.google.gson.JsonObject responseObj = certJson.getAsJsonObject("response");
@@ -274,6 +273,7 @@ public class MemberService {
     }
 
     // 회원가입 처리
+    @Transactional
     public HashMap<String, Object> join(HashMap<String, Object> map) {
         HashMap<String, Object> resultMap = new HashMap<>();
         try {
@@ -347,6 +347,9 @@ public class MemberService {
                 try {
                     Long newMemberId = Long.valueOf(String.valueOf(map.get("memberId")));
 
+                    // 신규 회원 기본 멤버십 등록
+                    insertDefaultMembership(newMemberId);
+
                     int issuedCount = couponService.issueSignupCoupons(newMemberId);
 
                     // 웰컴쿠폰이 실제 발급된 경우에만 알림 발송
@@ -419,7 +422,7 @@ public class MemberService {
                 member.setPassword(null);
 
                 // 현재 회원 멤버십 조회
-                HashMap<String, Object> membership = memberMapper.selectMemberMembershipInfo(memberId);
+                MembershipGrade membership = memberMapper.selectMemberMembershipInfo(memberId);
 
                 // 누적 구매금액
                 long totalSpent = 0L;
@@ -429,15 +432,15 @@ public class MemberService {
                 Double pointRate = 1.0;
 
                 if (membership != null) {
-                    gradeCode = String.valueOf(membership.get("gradeCode"));
-                    gradeName = String.valueOf(membership.get("gradeName"));
+                    gradeCode = String.valueOf(membership.getGradeCode());
+                    gradeName = String.valueOf(membership.getGradeName());
 
-                    totalSpent = membership.get("purchaseAmount") != null
-                            ? ((Number) membership.get("purchaseAmount")).longValue()
+                    totalSpent = membership.getPurchaseAmount() != null
+                            ? ((Number) membership.getPurchaseAmount()).longValue()
                             : 0L;
 
-                    pointRate = membership.get("pointRate") != null
-                            ? ((Number) membership.get("pointRate")).doubleValue()
+                    pointRate = membership.getPointRate() != null
+                            ? ((Number) membership.getPointRate()).doubleValue()
                             : 1.0;
                 }
 
@@ -1022,9 +1025,123 @@ public class MemberService {
         return memberMapper.selectMembershipGradeList();
     }
 
-    // 로그인 회원의 멤버십 등급 조회
-    public MembershipGrade getMemberMembershipGrade(Long memberId) {
-        return memberMapper.selectMemberMembershipGrade(memberId);
+    // 회원 멤버십 정보 조회
+    public MembershipGrade getMemberMembershipInfo(Long memberId) {
+        return memberMapper.selectMemberMembershipInfo(memberId);
     }
 
+    // 회원 누적 실결제금액 변경
+    // 양수: 증가 / 음수: 차감
+    @Transactional
+    public void updateMembershipPurchaseAmount(Long memberId, BigDecimal amount) {
+
+        if (memberId == null || amount == null) {
+            throw new IllegalArgumentException("회원번호와 금액은 필수입니다.");
+        }
+
+        if (amount.compareTo(BigDecimal.ZERO) == 0) {
+            return;
+        }
+
+        int result = memberMapper.updateMembershipPurchaseAmount(memberId, amount);
+
+        if (result == 0) {
+            throw new IllegalStateException("회원 멤버십 정보를 찾을 수 없습니다.");
+        }
+
+        // 누적 금액 변경 후 등급 재계산
+        updateMembershipGrade(memberId);
+    }
+
+    // 누적 실결제금액에 따른 회원 등급 변경
+    @Transactional
+    public void updateMembershipGrade(Long memberId) {
+
+        // 1. 회원의 현재 멤버십 정보 조회
+        MembershipGrade membership = memberMapper.selectMemberMembershipInfo(memberId);
+
+        if (membership == null) {
+            throw new IllegalStateException("회원 멤버십 정보를 찾을 수 없습니다.");
+        }
+
+        // 2. 현재 등급 ID
+        Long previousGradeId = Long.valueOf(
+                String.valueOf(membership.getGradeId()));
+
+        // 3. 누적 실결제금액
+        BigDecimal purchaseAmount = membership.getPurchaseAmount() != null
+                ? new BigDecimal(String.valueOf(membership.getPurchaseAmount()))
+                : BigDecimal.ZERO;
+
+        // 4. 누적 금액에 해당하는 등급 조회
+        MembershipGrade targetGrade = memberMapper.selectMembershipGradeByAmount(purchaseAmount);
+
+        if (targetGrade == null) {
+            throw new IllegalStateException("적용 가능한 멤버십 등급이 없습니다.");
+        }
+
+        Long targetGradeId = targetGrade.getGradeId();
+
+        // 5. 현재 등급과 동일하면 종료
+        if (previousGradeId.equals(targetGradeId)) {
+            return;
+        }
+
+        // 6. 회원 등급 변경
+        int result = memberMapper.updateMemberMembershipGrade(
+                memberId,
+                targetGradeId);
+
+        if (result == 0) {
+            throw new IllegalStateException("멤버십 등급 변경에 실패했습니다.");
+        }
+
+        // 7. 기존 등급 이력 종료
+        int closeResult = memberMapper.closeMembershipGradeHistory(memberId);
+
+        if (closeResult == 0) {
+            throw new IllegalStateException("기존 멤버십 등급 이력 종료에 실패했습니다.");
+        }
+
+        // 8. 새로운 등급 이력 등록
+        HashMap<String, Object> historyMap = new HashMap<>();
+
+        historyMap.put("memberId", memberId);
+        historyMap.put("previousGradeId", previousGradeId);
+        historyMap.put("gradeId", targetGradeId);
+        historyMap.put("purchaseAmount", purchaseAmount);
+
+        int historyResult = memberMapper.insertMembershipGradeHistory(historyMap);
+
+        if (historyResult == 0) {
+            throw new IllegalStateException("새로운 멤버십 등급 이력 등록에 실패했습니다.");
+        }
+    }
+
+    // 회원 기본 멤버십 등록
+    @Transactional
+    public void insertDefaultMembership(Long memberId) {
+        // 1. 기본 BRONZE 멤버십 등록
+        int result = memberMapper.insertDefaultMembership(memberId);
+
+        if (result == 0) {
+            throw new IllegalStateException("기본 멤버십 등록에 실패했습니다.");
+        }
+
+        // 2. 등록된 멤버십 정보 조회
+        MembershipGrade membershipInfo = memberMapper.selectMemberMembershipInfo(memberId);
+
+        if (membershipInfo == null) {
+            throw new IllegalStateException("회원 멤버십 정보 조회에 실패했습니다.");
+        }
+
+        // 3. 최초 멤버십 등급 이력 등록
+        HashMap<String, Object> historyMap = new HashMap<>();
+        historyMap.put("memberId", memberId);
+        historyMap.put("previousGradeId", null);
+        historyMap.put("gradeId", membershipInfo.getGradeId());
+        historyMap.put("purchaseAmount", membershipInfo.getPurchaseAmount());
+
+        memberMapper.insertMembershipGradeHistory(historyMap);
+    }
 }

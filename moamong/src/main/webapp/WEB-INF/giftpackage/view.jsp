@@ -22,10 +22,12 @@
 
         <!-- 패키지 상세 CSS -->
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/package/view.css">
+
     </head>
 
     <body>
 
+        <!-- 공통 헤더 -->
         <%@ include file="/WEB-INF/common/header.jsp" %>
 
             <div id="app">
@@ -44,13 +46,11 @@
                         <div class="product-gallery">
 
                             <div class="main-image">
-
                                 <img v-if="selectedImageUrl" :src="selectedImageUrl" :alt="info.packageName">
 
                                 <div v-else class="empty-image">
                                     등록된 패키지 이미지가 없습니다.
                                 </div>
-
                             </div>
 
                         </div>
@@ -59,10 +59,8 @@
                         <div class="product-info">
 
                             <div class="product-title-area">
-
                                 <div>
                                     <h2>{{ info.packageName }}</h2>
-
                                     <p class="product-category">
                                         모아몽 패키지 · 특별한 순간을 위한 선물
                                     </p>
@@ -74,7 +72,6 @@
                                     {{ isWished ? '♥' : '♡' }}
 
                                 </button>
-
                             </div>
 
                             <p class="product-price">
@@ -100,10 +97,25 @@
                                     </span>
                                 </div>
 
+                                <!-- 멤버십 적립률 -->
                                 <div class="info-line">
                                     <strong>적립</strong>
-                                    <span>멤버십 포인트 적립</span>
-                                    <span class="info-guide">포인트 안내</span>
+
+                                    <span v-if="isLogin === 'true' && memberMembership">
+                                        {{ Number(memberMembership.pointRate) }}% 적립
+                                    </span>
+
+                                    <span v-else-if="isLogin === 'true'">
+                                        적립률 조회 중
+                                    </span>
+
+                                    <span v-else>
+                                        로그인 후 적립률 확인
+                                    </span>
+
+                                    <span class="info-guide" @click="fnMembershipModalOpen">
+                                        포인트 안내
+                                    </span>
                                 </div>
 
                                 <div class="info-line">
@@ -122,25 +134,16 @@
 
                         <!-- 패키지 구성 상품 선택 -->
                         <div class="package-item-select">
-
                             <h3>패키지 구성 상품 선택</h3>
 
                             <div v-for="item in packageItems" :key="item.packageItemId">
-
                                 <label>
                                     {{ item.productName }}
-
-                                    <span v-if="item.itemRole === 'MAIN'">
-                                        (메인 상품)
-                                    </span>
-
-                                    <span v-else>
-                                        (구성 상품)
-                                    </span>
+                                    <span v-if="item.itemRole === 'MAIN'">(메인 상품)</span>
+                                    <span v-else>(구성 상품)</span>
                                 </label>
 
                                 <select v-model="selectedPackageItems[item.packageItemId]">
-
                                     <option :value="item.productId">
                                         {{ item.productName }} (기본)
                                     </option>
@@ -154,24 +157,18 @@
                                         Number(option.additionalPrice).toLocaleString() }}원)
 
                                     </option>
-
                                 </select>
-
                             </div>
-
                         </div>
 
                         <!-- 패키지 추가 옵션 선택 -->
                         <div class="package-extra-select">
-
                             <h3>추가 옵션 선택</h3>
 
                             <div v-for="extra in packageExtras" :key="extra.packageExtraId">
-
                                 <label>{{ extra.extraName }}</label>
 
                                 <select v-model="selectedPackageExtras[extra.packageExtraId]">
-
                                     <option
                                         v-for="option in packageExtraOptions.filter(option => option.packageExtraId === extra.packageExtraId)"
                                         :key="option.packageExtraOptionId" :value="option.packageExtraOptionId">
@@ -182,43 +179,28 @@
                                             (+{{ Number(option.additionalPrice).toLocaleString() }}원)
                                         </span>
 
-                                        <span v-else>
-                                            (추가 금액 없음)
-                                        </span>
+                                        <span v-else>(추가 금액 없음)</span>
 
                                     </option>
-
                                 </select>
-
                             </div>
-
                         </div>
 
-                        <!-- 구매 상품 -->
                         <div class="purchase-product">
-
                             <span>
                                 <strong>구매 상품 :</strong>
                                 {{ info.packageName }}
                             </span>
 
                             <div class="quantity-control">
-
-                                <button type="button" @click="fnQuantityChange(-1)">
-                                    -
-                                </button>
+                                <button type="button" @click="fnQuantityChange(-1)">-</button>
 
                                 <input type="number" v-model.number="quantity" min="1" @change="fnQuantityCheck">
 
-                                <button type="button" @click="fnQuantityChange(1)">
-                                    +
-                                </button>
-
+                                <button type="button" @click="fnQuantityChange(1)">+</button>
                             </div>
-
                         </div>
 
-                        <!-- 구매 버튼 -->
                         <div class="purchase-buttons">
 
                             <button type="button" class="cart-btn" @click="fnAddCart"
@@ -233,17 +215,11 @@
 
                         </div>
 
-                        <!-- 금액 -->
                         <div class="purchase-total">
 
                             <div>
                                 <strong>배송비 :</strong>
                                 {{ deliveryFee.toLocaleString() }}원(3만원 이상 무료배송)
-                            </div>
-
-                            <div v-if="selectedCouponDiscount > 0">
-                                <strong>쿠폰 할인 :</strong>
-                                <span>-{{ selectedCouponDiscount.toLocaleString() }}원</span>
                             </div>
 
                             <div class="total-price">
@@ -297,7 +273,6 @@
 
                                     <table class="guide-table">
                                         <tbody>
-
                                             <tr>
                                                 <th>택배 배송</th>
                                                 <td>
@@ -305,14 +280,12 @@
                                                     배송 기간은 결제 완료 후 영업일 기준으로 안내됩니다.
                                                 </td>
                                             </tr>
-
                                             <tr>
                                                 <th>배송 기간</th>
                                                 <td>
                                                     상품 준비 및 배송 상황에 따라 배송 기간이 달라질 수 있습니다.
                                                 </td>
                                             </tr>
-
                                         </tbody>
                                     </table>
 
@@ -320,12 +293,10 @@
 
                                     <table class="guide-table">
                                         <tbody>
-
                                             <tr>
                                                 <th>반품 배송비</th>
                                                 <td>왕복 배송비 6,000원</td>
                                             </tr>
-
                                             <tr>
                                                 <th>교환 및 반품 안내</th>
                                                 <td>
@@ -337,7 +308,6 @@
                                                     </ol>
                                                 </td>
                                             </tr>
-
                                         </tbody>
                                     </table>
 
@@ -427,17 +397,56 @@
                 </div>
 
                 <!-- 패키지 조회 전 -->
-                <div class="empty-message" v-if="isLoading">
+                <div class="empty-message" v-else-if="isLoading">
                     패키지 정보를 불러오는 중입니다.
                 </div>
 
                 <!-- 패키지 조회 실패 -->
-                <div class="empty-message" v-else-if="!info.packageName">
+                <div class="empty-message" v-else>
                     패키지 정보를 불러올 수 없습니다.
+                </div>
+
+                <!-- 멤버십 적립률 안내 모달 -->
+                <div class="membership-modal-overlay" v-if="isMembershipGradeOpen" @click.self="fnMembershipModalClose">
+
+                    <div class="membership-modal">
+
+                        <div class="membership-modal-header">
+                            <h3>멤버십 포인트 적립 안내</h3>
+
+                            <button type="button" class="membership-modal-close" @click="fnMembershipModalClose">
+                                &times;
+                            </button>
+                        </div>
+
+                        <div v-if="membershipGradeList.length > 0" class="membership-grade-list">
+
+                            <div class="membership-grade-item" v-for="grade in membershipGradeList"
+                                :key="grade.gradeId">
+
+                                <span class="membership-grade-name">
+                                    {{ grade.gradeName }}
+                                </span>
+
+                                <span class="membership-grade-rate">
+                                    {{ Number(grade.pointRate) }}% 적립
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <div v-else class="membership-modal-message">
+                            멤버십 등급 정보를 불러오는 중입니다.
+                        </div>
+
+                    </div>
+
                 </div>
 
             </div>
 
+            <!-- 공통 푸터 -->
             <%@ include file="/WEB-INF/common/footer.jsp" %>
 
     </body>
@@ -461,7 +470,6 @@
 
             data() {
                 return {
-
                     isAdmin: "${sessionScope.sessionRole}" === "ADMIN",
                     isLogin: "${sessionScope.sessionId != null}",
 
@@ -496,8 +504,17 @@
                     // 쿠폰
                     isCouponModalOpen: false,
                     couponList: [],
-                    selectedMemberCouponId: null
+                    selectedMemberCouponId: null,
 
+
+                    // 멤버십 정보
+                    memberMembership: null,
+
+                    // 전체 멤버십 등급 목록
+                    membershipGradeList: [],
+
+                    // 멤버십 안내 모달
+                    isMembershipGradeOpen: false
                 };
             },
 
@@ -550,9 +567,37 @@
 
                 // 배송비
                 deliveryFee() {
+                    let price = Number(this.info.packagePrice || 0);
 
-                    return this.packageAmount >= 30000 ? 0 : 3000;
+                    // 구성 상품 교체 추가 금액
+                    this.packageItems.forEach(function (item) {
+                        let selectedProductId = this.selectedPackageItems[item.packageItemId];
 
+                        let option = this.packageItemOptions.find(function (option) {
+                            return option.packageItemId == item.packageItemId
+                                && option.optionProductId == selectedProductId;
+                        });
+
+                        if (option) {
+                            price += Number(option.additionalPrice || 0);
+                        }
+                    }, this);
+
+                    // 패키지 추가 옵션 금액
+                    this.packageExtras.forEach(function (extra) {
+                        let selectedOptionId = this.selectedPackageExtras[extra.packageExtraId];
+
+                        let option = this.packageExtraOptions.find(function (option) {
+                            return option.packageExtraOptionId == selectedOptionId;
+                        });
+
+                        if (option) {
+                            price += Number(option.additionalPrice || 0);
+                        }
+                    }, this);
+
+                    // 수량 반영 후 무료배송 여부 판단
+                    return price * this.quantity >= 30000 ? 0 : 3000;
                 },
 
                 // 등급 이름
@@ -566,9 +611,7 @@
                     };
 
                     return gradeNameList[this.info.packageGrade] || "";
-
                 },
-
                 // 현재 적용된 쿠폰
                 selectedCoupon() {
 
@@ -608,7 +651,6 @@
 
                 // 패키지 정보 조회
                 fnPackageView: function () {
-
                     let self = this;
 
                     let param = {
@@ -616,12 +658,10 @@
                     };
 
                     $.ajax({
-
                         url: "view.dox",
                         dataType: "json",
                         type: "POST",
                         data: param,
-
                         success: function (data) {
 
                             self.info = data.info || {};
@@ -631,39 +671,27 @@
 
                             // 각 구성 상품의 기본 상품을 최초 선택값으로 설정
                             self.packageItems.forEach(function (item) {
-
-                                self.selectedPackageItems[item.packageItemId] =
-                                    item.productId;
-
+                                self.selectedPackageItems[item.packageItemId] = item.productId;
                             });
 
                             // 패키지 구성 상품 교체 옵션 목록
-                            self.packageItemOptions =
-                                data.packageItemOptionList || [];
+                            self.packageItemOptions = data.packageItemOptionList || [];
 
                             // 패키지 추가 구성 유형 목록
                             self.packageExtras = data.packageExtraList || [];
 
                             // 패키지 추가 구성 옵션 목록
-                            self.packageExtraOptions =
-                                data.packageExtraOptionList || [];
+                            self.packageExtraOptions = data.packageExtraOptionList || [];
 
                             // 추가 옵션별 첫 번째 옵션을 기본 선택값으로 설정
                             self.packageExtras.forEach(function (extra) {
-
                                 let option = self.packageExtraOptions.find(function (item) {
-
                                     return item.packageExtraId === extra.packageExtraId;
-
                                 });
 
                                 if (option) {
-
-                                    self.selectedPackageExtras[extra.packageExtraId] =
-                                        option.packageExtraOptionId;
-
+                                    self.selectedPackageExtras[extra.packageExtraId] = option.packageExtraOptionId;
                                 }
-
                             });
 
                             self.selectedImageUrl = self.info.thumbnailUrl || "";
@@ -676,7 +704,6 @@
                             }
 
                         },
-
                         error: function (xhr) {
 
                             console.log(xhr.responseText);
@@ -686,9 +713,7 @@
                             alert("패키지 정보를 불러오지 못했습니다.");
 
                         }
-
                     });
-
                 },
 
                 // 수량 변경
@@ -715,7 +740,6 @@
 
                 // 찜하기 및 찜 해제
                 fnWishToggle: function () {
-
                     let self = this;
 
                     let param = {
@@ -723,136 +747,89 @@
                     };
 
                     $.ajax({
-
                         url: "/wishlist/toggle.dox",
                         dataType: "json",
                         type: "POST",
                         data: param,
-
                         success: function (data) {
 
                             if (data.result == "success") {
-
                                 self.isWished = data.wished;
-
                                 alert(data.message);
-
                             } else {
-
                                 alert(data.message);
-
                             }
 
                         },
-
                         error: function (xhr) {
-
                             alert(JSON.parse(xhr.responseText).message);
-
                         }
-
                     });
-
                 },
 
                 // 장바구니 담기
                 fnAddCart: function () {
-
                     let self = this;
 
                     // 패키지 구성 상품 선택 정보
                     let packageItems = self.packageItems.map(function (item) {
-
                         return {
                             packageItemId: item.packageItemId,
-                            selectedProductId:
-                                self.selectedPackageItems[item.packageItemId]
+                            selectedProductId: self.selectedPackageItems[item.packageItemId]
                         };
-
                     });
 
                     // 패키지 추가 옵션 선택 정보
                     let packageExtras = self.packageExtras
                         .filter(function (extra) {
-
                             return self.selectedPackageExtras[extra.packageExtraId];
-
                         })
                         .map(function (extra) {
-
                             return {
-                                packageExtraOptionId:
-                                    self.selectedPackageExtras[extra.packageExtraId]
+                                packageExtraOptionId: self.selectedPackageExtras[extra.packageExtraId]
                             };
-
                         });
 
                     // 서버 전송 데이터
                     let param = {
-
                         packageId: self.packageId,
                         quantity: self.quantity,
                         packageItems: packageItems,
                         packageExtras: packageExtras
-
                     };
 
                     $.ajax({
-
                         url: "${pageContext.request.contextPath}/cart/add-json.dox",
                         dataType: "json",
                         type: "POST",
                         contentType: "application/json",
                         data: JSON.stringify(param),
-
                         success: function (data) {
 
                             if (data.result === "success") {
-
-                                if (confirm(
-                                    (data.message || "장바구니에 패키지가 담겼습니다.")
-                                    + "\n장바구니로 이동하시겠습니까?"
-                                )) {
-
-                                    location.href =
-                                        "${pageContext.request.contextPath}/cart/list.do";
-
+                                if (confirm((data.message || "장바구니에 패키지가 담겼습니다.") + "\n장바구니로 이동하시겠습니까?")) {
+                                    location.href = "${pageContext.request.contextPath}/cart/list.do";
                                 }
-
                             } else {
-
                                 alert(data.message || "장바구니 담기에 실패했습니다.");
 
                                 if (data.message && data.message.indexOf("로그인") !== -1) {
-
-                                    location.href =
-                                        "${pageContext.request.contextPath}/member/login.do";
-
+                                    location.href = "${pageContext.request.contextPath}/member/login.do";
                                 }
-
                             }
 
                         },
-
                         error: function (xhr) {
 
                             if (xhr.status === 401) {
-
                                 alert("로그인이 필요한 서비스입니다.");
-
-                                location.href =
-                                    "${pageContext.request.contextPath}/member/login.do";
-
+                                location.href = "${pageContext.request.contextPath}/member/login.do";
                             } else {
-
                                 alert("장바구니 담기 중 오류가 발생했습니다.");
-
                             }
 
                         }
-
                     });
-
                 },
 
                 // 구매하기
@@ -865,74 +842,50 @@
                     let self = this;
 
                     $.ajax({
-
                         url: "${pageContext.request.contextPath}/order/direct-buy-json.dox",
                         type: "POST",
                         contentType: "application/json",
-
                         data: JSON.stringify({
-
                             packageId: self.packageId,
                             quantity: self.quantity,
 
                             packageItems: self.packageItems.map(function (item) {
-
                                 return {
                                     packageItemId: item.packageItemId,
-                                    selectedProductId:
-                                        self.selectedPackageItems[item.packageItemId]
+                                    selectedProductId: self.selectedPackageItems[item.packageItemId]
                                 };
-
                             }),
 
                             // 실제 선택된 추가 옵션만 전송
                             packageExtras: self.packageExtras
                                 .filter(function (extra) {
-
                                     return self.selectedPackageExtras[extra.packageExtraId];
-
                                 })
                                 .map(function (extra) {
-
                                     return {
-                                        packageExtraOptionId:
-                                            self.selectedPackageExtras[extra.packageExtraId]
+                                        packageExtraOptionId: self.selectedPackageExtras[extra.packageExtraId]
                                     };
-
                                 })
-
                         }),
-
                         dataType: "json",
-
                         success: function (data) {
 
                             if (data.result === "success") {
-
-                                location.href =
-                                    "${pageContext.request.contextPath}/order/checkout.do";
-
+                                location.href = "${pageContext.request.contextPath}/order/checkout.do";
                             } else {
-
                                 alert(data.message || "바로 구매 요청에 실패했습니다.");
-
                             }
 
                         },
-
                         error: function (xhr) {
-
                             alert(JSON.parse(xhr.responseText).message);
-
                         }
-
                     });
 
                 },
 
                 // 기존 찜 여부 조회
                 fnWishCheck: function () {
-
                     let self = this;
 
                     let param = {
@@ -940,12 +893,10 @@
                     };
 
                     $.ajax({
-
                         url: "/wishlist/check.dox",
                         dataType: "json",
                         type: "POST",
                         data: param,
-
                         success: function (data) {
 
                             if (data.result == "success") {
@@ -953,15 +904,62 @@
                             }
 
                         },
-
                         error: function (xhr) {
-
                             alert(JSON.parse(xhr.responseText).message);
-
                         }
-
                     });
+                },
 
+                // 현재 로그인 회원의 멤버십 정보 조회
+                fnGetMyMembership: function () {
+                    let self = this;
+
+                    $.ajax({
+                        url: window.contextPath + "/member/myinfo.dox",
+                        type: "POST",
+                        dataType: "json",
+                        success: function (data) {
+
+                            if (data.result === "success" && data.gradeInfo) {
+                                self.memberMembership = data.gradeInfo;
+                            }
+
+                        },
+                        error: function (xhr) {
+                            console.log(xhr.responseText);
+                        }
+                    });
+                },
+
+                // 전체 멤버십 등급 목록 조회
+                fnMembershipGradeList: function () {
+                    let self = this;
+
+                    $.ajax({
+                        url: window.contextPath + "/member/membershipGradeList.dox",
+                        type: "POST",
+                        dataType: "json",
+                        success: function (data) {
+
+                            if (data.result === "success") {
+                                self.membershipGradeList = data.list || [];
+                            }
+
+                        },
+                        error: function (xhr) {
+                            console.log(xhr.responseText);
+                        }
+                    });
+                },
+
+                // 멤버십 안내 모달 열기
+                fnMembershipModalOpen: function () {
+                    this.isMembershipGradeOpen = true;
+                },
+
+                // 멤버십 안내 모달 닫기
+                fnMembershipModalClose: function () {
+                    this.isMembershipGradeOpen = false;
                 },
 
                 // 쿠폰 최초 조회 및 자동 적용
@@ -1116,8 +1114,14 @@
 
                 self.fnPackageView();
 
+                self.isLogin === "true" ? self.fnWishCheck() : null;
+
+                // 전체 등급 적립률 조회
+                self.fnMembershipGradeList();
+
+                // 로그인 회원의 현재 적립률 조회
                 if (self.isLogin === "true") {
-                    self.fnWishCheck();
+                    self.fnGetMyMembership();
                 }
 
             }
@@ -1126,7 +1130,3 @@
 
         app.mount("#app");
     </script>
-
-    </body>
-
-    </html>

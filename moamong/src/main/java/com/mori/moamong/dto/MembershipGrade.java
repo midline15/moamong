@@ -1,5 +1,7 @@
 package com.mori.moamong.dto;
 
+import java.math.BigDecimal;
+
 import lombok.Data;
 
 @Data
@@ -11,4 +13,6 @@ public class MembershipGrade {
     private Double minPurchaseAmount;
     private String createdAt;
     private String updatedAt;
+
+    private BigDecimal purchaseAmount;
 }

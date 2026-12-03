@@ -132,8 +132,6 @@
 									<button
 										v-if="order.orderStatus === 'PAID' || order.orderStatus === 'PAYMENT_PENDING'"
 										class="mp-btn mp-btn-danger" @click="fnOpenCancelModal">주문 취소</button>
-									<button v-if="order.orderStatus === 'DELIVERED'" class="mp-btn mp-btn-danger"
-										@click="fnOpenReturnModal">반품 신청</button>
 								</div>
 
 							</div>
@@ -154,29 +152,6 @@
 										<button class="mp-btn mp-btn-danger" :disabled="isCanceling"
 											@click="fnConfirmCancel">
 											{{ isCanceling ? '처리 중...' : '취소 확정' }}
-										</button>
-									</div>
-								</div>
-							</div>
-
-							<!-- 반품 신청 사유 모달 -->
-							<div v-if="showReturnModal" class="mp-modal-backdrop" @click.self="showReturnModal = false">
-								<div class="mp-modal-box">
-									<h3 class="od-modal-title">반품 / 환불 신청</h3>
-									<label v-for="r in returnReasons" :key="r" class="od-reason-item">
-										<input type="radio" :value="r" v-model="selectedReturnReason"><span>{{ r
-											}}</span>
-									</label>
-									<div class="od-custom-reason-wrap">
-										<textarea v-model="returnContent" rows="3" maxlength="200"
-											class="od-custom-reason-textarea"
-											placeholder="상세 반품 사유를 입력해주세요 (선택)"></textarea>
-									</div>
-									<div class="od-modal-actions">
-										<button class="mp-btn" @click="showReturnModal = false">닫기</button>
-										<button class="mp-btn mp-btn-danger" :disabled="isReturning"
-											@click="fnConfirmReturn">
-											{{ isReturning ? '처리 중...' : '반품 신청 확정' }}
 										</button>
 									</div>
 								</div>
@@ -205,12 +180,6 @@
 					isCanceling: false,
 					copiedGiftMsg: false,
 					customReason: "",
-
-					showReturnModal: false,
-					returnReasons: ["단순 변심", "상품 파손 / 불량", "오배송 / 구성품 누락", "상품 설명과 다름", "기타"],
-					selectedReturnReason: "단순 변심",
-					returnContent: "",
-					isReturning: false,
 				};
 			},
 
@@ -298,50 +267,6 @@
 						setTimeout(function () {self.copiedGiftMsg = false;}, 2000);
 					}).catch(function () {
 						alert("메시지 복사에 실패했습니다. 직접 드래그하여 복사해주세요.");
-					});
-				},
-
-				fnOpenReturnModal() {
-					this.selectedReturnReason = "단순 변심";
-					this.returnContent = "";
-					this.showReturnModal = true;
-				},
-				fnConfirmReturn() {
-					if (this.isReturning) return;
-					let self = this;
-					if (!confirm("반품 및 환불을 신청하시겠습니까?")) return;
-
-					// 단품 1건 주문이면 productId 전달, 패키지 또는 다건 주문이면 전체 반품(null)
-					const isSingleProduct = (this.items.length === 1 && this.items[0].itemType === "PRODUCT");
-					const payload = {
-						orderId: Number(this.orderId),
-						productId: isSingleProduct ? Number(this.items[0].productId) : null,
-						returnQuantity: isSingleProduct ? Number(this.items[0].quantity) : 1,
-						refundAmount: Number(this.order.finalAmount || 0),
-						returnReason: this.selectedReturnReason,
-						returnContent: this.returnContent.trim()
-					};
-
-					this.isReturning = true;
-					$.ajax({
-						url: "/order/return-request.dox",
-						type: "POST",
-						contentType: "application/json",
-						data: JSON.stringify(payload),
-						dataType: "json",
-						success: function (data) {
-							alert(data.message);
-							if (data.result === "success") {
-								self.showReturnModal = false;
-								self.fnDetail();
-							}
-						},
-						error: function () {
-							alert("반품 신청 처리 중 서버 오류가 발생했습니다.");
-						},
-						complete: function () {
-							self.isReturning = false;
-						}
 					});
 				},
 

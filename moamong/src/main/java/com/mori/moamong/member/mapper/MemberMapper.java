@@ -1,5 +1,6 @@
 package com.mori.moamong.member.mapper;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,14 +78,33 @@ public interface MemberMapper {
 
     int deleteMyCommunityComment(@Param("memberId") Long memberId, @Param("commentId") Long commentId);
 
-
-
     // 멤버십 등급별 적립률 조회
     List<MembershipGrade> selectMembershipGradeList();
 
     // 로그인 회원의 멤버십 등급 조회
-    MembershipGrade selectMemberMembershipGrade(Long memberId);
+    MembershipGrade selectMemberMembershipInfo(Long memberId);
 
-    HashMap<String, Object> selectMemberMembershipInfo(Long memberId);
+    // 회원 누적 실결제금액 변경
+    int updateMembershipPurchaseAmount(
+            @Param("memberId") Long memberId,
+            @Param("amount") BigDecimal amount);
+
+    // 누적 실결제금액에 해당하는 등급 조회
+    MembershipGrade selectMembershipGradeByAmount(
+            @Param("purchaseAmount") BigDecimal purchaseAmount);
+
+    // 회원 멤버십 등급 변경
+    int updateMemberMembershipGrade(
+            @Param("memberId") Long memberId,
+            @Param("gradeId") Long gradeId);
+
+    // 기존 등급 이력 종료일 갱신
+    int closeMembershipGradeHistory(Long memberId);
+
+    // 새로운 등급 변경 이력 등록
+    int insertMembershipGradeHistory(HashMap<String, Object> map);
+
+    // 멤버쉽 등록
+    int insertDefaultMembership(Long memberId);
 
 }

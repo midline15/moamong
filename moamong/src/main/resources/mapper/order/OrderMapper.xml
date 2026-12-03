@@ -462,59 +462,77 @@
 		ORDER BY requestedAt DESC
 	</select>
 
-	<!-- 21. 반품(RETURN) 신청 등록 -->
-	<insert id="insertReturn" parameterType="hashmap" useGeneratedKeys="true" keyProperty="returnId">
-		INSERT INTO `RETURN` (
-			order_id,
-			product_id,
-			member_id,
-			return_reason,
-			return_content,
-			return_status,
-			refund_amount,
-			return_quantity,
-			refund_status,
-			requested_at,
-			updated_at
-		) VALUES (
-			#{orderId},
-			#{productId},
-			#{memberId},
-			#{returnReason},
-			#{returnContent},
-			'REQUESTED',
-			#{refundAmount},
-			#{returnQuantity},
-			'WAITING',
-			NOW(),
-			NOW()
-		)
-	</insert>
+	<!-- 반품 완료 정보 등록 -->
+    <insert id="insertReturn"
+            parameterType="hashmap"
+            useGeneratedKeys="true"
+            keyProperty="returnId"
+            keyColumn="return_id">
+        INSERT INTO `RETURN` (
+            order_id,
+            product_id,
+            member_id,
+            return_reason,
+            return_content,
+            return_status,
+            refund_amount,
+            return_quantity,
+            refund_status,
+            admin_id,
+            requested_at,
+            processed_at,
+            updated_at
+        ) VALUES (
+            #{orderId},
+            #{productId},
+            #{memberId},
+            #{returnReason},
+            #{returnContent},
+            'COMPLETED',
+            #{refundAmount},
+            #{returnQuantity},
+            'COMPLETED',
+            #{adminId},
+            NOW(),
+            NOW(),
+            NOW()
+        )
+    </insert>
 
-	<!-- 22. 환불(REFUND) 요청 등록 -->
-	<insert id="insertRefund" parameterType="hashmap" useGeneratedKeys="true" keyProperty="refundId">
-		INSERT INTO REFUND (
-			return_id,
-			order_id,
-			member_id,
-			refund_amount,
-			refund_method,
-			refund_status,
-			refund_reason,
-			requested_at,
-			updated_at
-		) VALUES (
-			#{returnId},
-			#{orderId},
-			#{memberId},
-			#{refundAmount},
-			#{refundMethod},
-			'WAITING',
-			#{refundReason},
-			NOW(),
-			NOW()
-		)
-	</insert>
+	<!-- 환불 완료 정보 등록 -->
+    <insert id="insertRefund"
+            parameterType="hashmap"
+            useGeneratedKeys="true"
+            keyProperty="refundId"
+            keyColumn="refund_id">
+        INSERT INTO REFUND (
+            return_id,
+            order_id,
+            member_id,
+            refund_amount,
+            refund_method,
+            refund_status,
+            refund_reason,
+            admin_id,
+            refund_content,
+            requested_at,
+            processed_at,
+            updated_at
+        ) VALUES (
+            #{returnId},
+            #{orderId},
+            #{memberId},
+            #{refundAmount},
+            #{refundMethod},
+            'COMPLETED',
+            #{refundReason},
+            #{adminId},
+            '반품 완료 및 환불 처리',
+            NOW(),
+            NOW(),
+            NOW()
+        )
+    </insert>
 
 	<!-- 23. [관리자 승인 처리용] 반품 및 환불 최종 승인 업데이트 -->
 	<update id="approveReturnAndRefund" parameterType="hashmap">

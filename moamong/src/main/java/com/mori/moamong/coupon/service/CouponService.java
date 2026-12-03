@@ -6,21 +6,22 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mori.moamong.coupon.mapper.CouponMapper;
 import com.mori.moamong.dto.Coupon;
+import com.mori.moamong.notification.service.NotificationService;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor 
 @Service
 public class CouponService {
 
-    @Autowired
-    CouponMapper couponMapper;
+    private final CouponMapper couponMapper;
 
-    @Autowired
-    com.mori.moamong.notification.service.NotificationService notificationService;
+    private final NotificationService notificationService;
 
     // 마이페이지 쿠폰 조회 - 수정하지 않음
     public HashMap<String, Object> geCouponList(HashMap<String, Object> map) {

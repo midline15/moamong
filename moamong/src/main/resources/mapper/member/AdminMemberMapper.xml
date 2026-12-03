@@ -10,8 +10,10 @@
             MG.grade_name AS memberGrade,
             COALESCE(O.total_payment, 0) AS totalPayment
         FROM MEMBER M
+        LEFT JOIN MEMBER_MEMBERSHIP MM
+            ON M.member_id = MM.member_id
         LEFT JOIN MEMBERSHIP_GRADE MG
-            ON M.member_id = MG.member_id
+            ON MM.grade_id = MG.grade_id
         LEFT JOIN (
             SELECT
                 member_id,
@@ -63,10 +65,12 @@
 
     <!-- 회원 수 조회 -->
     <select id="selectAdminCount" resultType="int">
-        SELECT COUNT(*)
+        SELECT COUNT(DISTINCT M.member_id)
         FROM MEMBER M
+        LEFT JOIN MEMBER_MEMBERSHIP MM
+            ON M.member_id = MM.member_id
         LEFT JOIN MEMBERSHIP_GRADE MG
-            ON M.member_id = MG.member_id
+            ON MM.grade_id = MG.grade_id
         <where>
             <if test="keyword != null and keyword != ''">
                 AND (
@@ -147,8 +151,10 @@
             COALESCE(O.total_payment, 0) AS totalPayment,
             COALESCE(O.order_count, 0) AS orderCount
         FROM MEMBER M
+        LEFT JOIN MEMBER_MEMBERSHIP MM
+            ON M.member_id = MM.member_id
         LEFT JOIN MEMBERSHIP_GRADE MG
-            ON M.member_id = MG.member_id
+            ON MM.grade_id = MG.grade_id
         LEFT JOIN (
             SELECT
                 member_id,
@@ -163,43 +169,39 @@
 
 
     <!-- 회원 등급 변경 -->
-    <update id="updateMemberGrade">
-        UPDATE MEMBERSHIP_GRADE
-        SET
-            grade_code = CASE #{memberGrade}
+    <update id="updateMemberGrade" parameterType="hashmap">
+        UPDATE MEMBER_MEMBERSHIP
+        SET grade_id = (
+            SELECT grade_id
+            FROM MEMBERSHIP_GRADE
+            WHERE grade_name = #{memberGrade}
+        )
+        WHERE member_id = #{memberId}
+    </update>
+    
+    
+    <!-- 회원 기본 등급 등록 -->
+    <insert id="insertMemberGrade">
+        INSERT INTO MEMBERSHIP_GRADE (
+            grade_code,
+            grade_name,
+            min_purchase_amount,
+            created_at,
+            member_id
+        )
+        VALUES (
+            CASE #{memberGrade}
                 WHEN 'BRONZE' THEN '1'
                 WHEN 'SILVER' THEN '2'
                 WHEN 'GOLD' THEN '3'
                 WHEN 'VIP' THEN '4'
             END,
-            grade_name = #{memberGrade}
-        WHERE member_id = #{memberId}
-    </update>
-    
-    
-    <insert id="insertMemberGrade">
-
-    INSERT INTO MEMBERSHIP_GRADE (
-        grade_code,
-        grade_name,
-        min_purchase_amount,
-        created_at,
-        member_id
-    )
-    VALUES (
-        CASE #{memberGrade}
-            WHEN 'BRONZE' THEN '1'
-            WHEN 'SILVER' THEN '2'
-            WHEN 'GOLD' THEN '3'
-            WHEN 'VIP' THEN '4'
-        END,
-        #{memberGrade},
-        0,
-        NOW(),
-        #{memberId}
-    )
-
-</insert>
+            #{memberGrade},
+            0,
+            NOW(),
+            #{memberId}
+        )
+    </insert>
 
 
     <!-- 회원 상태 변경 -->

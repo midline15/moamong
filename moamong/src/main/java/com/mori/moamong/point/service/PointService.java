@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mori.moamong.dto.Point;
 import com.mori.moamong.point.mapper.PointMapper;
@@ -20,11 +21,11 @@ public class PointService {
 
     // 현재 로그인한 회원의 정보를 확인하기 위해 세션을 가져옵니다.
     private final HttpSession session;
-    
+
     // orderService와 연동되는 코드
-	public Integer getPointBalance(Long memberId) { 
-		return pointMapper.selectPointBalance(memberId); 
-		}
+    public Integer getPointBalance(Long memberId) {
+        return pointMapper.selectPointBalance(memberId);
+    }
 
     // 로그인한 회원의 포인트 내역을 조회하는 메서드입니다.
     // Controller에서 전달받은 map을 사용합니다.
@@ -75,6 +76,7 @@ public class PointService {
         return resultMap;
     }
 
+    @Transactional
     public void addPointHistory(
             Long memberId,
             Long orderId,
@@ -84,7 +86,7 @@ public class PointService {
 
         Integer balObj = pointMapper.selectPointBalance(memberId);
         int currentBalance = (balObj != null) ? balObj : 0;
-        int newBalance = Math.max(0, currentBalance + amount);
+        int newBalance = currentBalance + amount;
 
         HashMap<String, Object> map = new HashMap<>();
         map.put("memberId", memberId);
@@ -94,8 +96,40 @@ public class PointService {
         map.put("balanceAfter", newBalance);
         map.put("description", description);
 
-        pointMapper.insertPointHistory(map);
+        int result = pointMapper.insertPointHistory(map);
+
+        if (result == 0) {
+            throw new IllegalStateException("포인트 내역 등록에 실패했습니다.");
+        }
     }
 
+    @Transactional
+    public void cancelOrderEarnedPoint(Long memberId, Long orderId) {
 
+        HashMap<String, Object> map = new HashMap<>();
+        map.put("memberId", memberId);
+        map.put("orderId", orderId);
+
+        // 이미 회수했는지 확인
+        int cancelCount = pointMapper.selectOrderEarnedPointCancelCount(map);
+
+        if (cancelCount > 0) {
+            return;
+        }
+
+        // 해당 주문의 적립 포인트 조회
+        Integer earnedPoint = pointMapper.selectOrderEarnedPoint(map);
+
+        if (earnedPoint == null || earnedPoint <= 0) {
+            return;
+        }
+
+        // 적립 포인트 회수
+        addPointHistory(
+                memberId,
+                orderId,
+                "CANCEL",
+                -earnedPoint,
+                "주문 적립 포인트 회수");
+    }
 }
