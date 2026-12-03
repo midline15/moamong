@@ -35,9 +35,6 @@
                     <h3>리뷰 관리</h3>
                 </div>
 
-                <div class="breadcrumb">
-                    리뷰 관리
-                </div>
 
                 <div class="content-area">
 
