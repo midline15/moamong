@@ -220,13 +220,15 @@
     </select>
 
 
-        <!-- 선택한 회원 등급의 회원 수 조회 -->
+    <!-- 선택한 회원 등급의 회원 수 조회 -->
     <select id="selectGradeMemberCount" parameterType="hashmap"
             resultType="int">
         SELECT COUNT(*)
         FROM MEMBER M
+        INNER JOIN MEMBER_MEMBERSHIP MM
+            ON M.member_id = MM.member_id
         INNER JOIN MEMBERSHIP_GRADE MG
-            ON M.member_id = MG.member_id
+            ON MM.grade_id = MG.grade_id
         WHERE MG.grade_name = #{gradeName}
     </select>
 
@@ -245,8 +247,10 @@
             NOW(),
             'AVAILABLE'
         FROM MEMBER M
+        INNER JOIN MEMBER_MEMBERSHIP MM
+            ON M.member_id = MM.member_id
         INNER JOIN MEMBERSHIP_GRADE MG
-            ON M.member_id = MG.member_id
+            ON MM.grade_id = MG.grade_id
         WHERE MG.grade_name = #{gradeName}
     </insert>
 
@@ -386,12 +390,16 @@
 
 
 
-    <!-- 선택한 회원 등급 회원 목록 조회 (쿠폰 알림 발송용) -->
-    <select id="selectGradeMemberList" parameterType="hashmap" resultType="hashmap">
-        SELECT M.member_id AS memberId
+    <!-- 선택한 회원 등급의 회원 목록 조회 -->
+    <select id="selectGradeMemberList" parameterType="hashmap"
+            resultType="hashmap">
+        SELECT
+            M.member_id AS memberId
         FROM MEMBER M
+        INNER JOIN MEMBER_MEMBERSHIP MM
+            ON M.member_id = MM.member_id
         INNER JOIN MEMBERSHIP_GRADE MG
-            ON M.member_id = MG.member_id
+            ON MM.grade_id = MG.grade_id
         WHERE MG.grade_name = #{gradeName}
     </select>
 

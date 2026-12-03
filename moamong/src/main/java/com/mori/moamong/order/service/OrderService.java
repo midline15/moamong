@@ -13,9 +13,12 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mori.moamong.dto.MembershipGrade;
 import com.mori.moamong.dto.Order;
 import com.mori.moamong.dto.OrderStats;
+import com.mori.moamong.dto.Payment;
 import com.mori.moamong.member.mapper.AddressMapper;
+import com.mori.moamong.member.service.MemberService;
 import com.mori.moamong.notification.service.NotificationService;
 import com.mori.moamong.order.mapper.OrderMapper;
 import com.mori.moamong.payment.service.PaymentService;
@@ -30,6 +33,7 @@ public class OrderService {
     private final OrderMapper orderMapper;
     private final AddressMapper addressMapper;
     private final PaymentService paymentService;
+    private final MemberService memberService;
     private final NotificationService notificationService;
     private final PointService pointService;
 
@@ -231,6 +235,9 @@ public class OrderService {
 
         long finalAmount = Math.max(0L, beforeDiscountAmount - discountAmount - usedPoint);
 
+        // 멤버십 누적 금액 (배송비 제외)
+        long membershipAmount = Math.max(0L, finalAmount - shippingFee);
+
         String orderNumber = makeOrderNumber();
         HashMap<String, Object> orderMap = new HashMap<>();
         orderMap.put("memberId", memberId);
@@ -350,6 +357,38 @@ public class OrderService {
             res.put("orderNumber", orderNumber);
             res.put("message", "결제 및 주문이 정상적으로 완료되었습니다.");
 
+            // 멤버십 등급별 포인트 적립
+            MembershipGrade membership = memberService.getMemberMembershipInfo(memberId);
+
+            if (membership == null) {
+                throw new IllegalStateException("회원 멤버십 정보를 찾을 수 없습니다.");
+            }
+
+            // 현재 등급의 포인트 적립률
+            BigDecimal pointRate = new BigDecimal(
+                    String.valueOf(membership.getPointRate()));
+
+            // 적립 포인트 계산 (소수점 버림)
+            int earnedPoint = BigDecimal.valueOf(membershipAmount)
+                    .multiply(pointRate)
+                    .divide(BigDecimal.valueOf(100))
+                    .intValue();
+
+            // 포인트 적립
+            if (earnedPoint > 0) {
+                pointService.addPointHistory(
+                        memberId,
+                        orderId,
+                        "EARN",
+                        earnedPoint,
+                        "멤버십 등급별 구매 적립 (" + orderNumber + ")");
+            }
+
+            // 멤버십 누적 구매금액 반영 (배송비 제외)
+            memberService.updateMembershipPurchaseAmount(
+                    memberId,
+                    BigDecimal.valueOf(membershipAmount));
+
             notificationService.sendNotification(
                     memberId,
                     "ORDER",
@@ -452,7 +491,24 @@ public class OrderService {
 
         restoreStockByOrder(orderId);
 
+        // PG 결제 취소
         paymentService.cancelPaymentByOrderId(orderId, reason);
+
+        // 결제 완료 주문인 경우 멤버십 누적 금액 차감
+        if ("PAID".equals(status) || "CANCEL_APPROVED".equals(status)) {
+
+            long finalAmount = toInt(order.get("finalAmount"));
+            long shippingFee = toInt(order.get("shippingFee"));
+
+            // 배송비 제외한 멤버십 차감 금액
+            long membershipAmount = Math.max(0L, finalAmount - shippingFee);
+
+            if (membershipAmount > 0) {
+                memberService.updateMembershipPurchaseAmount(
+                        memberId,
+                        BigDecimal.valueOf(membershipAmount).negate());
+            }
+        }
 
         orderMapper.updateOrderStatus(orderId, memberId, "CANCELED");
 
@@ -482,10 +538,13 @@ public class OrderService {
             pointService.addPointHistory(
                     memberId,
                     orderId,
-                    "RESTORE",
+                    "CANCEL",
                     usedPt,
                     "주문 취소 포인트 복구 (" + order.get("orderNumber") + ")");
         }
+
+        // 적립 포인트 회수
+        pointService.cancelOrderEarnedPoint(memberId, orderId);
 
         notificationService.sendNotification(
                 memberId,
@@ -598,10 +657,9 @@ public class OrderService {
             res.put("message", "주문 취소 요청을 거절했습니다.");
         }
 
-        
         res.put("result", "success");
         res.put("message", "주문이 정상적으로 취소되었습니다.");
-        
+
         return res;
     }
 
@@ -627,110 +685,107 @@ public class OrderService {
         return detail;
     }
 
-    // ==================== 5-2. 반품 및 환불 신청 (+ 임시 관리자 자동 승인 처리) ====================
-    @Transactional
-    public HashMap<String, Object> requestReturnAndRefund(Long memberId, Map<String, Object> payload) {
-        HashMap<String, Object> res = new HashMap<>();
-        Long orderId = toLong(payload.get("orderId"));
-        Long productId = toLong(payload.get("productId"));
-        int returnQty = Math.max(1, toInt(payload.get("returnQuantity")));
-        long refundAmount = toInt(payload.get("refundAmount"));
-        String reason = toStr(payload.get("returnReason")).isEmpty() ? "단순 변심" : toStr(payload.get("returnReason"));
-        String content = toStr(payload.get("returnContent"));
+    /**
+     * 관리자 반품 완료 처리
+     * - 주문 정보 확인, 재고 복구, 주문 상태 변경, PG 환불, 멤버십 누적 구매 금액 차감, 쿠폰 및 포인트 복구, 반품 완료 알림
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public HashMap<String, Object> completeAdminReturn(HashMap<String, Object> map) {
 
-        if (orderMapper.selectOrderOne(orderId, memberId) == null) {
-            res.put("result", "fail");
-            res.put("message", "유효하지 않은 주문입니다.");
-            return res;
+        HashMap<String, Object> result = new HashMap<>();
+
+        Long orderId = toLong(map.get("orderId"));
+        Long productId = toLong(map.get("productId"));
+        int restoreQty = toInt(map.get("returnQuantity"));
+        Long memberId = toLong(map.get("memberId"));
+        long refundAmount = toInt(map.get("refundAmount"));
+
+        // 1. 주문 정보 확인
+        HashMap<String, Object> orderInfo = orderMapper.selectOrderOne(orderId, memberId);
+
+        if (orderInfo == null) {
+            throw new IllegalStateException("유효하지 않은 주문입니다.");
         }
 
-        // [STEP 1] 사용자 반품/환불 신청 등록 (초기 상태: REQUESTED / WAITING)
-        HashMap<String, Object> retMap = new HashMap<>();
-        retMap.put("orderId", orderId);
-        retMap.put("productId", productId);
-        retMap.put("memberId", memberId);
-        retMap.put("returnReason", reason);
-        retMap.put("returnContent", content.isEmpty() ? null : content);
-        retMap.put("refundAmount", refundAmount);
-        retMap.put("returnQuantity", returnQty);
-        orderMapper.insertReturn(retMap);
-        Long returnId = toLong(retMap.get("returnId"));
+        // 2. 반품 정보 등록
+        int returnResult = orderMapper.insertReturn(map);
 
-        HashMap<String, Object> refMap = new HashMap<>();
-        refMap.put("returnId", returnId);
-        refMap.put("orderId", orderId);
-        refMap.put("memberId", memberId);
-        refMap.put("refundAmount", refundAmount);
-        refMap.put("refundMethod", "CARD");
-        refMap.put("refundReason", reason);
-        orderMapper.insertRefund(refMap);
+        if (returnResult == 0) {
+            throw new IllegalStateException("반품 정보 등록에 실패했습니다.");
+        }
 
-        // =========================================================================
-        // [STEP 2] ⚠️ 임시 관리자 자동 승인 처리 블록 (추후 관리자 기능 분리 시 이동 대상)
-        // - 현재는 관리자 승인 페이지 구현 전이므로 신청 즉시 승인(COMPLETED) 처리함
-        // - 추후 분리 시: 아래 approveAdminRefund(...) 호출 1줄을 주석 처리하고,
-        // AdminOrderController(/admin/refund/approve.dox)에서 approveAdminRefund를 호출할 것
-        // =========================================================================
-        approveAdminRefund(returnId, orderId, productId, returnQty, memberId);
+        // 3. 환불 정보 등록
+        int refundResult = orderMapper.insertRefund(map);
 
-        res.put("result", "success");
-        res.put("message", "반품 및 환불 처리가 완료되었습니다.");
+        if (refundResult == 0) {
+            throw new IllegalStateException("환불 정보 등록에 실패했습니다.");
+        }
 
-        notificationService.sendNotification(
-                memberId,
-                "RETURN",
-                "반품 처리가 완료되었습니다.",
-                "신청하신 상품의 반품 및 환불 처리가 완료되었습니다.",
-                orderId);
-
-        return res;
-    }
-
-    /**
-     * [관리자 승인 전용 로직] 반품/환불 최종 승인 + 재고 복구(단품/패키지) + 주문상태 동기화 + PG 환불 연동
-     * 추후 관리자 페이지 [환불 승인] 버튼 클릭 시 이 메서드만 단독 호출하면 됩니다.
-     */
-    @Transactional
-    public void approveAdminRefund(Long returnId, Long orderId, Long productId, int restoreQty, Long adminId) {
-        HashMap<String, Object> approveMap = new HashMap<>();
-        approveMap.put("returnId", returnId);
-        approveMap.put("adminId", adminId); // 추후 실제 관리자 sessionId 전달
-        approveMap.put("refundContent", "관리자 승인 완료 (시스템 자동 승인 처리)");
-        orderMapper.approveReturnAndRefund(approveMap);
-
-        // 1. 재고 복구 (단품 vs 패키지 분기)
+        // 4. 재고 복구
         if (productId != null && restoreQty > 0) {
             orderMapper.increaseProductStock(productId, restoreQty);
         } else {
-            // 패키지 반품(productId가 null)인 경우 주문 스냅샷 기준으로 구성 상품 재고 복구
             restoreStockByOrder(orderId);
         }
 
-        // 2. 주문 마스터(ORDERS) 상태도 RETURNED로 동기화
+        // 5. 주문 상태 변경
         HashMap<String, Object> statusMap = new HashMap<>();
         statusMap.put("orderId", orderId);
         statusMap.put("orderStatus", "RETURNED");
+
         orderMapper.updateAdminOrderStatus(statusMap);
 
-        // 3. 포트원 PG 결제 취소 및 PAYMENT 상태 변경
-        paymentService.cancelPaymentByOrderId(orderId, "반품 승인 환불 완료");
+        // 6. PG 결제 취소 및 결제 정보 가져오기
+        Payment payment = paymentService.cancelPaymentByOrderId(
+                orderId, "반품 완료 환불");
 
-        // 4. 사용했던 쿠폰 복구
+        if (payment == null) {
+            throw new IllegalStateException("결제 정보를 찾을 수 없습니다.");
+        }
+
+        map.put("refundMethod", payment.getPaymentMethod());
+
+        // 7. 멤버십 누적 구매 금액 차감
+        long shippingFee = toInt(orderInfo.get("shippingFee"));
+        long membershipRefundAmount = Math.max(0L, refundAmount - shippingFee);
+
+        if (membershipRefundAmount > 0) {
+            memberService.updateMembershipPurchaseAmount(
+                    memberId,
+                    BigDecimal.valueOf(membershipRefundAmount).negate());
+        }
+
+        // 8. 사용 쿠폰 복구
         HashMap<String, Object> usedCoupon = orderMapper.selectOrderCouponByOrderId(orderId);
+
         if (usedCoupon != null && usedCoupon.get("memberCouponId") != null) {
             orderMapper.restoreMemberCoupon(toLong(usedCoupon.get("memberCouponId")));
         }
 
-        // 5. 사용했던 포인트 복구
-        HashMap<String, Object> orderInfo = orderMapper.selectOrderOne(orderId, adminId);
-        if (orderInfo != null) {
-            int usedPt = toInt(orderInfo.get("usedPoint"));
-            Long orderMemberId = toLong(orderInfo.get("memberId"));
-            if (usedPt > 0 && orderMemberId != null) {
-                pointService.addPointHistory(orderMemberId, orderId, "RESTORE", usedPt,
-                        "주문 반품 포인트 복구 (" + orderInfo.get("orderNumber") + ")");
-            }
+        // 9. 사용 포인트 복구
+        int usedPoint = toInt(orderInfo.get("usedPoint"));
+
+        if (usedPoint > 0) {
+            pointService.addPointHistory(
+                    memberId, orderId, "CANCEL", usedPoint,
+                    "주문 반품 포인트 복구 (" + orderInfo.get("orderNumber") + ")");
         }
+
+        // 10. 적립 포인트 회수
+        pointService.cancelOrderEarnedPoint(memberId, orderId);
+
+        // 11. 반품 완료 알림
+        notificationService.sendNotification(
+                memberId,
+                "RETURN",
+                "반품 및 환불이 완료되었습니다.",
+                "신청하신 상품의 반품 및 환불 처리가 완료되었습니다.",
+                orderId);
+
+        result.put("result", "success");
+        result.put("message", "반품 및 환불 처리가 완료되었습니다.");
+
+        return result;
     }
 
     // [내부 공통] 주문 상품 및 패키지 스냅샷 로딩
@@ -909,7 +964,7 @@ public class OrderService {
             BigDecimal finalAmount = totalProductAmount
                     .add(totalAdditionalAmount)
                     .add(shippingFee);
-            
+
             // 주문서 데이터 반환
             res.put("result", "success");
             res.put("items", items);
@@ -928,7 +983,6 @@ public class OrderService {
 
             return res;
         }
-
 
         // ==================== 패키지 바로 구매 조회 ====================
         if ("PACKAGE".equals(itemType)) {

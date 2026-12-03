@@ -55,4 +55,27 @@
             NOW()
         )
     </insert>
+
+    <!-- 해당 주문으로 적립된 포인트 조회 -->
+    <select id="selectOrderEarnedPoint"
+            parameterType="hashmap"
+            resultType="int">
+        SELECT COALESCE(SUM(point_amount), 0)
+        FROM POINT_HISTORY
+        WHERE member_id = #{memberId}
+        AND order_id = #{orderId}
+        AND history_type = 'EARN'
+    </select>
+
+    <!-- 해당 주문의 적립 포인트 회수 여부 확인 -->
+    <select id="selectOrderEarnedPointCancelCount"
+            parameterType="hashmap"
+            resultType="int">
+        SELECT COUNT(*)
+        FROM POINT_HISTORY
+        WHERE member_id = #{memberId}
+        AND order_id = #{orderId}
+        AND history_type = 'CANCEL'
+        AND description = '주문 적립 포인트 회수'
+    </select>
 </mapper>

@@ -1,4 +1,3 @@
-
 package com.mori.moamong.member.controller;
 
 import java.util.HashMap;
@@ -373,7 +372,7 @@ public class MemberController {
 
         Long memberId = Long.parseLong(String.valueOf(sessionId));
 
-        MembershipGrade membershipGrade = memberService.getMemberMembershipGrade(memberId);
+        MembershipGrade membershipGrade = memberService.getMemberMembershipInfo(memberId);
 
         if (membershipGrade == null) {
             result.put("result", "fail");

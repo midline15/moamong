@@ -324,40 +324,104 @@
         ORDER BY grade_code ASC
     </select>
 
-    <select id="selectMemberMembershipGrade"
-            parameterType="long"
-            resultType="com.mori.moamong.dto.MembershipGrade">
-
-        SELECT
-            mg.grade_id AS gradeId,
-            mg.grade_code AS gradeCode,
-            mg.grade_name AS gradeName,
-            mg.point_rate AS pointRate,
-            mg.min_purchase_amount AS minPurchaseAmount
-        FROM MEMBER_MEMBERSHIP mm
-        JOIN MEMBERSHIP_GRADE mg
-            ON mm.grade_id = mg.grade_id
-        WHERE mm.member_id = #{memberId}
-
-    </select>
-
     <!-- 회원 현재 멤버십 정보 조회 -->
     <select id="selectMemberMembershipInfo"
             parameterType="long"
-            resultType="hashmap">
-
+            resultType="MembershipGrade">
         SELECT
+            mm.grade_id AS gradeId,
             mg.grade_code AS gradeCode,
             mg.grade_name AS gradeName,
             mg.point_rate AS pointRate,
+            mg.min_purchase_amount AS minPurchaseAmount,
             mm.purchase_amount AS purchaseAmount
-
         FROM MEMBER_MEMBERSHIP mm
-
         JOIN MEMBERSHIP_GRADE mg
             ON mm.grade_id = mg.grade_id
-
         WHERE mm.member_id = #{memberId}
-
     </select>
+
+    <!-- 회원 누적 실결제금액 변경 -->
+    <update id="updateMembershipPurchaseAmount">
+        UPDATE MEMBER_MEMBERSHIP
+        SET purchase_amount = GREATEST(
+            COALESCE(purchase_amount, 0) + #{amount},
+            0
+        )
+        WHERE member_id = #{memberId}
+    </update>
+
+    <!-- 누적 실결제금액에 해당하는 등급 조회 -->
+    <select id="selectMembershipGradeByAmount"
+            resultType="com.mori.moamong.dto.MembershipGrade">
+        SELECT
+            grade_id,
+            grade_code,
+            grade_name,
+            point_rate,
+            min_purchase_amount
+        FROM MEMBERSHIP_GRADE
+        WHERE min_purchase_amount &lt;= #{purchaseAmount}
+        ORDER BY min_purchase_amount DESC
+        LIMIT 1
+    </select>
+
+    <!-- 회원 멤버십 등급 변경 -->
+    <update id="updateMemberMembershipGrade">
+        UPDATE MEMBER_MEMBERSHIP
+        SET
+            grade_id = #{gradeId},
+            grade_updated_at = NOW()
+        WHERE member_id = #{memberId}
+    </update>
+
+    <!-- 기존 멤버십 등급 이력 종료 -->
+    <update id="closeMembershipGradeHistory"
+            parameterType="long">
+        UPDATE MEMBERSHIP_GRADE_HISTORY
+        SET grade_end_date = CURDATE()
+        WHERE member_id = #{memberId}
+        AND grade_end_date IS NULL
+    </update>
+
+    <!-- 새로운 멤버십 등급 이력 등록 -->
+    <insert id="insertMembershipGradeHistory"
+            parameterType="hashmap">
+        INSERT INTO MEMBERSHIP_GRADE_HISTORY (
+            member_id,
+            previous_grade_id,
+            grade_id,
+            purchase_amount,
+            grade_start_date,
+            grade_end_date,
+            created_at
+        ) VALUES (
+            #{memberId},
+            #{previousGradeId},
+            #{gradeId},
+            #{purchaseAmount},
+            CURDATE(),
+            NULL,
+            NOW()
+        )
+    </insert>
+
+    <!-- 회원 기본 멤버십 등록 -->
+    <insert id="insertDefaultMembership" parameterType="long">
+        INSERT INTO MEMBER_MEMBERSHIP (
+            member_id,
+            grade_id,
+            purchase_amount,
+            grade_updated_at,
+            created_at
+        )
+        SELECT
+            #{memberId},
+            grade_id,
+            0,
+            NOW(),
+            NOW()
+        FROM MEMBERSHIP_GRADE
+        WHERE grade_code = '1'
+    </insert>
 </mapper>

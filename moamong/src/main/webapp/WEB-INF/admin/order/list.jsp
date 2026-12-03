@@ -209,6 +209,12 @@
                                                             </button>
 
                                                         </template>
+
+                                                        <!-- 배송 완료 상태: 반품 완료 버튼 -->
+                                                        <button v-if="order.orderStatus === 'DELIVERED'"
+                                                            class="btn-cancel" @click="fnCompleteReturn(order)">
+                                                            반품 완료
+                                                        </button>
                                                     </td>
 
                                                 </tr>
@@ -768,6 +774,53 @@
 
                     }
 
+                },
+
+                // 관리자 반품 완료 처리
+                fnCompleteReturn(order) {
+
+                    let self = this;
+
+                    if (!confirm("해당 주문의 반품 및 환불 처리를 완료하시겠습니까?")) {
+                        return;
+                    }
+
+                    let param = {
+                        orderId: order.orderId,
+                        memberId: order.memberId,
+                        productId: order.productId || "",
+                        returnQuantity: order.returnQuantity || 0,
+                        refundAmount: order.finalAmount,
+                        returnReason: "상품 반품",
+                        returnContent: "관리자 반품 완료 처리",
+                        refundReason: "상품 반품에 따른 환불",
+                        refundMethod: order.refundMethod
+                    };
+
+                    $.ajax({
+                        url: "/admin/order/completeReturn.dox",
+                        type: "POST",
+                        dataType: "json",
+                        data: param,
+
+                        success: function (res) {
+
+                            if (res.result === "success") {
+                                alert(res.message);
+
+                                self.fnList();
+                                self.fnGetOrderStats();
+
+                            } else {
+                                alert(res.message || "반품 처리에 실패했습니다.");
+                            }
+                        },
+
+                        error: function (xhr, status, error) {
+                            console.log(error);
+                            alert("반품 처리 중 서버 오류가 발생했습니다.");
+                        }
+                    });
                 },
 
             },

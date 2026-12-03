@@ -21,11 +21,6 @@ public class SecurityConfig {
 	// 2. 소셜 로그인 처리 서비스 주입
 	private final CustomOAuth2UserService customOAuth2UserService;
 
-	@Bean
-	public PasswordEncoder passwordEncoder() {
-		return new BCryptPasswordEncoder(); // 비밀번호 해싱 기능만 사용
-	}
-
 	// 핵심: firewall 설정 추가
 	@Bean
 	public HttpFirewall allowDoubleSlashFirewall() {
