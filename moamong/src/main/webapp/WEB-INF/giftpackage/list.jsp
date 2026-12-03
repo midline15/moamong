@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+
 	<!DOCTYPE html>
 	<html lang="ko">
 
@@ -19,7 +20,6 @@
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/header.css">
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/footer.css">
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/package/list.css">
-
 	</head>
 
 	<body>
@@ -69,6 +69,7 @@
 							<!-- 등급 제목 및 더보기 -->
 							<div class="sub-category-header">
 								<h3>{{ grade.name }}</h3>
+
 								<button class="more-button" @click="fnGradeMore(grade.code)">
 									더보기
 								</button>
@@ -102,6 +103,7 @@
 						</div>
 
 					</template>
+
 				</template>
 
 				<!-- 전체보기 선택 시: 전체 목록 -->
@@ -188,22 +190,47 @@
 
 								this.selectedCategory = code;
 
+								const url = new URL(window.location.href);
+
+								// 기존 카테고리 파라미터 초기화
+								url.searchParams.delete("target");
+								url.searchParams.delete("purpose");
+								url.searchParams.delete("view");
+
 								// 전체보기
 								if (code === "ALL") {
+
 									this.targetType = "";
 									this.purposeType = "";
 									this.packageList = [];
+
+									url.searchParams.set("view", "all");
+
+									window.history.replaceState({}, "", url);
+
 									this.fnAllList();
 									return;
 								}
 
+								// 대상 카테고리
 								if (this.targetCategoryList.some(item => item.code === code)) {
+
 									this.targetType = code;
 									this.purposeType = "";
+
+									url.searchParams.set("target", code);
+
 								} else {
+
+									// 목적 카테고리
 									this.targetType = "";
 									this.purposeType = code;
+
+									url.searchParams.set("purpose", code);
 								}
+
+								// URL에 선택한 카테고리 반영
+								window.history.replaceState({}, "", url);
 
 								this.packageList = [];
 								this.fnList();
@@ -257,13 +284,46 @@
 
 							// 등급별 더보기
 							fnGradeMore: function (packageGrade) {
-								location.href = "grade.do?packageGrade=" + packageGrade;
+
+								let url = "grade.do?packageGrade=" + packageGrade;
+
+								if (this.selectedCategory === "ALL") {
+
+									url += "&view=all";
+
+								} else if (this.targetType) {
+
+									url += "&target=" + this.targetType;
+
+								} else if (this.purposeType) {
+
+									url += "&purpose=" + this.purposeType;
+								}
+
+								location.href = url;
 							},
 
 							// 패키지 상세 조회
 							fnPackageView: function (packageId) {
-								location.href = "view.do?packageId=" + packageId;
+
+								let url = "view.do?packageId=" + packageId;
+
+								if (this.selectedCategory === "ALL") {
+
+									url += "&view=all";
+
+								} else if (this.targetType) {
+
+									url += "&target=" + this.targetType;
+
+								} else if (this.purposeType) {
+
+									url += "&purpose=" + this.purposeType;
+								}
+
+								location.href = url;
 							}
+
 						},
 
 						mounted() {
@@ -273,18 +333,21 @@
 							const qTarget = (params.get("target") || "").trim();
 							const qPurpose = (params.get("purpose") || "").trim();
 
-							// 사이드바 등에서 ?view=all 로 들어온 경우 전체보기로 시작
+							// 전체보기 상태 복원
 							if (params.get("view") === "all") {
+
 								this.selectedCategory = "ALL";
 								this.targetType = "";
 								this.purposeType = "";
+
 								this.fnAllList();
 								return;
 							}
 
-							// 한글명·가운뎃점(ㆍ vs ·)·영문코드 모두 매칭
+							// 한글명·가운뎃점·영문코드 매칭
 							const normalize = (s) => s.replace(/[ㆍ·\s]/g, "");
 
+							// 대상 카테고리 복원
 							if (qTarget) {
 
 								const found = this.targetCategoryList.find(
@@ -293,27 +356,34 @@
 								);
 
 								if (found) {
+
 									this.selectedCategory = found.code;
 									this.targetType = found.code;
 									this.purposeType = "";
+
 								}
 
 							} else if (qPurpose) {
 
+								// 목적 카테고리 복원
 								const found = this.purposeCategoryList.find(
 									item => item.code === qPurpose ||
 										normalize(item.name) === normalize(qPurpose)
 								);
 
 								if (found) {
+
 									this.selectedCategory = found.code;
 									this.targetType = "";
 									this.purposeType = found.code;
+
 								}
 							}
 
+							// 선택된 카테고리 기준 목록 조회
 							this.fnList();
 						}
+
 					});
 
 					app.mount('#app');

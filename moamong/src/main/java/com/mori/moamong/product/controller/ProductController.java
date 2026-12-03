@@ -20,6 +20,7 @@ import com.mori.moamong.dto.Category;
 import com.mori.moamong.dto.Product;
 import com.mori.moamong.product.service.ProductService;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
@@ -56,12 +57,14 @@ public class ProductController {
 	// 상품 상세 페이지로 이동
 	// 세션에 상품아이디 등록해서 무분별한 조회수 증가 방지
 	@RequestMapping("/product/view.do")
-	public String view(@RequestParam HashMap<String, Object> map, Model model, HttpSession session) {
+	public String view(@RequestParam HashMap<String, Object> map, Model model, HttpSession session,
+			HttpServletResponse response) {
 
 		Object productIdObject = map.get("productId");
 
 		if (productIdObject == null) {
-			return "redirect:/product/list.do";
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return "error/404";
 		}
 
 		long productId;
@@ -70,11 +73,13 @@ public class ProductController {
 			productId = Long.parseLong(productIdObject.toString());
 
 			if (productId <= 0) {
-				return "redirect:/product/list.do";
+				response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+				return "error/404";
 			}
 
 		} catch (NumberFormatException e) {
-			return "redirect:/product/list.do";
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return "error/404";
 		}
 
 		map.put("productId", productId);
@@ -83,7 +88,8 @@ public class ProductController {
 		Product info = productService.getCustomerProductInfo(map);
 
 		if (info == null) {
-			return "redirect:/product/list.do";
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return "error/404";
 		}
 
 		String productIdString = String.valueOf(productId);
@@ -145,23 +151,23 @@ public class ProductController {
 		return new Gson().toJson(resultMap);
 	}
 
-    // 전체 상품 목록 조회 (최신순, 페이징)
-    @RequestMapping(value = "/product/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-    @ResponseBody
-    public String all(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
-    
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
-    
-        resultMap.put("productList", productService.getProductListAll(map));
-        resultMap.put("totalCount", productService.getProductCountAll(map));
-    
-        return new Gson().toJson(resultMap);
-    }
+	// 전체 상품 목록 조회 (최신순, 페이징)
+	@RequestMapping(value = "/product/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String all(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-    // 세부 카테고리에 해당하는 상품 목록 조회, 페이징을 위해 상품 수 조회
-    @RequestMapping(value = "/product/subList.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-    @ResponseBody
-    public String subList(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+
+		resultMap.put("productList", productService.getProductListAll(map));
+		resultMap.put("totalCount", productService.getProductCountAll(map));
+
+		return new Gson().toJson(resultMap);
+	}
+
+	// 세부 카테고리에 해당하는 상품 목록 조회, 페이징을 위해 상품 수 조회
+	@RequestMapping(value = "/product/subList.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String subList(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
 		HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
