@@ -17,8 +17,10 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
+import com.mori.moamong.dto.GiftPackage;
 import com.mori.moamong.giftpackage.service.GiftPackageService;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 @Controller
@@ -62,13 +64,45 @@ public class GiftPackageController {
 
 	// 패키지 상세 페이지
 	@RequestMapping("/package/view.do")
-	public String view(@RequestParam HashMap<String, Object> map, Model model) {
+	public String view(@RequestParam HashMap<String, Object> map, Model model, HttpServletResponse response) {
 
-		model.addAttribute("packageId", map.get("packageId"));
+		Object packageIdObject = map.get("packageId");
+
+		// 패키지 번호 확인
+		if (packageIdObject == null) {
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return "error/404";
+		}
+
+		long packageId;
+
+		try {
+			packageId = Long.parseLong(packageIdObject.toString());
+
+			if (packageId <= 0) {
+				response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+				return "error/404";
+			}
+
+		} catch (NumberFormatException e) {
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return "error/404";
+		}
+
+		map.put("packageId", packageId);
+
+		// 패키지 존재 여부 확인 (조회수 증가 없음)
+		GiftPackage info = giftPackageService.getAdminPackageInfo(map);
+
+		if (info == null) {
+			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+			return "error/404";
+		}
+
+		model.addAttribute("packageId", packageId);
 
 		return "giftpackage/view";
 	}
-
 	// =========================
 	// 일반 사용자 데이터 조회
 	// =========================
@@ -85,22 +119,22 @@ public class GiftPackageController {
 		return gson.toJson(resultMap);
 	}
 
-    // 전체 패키지 목록 (최신순)
-    @RequestMapping(value = "/package/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-    @ResponseBody
-    public String packageAll(@RequestParam HashMap<String, Object> map) throws Exception {
+	// 전체 패키지 목록 (최신순)
+	@RequestMapping(value = "/package/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String packageAll(@RequestParam HashMap<String, Object> map) throws Exception {
 
-        HashMap<String, Object> resultMap = new HashMap<>();
+		HashMap<String, Object> resultMap = new HashMap<>();
 
-        resultMap.put("packageList", giftPackageService.getPackageListAll(map));
+		resultMap.put("packageList", giftPackageService.getPackageListAll(map));
 
-        return gson.toJson(resultMap);
-    }
+		return gson.toJson(resultMap);
+	}
 
-    // 등급별 패키지 목록
-    @RequestMapping(value = "/package/grade.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-    @ResponseBody
-    public String packageGrade(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+	// 등급별 패키지 목록
+	@RequestMapping(value = "/package/grade.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String packageGrade(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
 		HashMap<String, Object> resultMap = new HashMap<>();
 
@@ -169,26 +203,26 @@ public class GiftPackageController {
 	}
 
 	// 관리자 패키지 상세
-		@RequestMapping(value = "/admin/package/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-		@ResponseBody
-		public String adminPackageView(@RequestParam HashMap<String, Object> map) {
+	@RequestMapping(value = "/admin/package/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+	@ResponseBody
+	public String adminPackageView(@RequestParam HashMap<String, Object> map) {
 
-			HashMap<String, Object> result = new HashMap<>();
+		HashMap<String, Object> result = new HashMap<>();
 
-			result.put("info", giftPackageService.getAdminPackageInfo(map));
+		result.put("info", giftPackageService.getAdminPackageInfo(map));
 
-			// 관리자 전용 상품 상태 및 재고 포함 조회
-			result.put("packageItemList", giftPackageService.getAdminPackageItemList(map));
+		// 관리자 전용 상품 상태 및 재고 포함 조회
+		result.put("packageItemList", giftPackageService.getAdminPackageItemList(map));
 
-			result.put("packageItemOptionList", giftPackageService.getPackageItemOptionList(map));
-			result.put("packageExtraList", giftPackageService.getPackageExtraList(map));
-			result.put("packageExtraOptionList", giftPackageService.getPackageExtraOptionList(map));
-			result.put("packageTargetList", giftPackageService.getPackageTargetList(map));
-			result.put("packagePurposeList", giftPackageService.getPackagePurposeList(map));
-			result.put("packageImageList", giftPackageService.getPackageImageList(map));
+		result.put("packageItemOptionList", giftPackageService.getPackageItemOptionList(map));
+		result.put("packageExtraList", giftPackageService.getPackageExtraList(map));
+		result.put("packageExtraOptionList", giftPackageService.getPackageExtraOptionList(map));
+		result.put("packageTargetList", giftPackageService.getPackageTargetList(map));
+		result.put("packagePurposeList", giftPackageService.getPackagePurposeList(map));
+		result.put("packageImageList", giftPackageService.getPackageImageList(map));
 
-			return gson.toJson(result);
-		}
+		return gson.toJson(result);
+	}
 
 	// 관리자 패키지 수정
 	@RequestMapping(value = "/admin/package/edit.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
