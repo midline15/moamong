@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.mori.moamong.coupon.service.CouponService;
 
+import jakarta.servlet.http.HttpSession;
+
 @Controller
 public class CouponController {
 
@@ -30,7 +32,8 @@ public class CouponController {
             memberId = Long.parseLong(String.valueOf(session.getAttribute("sessionId")));
         }
 
-        if (memberId == null) return "redirect:/member/login.do";
+        if (memberId == null)
+            return "redirect:/member/login.do";
 
         model.addAttribute("memberId", memberId);
 
@@ -129,8 +132,6 @@ public class CouponController {
         return result;
     }
 
-   
-
     // 쿠폰 발급
     @RequestMapping(value = "/coupon/issue.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody
@@ -163,4 +164,24 @@ public class CouponController {
         return couponService.revokeAllMemberCoupon(map);
     }
 
+    // 상품 상세 페이지 - 사용 가능한 회원 쿠폰 조회
+    @RequestMapping("/coupon/product/available.dox")
+    @ResponseBody
+    public HashMap<String, Object> getAvailableProductCouponList(HttpSession session) {
+
+        HashMap<String, Object> result = new HashMap<>();
+
+        Object sessionId = session.getAttribute("sessionId");
+
+        if (sessionId == null) {
+            result.put("result", "fail");
+            result.put("message", "로그인이 필요합니다.");
+            return result;
+        }
+
+        HashMap<String, Object> map = new HashMap<>();
+        map.put("memberId", Long.parseLong(String.valueOf(sessionId)));
+
+        return couponService.getAvailableProductCouponList(map);
+    }
 }
