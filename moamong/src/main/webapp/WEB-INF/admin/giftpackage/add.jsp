@@ -805,8 +805,7 @@
 								}
 
 								if (item.optionList.some(option =>
-									!Number.isInteger(option.additionalPrice) ||
-									option.additionalPrice < 0
+									!Number.isInteger(option.additionalPrice)
 								)) {
 									alert("변경 허용 상품의 추가 금액을 확인하세요.");
 									return;

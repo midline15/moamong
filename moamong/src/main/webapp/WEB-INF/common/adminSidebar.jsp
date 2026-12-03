@@ -22,7 +22,7 @@
                 <li class="<%= admOrder ? " active" : "" %>"><a href="/admin/order/list.do">주문 관리</a></li>
                 <!-- <li class="pending"><a href="/admin/shipment/list.do">배송 관리</a></li> -->
                 <!-- <li class="pending"><a href="javascript:void(0)">재고 관리</a></li> -->
-                <li class="<%= admReview ? " active" : "" %>"><a href="/admin/review/list.do">리뷰 및 문의</a></li>
+                <li class="<%= admReview ? " active" : "" %>"><a href="/admin/review/list.do">리뷰 관리</a></li>
                 <li class="<%= admCoupon ? " active" : "" %>"><a href="/admin/coupon/list.do">쿠폰 관리</a></li>
                 <li class="<%= admEvent ? " active" : "" %>"><a href="/admin/event/list.do">이벤트 관리</a></li>
                 <li class="<%= admPolicy ? " active" : "" %>"><a href="/admin/policy/list.do">운영정책 관리</a></li>
