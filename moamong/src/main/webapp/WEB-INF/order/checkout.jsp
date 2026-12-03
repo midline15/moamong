@@ -12,6 +12,7 @@
 		<script src="/js/page-change.js"></script>
 		<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 		<script src="https://cdn.iamport.kr/v1/iamport.js"></script>
+		<script src="https://js.tosspayments.com/v2/standard"></script>
 		<!-- 공통 레이아웃 & 장바구니 & 찜목록 & 주문서 전용 CSS -->
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/header.css">
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/sidebar.css">
@@ -192,6 +193,18 @@
 							<span>최종 결제 금액</span>
 							<span class="amount">{{ finalAmount.toLocaleString() }}원</span>
 						</div>
+		<div style="margin-top:14px; padding:12px; border:1px solid #e6dccf; border-radius:8px;">
+			<div style="font-size:13px; font-weight:700; color:#765a36; margin-bottom:8px;">결제 수단</div>
+			<label style="display:block; margin:6px 0; font-size:13px;">
+				<input type="radio" value="PORTONE" v-model="paymentProvider"> 신용카드
+			</label>
+			<label style="display:block; margin:6px 0; font-size:13px;">
+				<input type="radio" value="TOSS" v-model="paymentProvider"> 토스페이먼츠 가상계좌 (무통장 입금)
+			</label>
+			<div v-if="paymentProvider === 'TOSS'" style="font-size:12px; color:#6b6257; margin-top:8px;">
+				가상계좌 발급 후 입금이 확인되면 주문이 결제 완료로 변경됩니다.
+			</div>
+		</div>
 						<label
 							style="display:flex; align-items:flex-start; gap:8px; margin-top:16px; font-size:12px; color:#5c5346; cursor:pointer; line-height:1.5;">
 							<input type="checkbox" v-model="agreeOrder" style="margin-top:3px;">
@@ -262,6 +275,7 @@
 					memoPreset: "",
 					agreeOrder: false,
 					isPaying: false,
+					paymentProvider: "PORTONE",
 					extraValues: {},
 					totalProductAmount: 0,
 					totalAdditionalAmount: 0,
@@ -451,15 +465,79 @@
 					if (!this.delivery.postalCode || !this.delivery.addressDefault) {alert("배송지 주소를 입력해주세요."); return;}
 
 					let self = this;
-					const IMP = window.IMP;
-					IMP.init("${impCode}");
-
-					const merchantUid = "MOA_" + new Date().getTime();
 					const orderName = this.items.length > 1
 						? this.items[0].itemName + " 외 " + (this.items.length - 1) + "건"
-						: this.items[0].itemName;
+						: (this.items[0] ? this.items[0].itemName : "모아몽 주문");
+					const payload = {
+						cartItemIds: self.items.map(item => Number(item.cartItemId)),
+						recipientName: self.delivery.recipientName.trim(),
+						recipientPhone: self.delivery.recipientPhone.trim(),
+						postalCode: self.delivery.postalCode,
+						addressDefault: self.delivery.addressDefault,
+						addressDetail: self.delivery.addressDetail.trim(),
+						deliveryMemo: self.delivery.deliveryMemo.trim(),
+						extraValues: self.extraValues,
+						memberCouponId: self.selectedMemberCouponId,
+						usedPoint: self.usedPoint
+					};
 
-					this.isPaying = true; // 포트원 호출 직전 중복 클릭 잠금
+					this.isPaying = true;
+					if (this.paymentProvider === "TOSS") {
+						if (!"${tossClientKey}" || typeof TossPayments === "undefined") {
+							this.isPaying = false;
+							alert("토스페이먼츠 클라이언트 키 또는 SDK 설정을 확인해 주세요.");
+							return;
+						}
+						payload.paymentProvider = "TOSS";
+						$.ajax({
+							url: "/order/create.dox",
+							type: "POST",
+							contentType: "application/json",
+							data: JSON.stringify(payload),
+							dataType: "json",
+							success: function (data) {
+								if (data.result !== "success") {
+									self.isPaying = false;
+									alert(data.message || "주문 생성에 실패했습니다.");
+									return;
+								}
+								if (self.delivery.deliveryMemo.trim()) {
+									localStorage.setItem("moamong_last_delivery_memo_${sessionScope.sessionId}", self.delivery.deliveryMemo.trim());
+								}
+								try {
+									const tossPayments = TossPayments("${tossClientKey}");
+									const payment = tossPayments.payment({ customerKey: "${tossCustomerKey}" });
+									const baseUrl = window.location.origin;
+									const failUrl = baseUrl + "/payment/toss/fail.do?draftOrderNumber=" + encodeURIComponent(data.orderNumber);
+									const requestResult = payment.requestPayment({
+										method: "VIRTUAL_ACCOUNT",
+										amount: { currency: "KRW", value: Number(data.finalAmount) },
+										orderId: data.orderNumber,
+										orderName: String(data.orderName || orderName).slice(0, 100),
+										customerName: self.delivery.recipientName.trim(),
+										customerMobilePhone: self.delivery.recipientPhone.replace(/\D/g, ""),
+										virtualAccount: { validHours: 72 },
+										successUrl: baseUrl + "/payment/toss/success.do",
+										failUrl: failUrl
+									});
+									if (requestResult && typeof requestResult.catch === "function") {
+										requestResult.catch(function () { location.href = failUrl; });
+									}
+								} catch (e) {
+									location.href = "/payment/toss/fail.do?draftOrderNumber=" + encodeURIComponent(data.orderNumber);
+								}
+							},
+							error: function () {
+								self.isPaying = false;
+								alert("주문 생성 중 오류가 발생했습니다.");
+							}
+						});
+						return;
+					}
+
+					const IMP = window.IMP;
+					IMP.init("${impCode}");
+					const merchantUid = "MOA_" + new Date().getTime();
 
 					IMP.request_pay({
 						pg: "html5_inicis.INIpayTest",
@@ -478,21 +556,8 @@
 							alert("결제가 취소되었거나 실패했습니다.\n(" + (rsp.error_msg || "") + ")");
 							return;
 						}
-						const payload = {
-							cartItemIds: self.items.map(item => Number(item.cartItemId)),
-							recipientName: self.delivery.recipientName.trim(),
-							recipientPhone: self.delivery.recipientPhone.trim(),
-							postalCode: self.delivery.postalCode,
-							addressDefault: self.delivery.addressDefault,
-							addressDetail: self.delivery.addressDetail.trim(),
-							deliveryMemo: self.delivery.deliveryMemo.trim(),
-							extraValues: self.extraValues,
-							extraValues: self.extraValues,
-							memberCouponId: self.selectedMemberCouponId,
-							usedPoint: self.usedPoint,
-							impUid: rsp.imp_uid,
-							payMethod: rsp.pay_method || "KAKAOPAY"
-						};
+						payload.impUid = rsp.imp_uid;
+						payload.payMethod = rsp.pay_method || "CARD";
 						$.ajax({
 							url: "/order/create.dox",
 							type: "POST",
@@ -503,7 +568,7 @@
 								if (data.result === "success") {
 									if (self.delivery.deliveryMemo && self.delivery.deliveryMemo.trim()) {
 										const memoKey = "moamong_last_delivery_memo_" + "${sessionScope.sessionId}";
-										localStorage.setItem(memoKey, this.delivery.deliveryMemo.trim());
+										localStorage.setItem(memoKey, self.delivery.deliveryMemo.trim());
 
 									}
 									alert(data.message + "\n주문번호: " + data.orderNumber);

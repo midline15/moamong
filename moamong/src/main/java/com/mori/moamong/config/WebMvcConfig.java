@@ -33,6 +33,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
 				// 로그인/회원가입/중복체크 및 정적 리소스는 항상 허용
 				.excludePathPatterns("/member/login.do", "/member/login.dox", "/member/join.do", "/member/join.dox",
-						"/member/id-duplicate-check.dox", "/css/**", "/js/**", "/images/**");
+						"/member/id-duplicate-check.dox", "/payment/toss/webhook.dox", "/css/**", "/js/**", "/images/**");
 	}
 }

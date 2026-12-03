@@ -143,6 +143,33 @@
                                             style="width:100%; padding:8px; border:1px solid #e3d6c1; border-radius:6px; font-size:13px;"
                                             placeholder="취소 사유를 입력해주세요"></textarea>
                                     </div>
+                                    <div v-if="cancelTargetOrder && cancelTargetOrder.paymentProvider === 'TOSS' && cancelTargetOrder.paymentStatus === 'DONE'"
+                                        style="margin-top:12px;">
+                                        <p>입금 완료된 가상계좌 환불에 필요한 계좌 정보를 입력해주세요.</p>
+                                        <select v-model="refundBankCode"
+                                            style="display:block; width:100%; margin-bottom:8px; padding:8px;">
+                                            <option value="">환불받을 은행 선택</option>
+                                            <option value="39">경남은행</option>
+                                            <option value="34">광주은행</option>
+                                            <option value="06">KB국민은행</option>
+                                            <option value="03">IBK기업은행</option>
+                                            <option value="11">NH농협은행</option>
+                                            <option value="31">iM뱅크(대구)</option>
+                                            <option value="32">부산은행</option>
+                                            <option value="07">Sh수협은행</option>
+                                            <option value="88">신한은행</option>
+                                            <option value="20">우리은행</option>
+                                            <option value="71">우체국예금보험</option>
+                                            <option value="37">전북은행</option>
+                                            <option value="81">하나은행</option>
+                                        </select>
+                                        <input v-model.trim="refundAccountNumber" maxlength="20" inputmode="numeric"
+                                            placeholder="환불 계좌번호 (숫자만)"
+                                            style="display:block; width:100%; margin-bottom:8px; padding:8px;">
+                                        <input v-model.trim="refundHolderName" maxlength="60"
+                                            placeholder="예금주"
+                                            style="display:block; width:100%; padding:8px;">
+                                    </div>
                                     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
                                         <button class="mp-btn" @click="showCancelModal = false">닫기</button>
                                         <button class="mp-btn mp-btn-danger" :disabled="isCanceling"
@@ -222,9 +249,13 @@
                     defaultThumb: "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='100' height='100'><rect width='100' height='100' fill='%23f1f3f5'/></svg>",
                     showCancelModal: false,
                     cancelTargetOrderId: null,
+                    cancelTargetOrder: null,
                     cancelReasons: ["단순 변심", "옵션 / 수량 선택 실수", "배송지 입력 오류", "다른 상품으로 재주문 예정", "기타 (직접 입력)"],
                     selectedReason: "단순 변심",
                     customReason: "",
+                    refundBankCode: "",
+                    refundAccountNumber: "",
+                    refundHolderName: "",
 
                     shipmentHistoryList: [],
                     showShipmentModal: false
@@ -273,8 +304,12 @@
                 },
                 fnCancelOrder(orderId) {
                     this.cancelTargetOrderId = orderId;
+                    this.cancelTargetOrder = this.orderList.find(order => Number(order.orderId) === Number(orderId)) || null;
                     this.selectedReason = "단순 변심";
                     this.customReason = "";
+                    this.refundBankCode = "";
+                    this.refundAccountNumber = "";
+                    this.refundHolderName = "";
                     this.showCancelModal = true;
                 },
                 fnConfirmCancel() {
@@ -288,12 +323,28 @@
                         }
                         finalReason = "기타: " + this.customReason.trim();
                     }
+                    if (this.cancelTargetOrder
+                            && this.cancelTargetOrder.paymentProvider === "TOSS"
+                            && this.cancelTargetOrder.paymentStatus === "DONE"
+                            && (!/^[0-9]{2,3}$/.test(this.refundBankCode)
+                                || !/^[0-9]{1,20}$/.test(this.refundAccountNumber)
+                                || !this.refundHolderName.trim()
+                                || this.refundHolderName.trim().length > 60)) {
+                        alert("은행 코드, 숫자 계좌번호, 예금주를 확인해주세요.");
+                        return;
+                    }
 
                     this.isCanceling = true;
                     $.ajax({
                         url: "/order/cancel.dox",
                         type: "POST",
-                        data: { orderId: this.cancelTargetOrderId, cancelReason: finalReason },
+                        data: {
+                            orderId: this.cancelTargetOrderId,
+                            cancelReason: finalReason,
+                            refundBankCode: this.refundBankCode,
+                            refundAccountNumber: this.refundAccountNumber,
+                            refundHolderName: this.refundHolderName
+                        },
                         dataType: "json",
                         success: function (data) {
                             if (data.result === "success") {

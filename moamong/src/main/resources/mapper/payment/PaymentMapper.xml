@@ -8,17 +8,37 @@
 		INSERT INTO PAYMENT (
 			order_id,
 			payment_key,
+			payment_provider,
 			payment_method,
 			payment_amount,
 			payment_status,
+			virtual_account_bank_code,
+			virtual_account_bank_name,
+			virtual_account_number,
+			virtual_account_holder_name,
+			deposit_due_at,
+			toss_secret_hash,
+			refund_bank_code,
+			refund_account_number,
+			refund_holder_name,
 			paid_at
 		) VALUES (
 			#{orderId},
 			#{paymentKey},
+			#{paymentProvider},
 			#{paymentMethod},
 			#{paymentAmount},
 			#{paymentStatus},
-			NOW()
+			#{virtualAccountBankCode},
+			#{virtualAccountBankName},
+			#{virtualAccountNumber},
+			#{virtualAccountHolderName},
+			#{depositDueAt},
+			#{tossSecretHash},
+			#{refundBankCode},
+			#{refundAccountNumber},
+			#{refundHolderName},
+			CASE WHEN #{paymentStatus} IN ('DONE', 'PAID') THEN NOW() ELSE NULL END
 		)
 	</insert>
 
@@ -28,9 +48,19 @@
 			payment_id,
 			order_id,
 			payment_key,
+			payment_provider,
 			payment_method,
 			payment_amount,
 			payment_status,
+			virtual_account_bank_code,
+			virtual_account_bank_name,
+			virtual_account_number,
+			virtual_account_holder_name,
+			deposit_due_at,
+			toss_secret_hash,
+			refund_bank_code,
+			refund_account_number,
+			refund_holder_name,
 			paid_at,
 			created_at
 		FROM PAYMENT
@@ -39,11 +69,48 @@
 		LIMIT 1
 	</select>
 
+	<select id="selectPaymentByOrderIdForUpdate" resultType="com.mori.moamong.dto.Payment">
+		SELECT payment_id, order_id, payment_key, payment_provider, payment_method,
+		       payment_amount, payment_status, virtual_account_bank_code,
+		       virtual_account_bank_name, virtual_account_number,
+		       virtual_account_holder_name, deposit_due_at, toss_secret_hash,
+		       refund_bank_code, refund_account_number, refund_holder_name,
+		       paid_at, created_at
+		FROM PAYMENT
+		WHERE order_id = #{orderId}
+		ORDER BY payment_id DESC
+		LIMIT 1
+		FOR UPDATE
+	</select>
+
 	<!-- 3. 결제 상태(payment_status) 변경 (예: PAID -> CANCELED) -->
 	<update id="updatePaymentStatus">
 		UPDATE PAYMENT
 		SET
-			payment_status = #{paymentStatus}
+			payment_status = #{paymentStatus},
+			paid_at = CASE
+				WHEN #{paymentStatus} IN ('DONE', 'PAID') AND paid_at IS NULL THEN NOW()
+				ELSE paid_at
+			END
+		WHERE payment_id = #{paymentId}
+	</update>
+
+	<update id="updatePaymentStatusIfCurrent">
+		UPDATE PAYMENT
+		SET payment_status = #{paymentStatus},
+		    paid_at = CASE
+				WHEN #{paymentStatus} IN ('DONE', 'PAID') AND paid_at IS NULL THEN NOW()
+				ELSE paid_at
+			END
+		WHERE payment_id = #{paymentId}
+		  AND payment_status = #{currentStatus}
+	</update>
+
+	<update id="updatePaymentRefundAccount">
+		UPDATE PAYMENT
+		SET refund_bank_code = #{bankCode},
+		    refund_account_number = #{accountNumber},
+		    refund_holder_name = #{holderName}
 		WHERE payment_id = #{paymentId}
 	</update>
 	

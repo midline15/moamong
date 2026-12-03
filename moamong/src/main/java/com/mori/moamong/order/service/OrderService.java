@@ -2,6 +2,8 @@ package com.mori.moamong.order.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -22,6 +24,7 @@ import com.mori.moamong.member.service.MemberService;
 import com.mori.moamong.notification.service.NotificationService;
 import com.mori.moamong.order.mapper.OrderMapper;
 import com.mori.moamong.payment.service.PaymentService;
+import com.mori.moamong.payment.mapper.PaymentMapper;
 import com.mori.moamong.point.service.PointService;
 
 import lombok.RequiredArgsConstructor;
@@ -33,6 +36,7 @@ public class OrderService {
     private final OrderMapper orderMapper;
     private final AddressMapper addressMapper;
     private final PaymentService paymentService;
+    private final PaymentMapper paymentMapper;
     private final MemberService memberService;
     private final NotificationService notificationService;
     private final PointService pointService;
@@ -148,6 +152,15 @@ public class OrderService {
         String addr2 = toStr(payload.get("addressDetail"));
         String impUid = toStr(payload.get("impUid"));
         String payMethod = toStr(payload.get("payMethod"));
+        String paymentProvider = toStr(payload.get("paymentProvider")).toUpperCase();
+        if (paymentProvider.isEmpty()) {
+            paymentProvider = "PORTONE";
+        }
+        if (!"PORTONE".equals(paymentProvider) && !"TOSS".equals(paymentProvider)) {
+            res.put("result", "fail");
+            res.put("message", "지원하지 않는 결제수단입니다.");
+            return res;
+        }
 
         @SuppressWarnings("unchecked")
         Map<String, Object> directPurchase = (Map<String, Object>) payload.get("directPurchase");
@@ -234,6 +247,11 @@ public class OrderService {
         }
 
         long finalAmount = Math.max(0L, beforeDiscountAmount - discountAmount - usedPoint);
+        if ("TOSS".equals(paymentProvider) && finalAmount < 200) {
+            res.put("result", "fail");
+            res.put("message", "가상계좌 결제는 200원 이상부터 이용할 수 있습니다.");
+            return res;
+        }
 
         // 멤버십 누적 금액 (배송비 제외)
         long membershipAmount = Math.max(0L, finalAmount - shippingFee);
@@ -253,7 +271,7 @@ public class OrderService {
         orderMap.put("usedPoint", usedPoint);
         orderMap.put("shippingFee", shippingFee);
         orderMap.put("finalAmount", finalAmount);
-        orderMap.put("orderStatus", "PAID");
+        orderMap.put("orderStatus", "TOSS".equals(paymentProvider) ? "PAYMENT_PENDING" : "PAID");
 
         try {
             orderMapper.insertOrder(orderMap);
@@ -355,46 +373,17 @@ public class OrderService {
             res.put("result", "success");
             res.put("orderId", orderId);
             res.put("orderNumber", orderNumber);
+            res.put("finalAmount", finalAmount);
+            res.put("orderName", items.get(0).get("itemName"));
+
+            if ("TOSS".equals(paymentProvider)) {
+                res.put("message", "주문이 생성되었습니다. 가상계좌 발급을 진행해 주세요.");
+                return res;
+            }
+
             res.put("message", "결제 및 주문이 정상적으로 완료되었습니다.");
 
-            // 멤버십 등급별 포인트 적립
-            MembershipGrade membership = memberService.getMemberMembershipInfo(memberId);
-
-            if (membership == null) {
-                throw new IllegalStateException("회원 멤버십 정보를 찾을 수 없습니다.");
-            }
-
-            // 현재 등급의 포인트 적립률
-            BigDecimal pointRate = new BigDecimal(
-                    String.valueOf(membership.getPointRate()));
-
-            // 적립 포인트 계산 (소수점 버림)
-            int earnedPoint = BigDecimal.valueOf(membershipAmount)
-                    .multiply(pointRate)
-                    .divide(BigDecimal.valueOf(100))
-                    .intValue();
-
-            // 포인트 적립
-            if (earnedPoint > 0) {
-                pointService.addPointHistory(
-                        memberId,
-                        orderId,
-                        "EARN",
-                        earnedPoint,
-                        "멤버십 등급별 구매 적립 (" + orderNumber + ")");
-            }
-
-            // 멤버십 누적 구매금액 반영 (배송비 제외)
-            memberService.updateMembershipPurchaseAmount(
-                    memberId,
-                    BigDecimal.valueOf(membershipAmount));
-
-            notificationService.sendNotification(
-                    memberId,
-                    "ORDER",
-                    "주문이 정상 완료되었습니다.",
-                    "주문번호 [" + orderNumber + "] 결제가 완료되었습니다.",
-                    orderId);
+            applyPaidOrderEffects(memberId, orderId, orderNumber, membershipAmount);
 
             return res;
         } catch (Exception e) {
@@ -402,6 +391,131 @@ public class OrderService {
                 paymentService.cancelPortOnePayment(impUid, "주문 처리 오류 자동취소");
             }
             throw new IllegalStateException(e.getMessage());
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void handleTossDepositWebhook(String orderNumber, String webhookStatus, String webhookSecret) {
+        if (!List.of("WAITING_FOR_DEPOSIT", "DONE", "CANCELED").contains(webhookStatus)) {
+            throw new IllegalStateException("지원하지 않는 가상계좌 상태입니다.");
+        }
+        HashMap<String, Object> order = orderMapper.selectOrderForToss(orderNumber, null);
+        if (order == null) {
+            throw new IllegalStateException("웹훅 주문을 찾을 수 없습니다.");
+        }
+        Long orderId = toLong(order.get("orderId"));
+        Payment payment = paymentMapper.selectPaymentByOrderIdForUpdate(orderId);
+        if (payment == null || !"TOSS".equals(payment.getPaymentProvider())
+                || !"VIRTUAL_ACCOUNT".equals(payment.getPaymentMethod())
+                || payment.getTossSecretHash() == null || webhookSecret == null
+                || !MessageDigest.isEqual(payment.getTossSecretHash().getBytes(StandardCharsets.US_ASCII),
+                        PaymentService.sha256Hex(webhookSecret).getBytes(StandardCharsets.US_ASCII))) {
+            throw new IllegalStateException("가상계좌 웹훅 검증에 실패했습니다.");
+        }
+
+        String remoteStatus = paymentService.verifyTossDeposit(payment.getPaymentKey(), orderNumber,
+                payment.getPaymentAmount(), webhookStatus);
+        String nextPaymentStatus = "CANCELED".equals(remoteStatus) ? "CANCELLED" : remoteStatus;
+        String currentPaymentStatus = payment.getPaymentStatus();
+        String orderStatus = String.valueOf(order.get("orderStatus"));
+        Long memberId = toLong(order.get("memberId"));
+
+        if ("DONE".equals(remoteStatus)) {
+            if ("PAYMENT_PENDING".equals(orderStatus)) {
+                if (paymentMapper.updatePaymentStatusIfCurrent(payment.getPaymentId(), currentPaymentStatus,
+                        "DONE") == 0
+                        || orderMapper.updateOrderStatusIfCurrent(orderId, "PAYMENT_PENDING", "PAID") == 0) {
+                    throw new IllegalStateException("입금 완료 상태를 저장하지 못했습니다.");
+                }
+                long membershipAmount = Math.max(0L, toInt(order.get("finalAmount")) - toInt(order.get("shippingFee")));
+                applyPaidOrderEffects(memberId, orderId, orderNumber, membershipAmount);
+            } else if ("PAID".equals(orderStatus) || "PREPARING".equals(orderStatus)
+                    || "SHIPPING".equals(orderStatus) || "DELIVERED".equals(orderStatus)) {
+                paymentMapper.updatePaymentStatusIfCurrent(payment.getPaymentId(), currentPaymentStatus, "DONE");
+            } else if (!"RETURNED".equals(orderStatus) && !"CANCELED".equals(orderStatus)) {
+                throw new IllegalStateException("현재 주문 상태에서는 입금 완료를 처리할 수 없습니다.");
+            }
+            return;
+        }
+
+        if ("WAITING_FOR_DEPOSIT".equals(remoteStatus)) {
+            paymentMapper.updatePaymentStatusIfCurrent(payment.getPaymentId(), currentPaymentStatus,
+                    "WAITING_FOR_DEPOSIT");
+            if ("PAID".equals(orderStatus)) {
+                if (orderMapper.updateOrderStatusIfCurrent(orderId, "PAID", "PAYMENT_PENDING") == 1) {
+                    long membershipAmount = Math.max(0L,
+                            toInt(order.get("finalAmount")) - toInt(order.get("shippingFee")));
+                    if (membershipAmount > 0) {
+                        memberService.updateMembershipPurchaseAmount(memberId,
+                                BigDecimal.valueOf(membershipAmount).negate());
+                    }
+                    pointService.cancelOrderEarnedPoint(memberId, orderId);
+                }
+            }
+            return;
+        }
+
+        paymentMapper.updatePaymentStatusIfCurrent(payment.getPaymentId(), currentPaymentStatus, "CANCELLED");
+        if (!"CANCELED".equals(orderStatus) && !"RETURNED".equals(orderStatus)
+                && orderMapper.updateOrderStatusIfCurrent(orderId, orderStatus, "CANCELED") == 1) {
+            restoreStockByOrder(orderId);
+            if (payment.getPaidAt() != null) {
+                long membershipAmount = Math.max(0L,
+                        toInt(order.get("finalAmount")) - toInt(order.get("shippingFee")));
+                if (membershipAmount > 0) {
+                    memberService.updateMembershipPurchaseAmount(memberId,
+                            BigDecimal.valueOf(membershipAmount).negate());
+                }
+            }
+            restoreOrderCouponAndUsedPoints(order, memberId, orderId);
+            pointService.cancelOrderEarnedPoint(memberId, orderId);
+            HashMap<String, Object> cancel = new HashMap<>();
+            cancel.put("orderId", orderId);
+            cancel.put("cancelReason", "토스 가상계좌 결제 취소");
+            cancel.put("cancelStatus", "CANCELED");
+            cancel.put("cancelAmount", toInt(order.get("finalAmount")));
+            if (orderMapper.selectOrderCancel(orderId) == null) {
+                orderMapper.insertOrderCancel(cancel);
+            }
+            notificationService.sendNotification(memberId, "RETURN", "가상계좌 주문이 취소되었습니다.",
+                    "주문번호 [" + orderNumber + "] 가상계좌 결제가 취소되었습니다.", orderId);
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelPendingTossOrder(Long memberId, String orderNumber, String reason) {
+        HashMap<String, Object> order = orderMapper.selectOrderForToss(orderNumber, memberId);
+        if (order != null && "PAYMENT_PENDING".equals(order.get("orderStatus"))) {
+            cancelOrder(memberId, toLong(order.get("orderId")), reason, null);
+        }
+    }
+
+    private void applyPaidOrderEffects(Long memberId, Long orderId, String orderNumber, long membershipAmount) {
+        MembershipGrade membership = memberService.getMemberMembershipInfo(memberId);
+        if (membership == null) {
+            throw new IllegalStateException("회원 멤버십 정보를 찾을 수 없습니다.");
+        }
+        BigDecimal pointRate = new BigDecimal(String.valueOf(membership.getPointRate()));
+        int earnedPoint = BigDecimal.valueOf(membershipAmount)
+                .multiply(pointRate).divide(BigDecimal.valueOf(100)).intValue();
+        if (earnedPoint > 0) {
+            pointService.addPointHistory(memberId, orderId, "EARN", earnedPoint,
+                    "멤버십 등급별 구매 적립 (" + orderNumber + ")");
+        }
+        memberService.updateMembershipPurchaseAmount(memberId, BigDecimal.valueOf(membershipAmount));
+        notificationService.sendNotification(memberId, "ORDER", "주문이 정상 완료되었습니다.",
+                "주문번호 [" + orderNumber + "] 결제가 완료되었습니다.", orderId);
+    }
+
+    private void restoreOrderCouponAndUsedPoints(HashMap<String, Object> order, Long memberId, Long orderId) {
+        HashMap<String, Object> usedCoupon = orderMapper.selectOrderCouponByOrderId(orderId);
+        if (usedCoupon != null && usedCoupon.get("memberCouponId") != null) {
+            orderMapper.restoreMemberCoupon(toLong(usedCoupon.get("memberCouponId")));
+        }
+        int usedPoints = toInt(order.get("usedPoint"));
+        if (usedPoints > 0) {
+            pointService.addPointHistory(memberId, orderId, "CANCEL", usedPoints,
+                    "가상계좌 취소 포인트 복구 (" + order.get("orderNumber") + ")");
         }
     }
 
@@ -441,12 +555,17 @@ public class OrderService {
     }
 
     // ==================== 4. 주문 취소 (PG 결제취소 + 재고복구 + 이력기록) ====================
-    @Transactional(rollbackFor = Exception.class)
     public HashMap<String, Object> cancelOrder(Long memberId, Long orderId, String cancelReason) {
+        return cancelOrder(memberId, orderId, cancelReason, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public HashMap<String, Object> cancelOrder(Long memberId, Long orderId, String cancelReason,
+            Map<String, Object> refundAccount) {
 
         HashMap<String, Object> res = new HashMap<>();
 
-        HashMap<String, Object> order = orderMapper.selectOrderOne(orderId, memberId);
+        HashMap<String, Object> order = orderMapper.selectOrderForUpdate(orderId, memberId);
 
         if (order == null) {
             res.put("result", "fail");
@@ -462,6 +581,9 @@ public class OrderService {
 
         // 상품준비중: 관리자 취소 승인 요청
         if ("PREPARING".equals(status)) {
+
+            // 결제 완료된 토스 가상계좌 주문은 승인 시 환불에 사용할 계좌를 미리 저장
+            paymentService.saveRefundAccountForCancellation(orderId, refundAccount);
 
             HashMap<String, Object> cancelMap = new HashMap<>();
             cancelMap.put("orderId", orderId);
@@ -491,8 +613,35 @@ public class OrderService {
 
         restoreStockByOrder(orderId);
 
+        // 취소 전 결제 상태를 기준으로 실제 환불 대상인지 기억
+        Payment paymentBeforeCancellation = paymentMapper.selectPaymentByOrderIdForUpdate(orderId);
+        boolean refundRequired = paymentBeforeCancellation != null
+                && ("DONE".equals(paymentBeforeCancellation.getPaymentStatus())
+                        || "PAID".equals(paymentBeforeCancellation.getPaymentStatus()));
+
         // PG 결제 취소
-        paymentService.cancelPaymentByOrderId(orderId, reason);
+        Payment cancelledPayment = paymentService.cancelPaymentByOrderId(orderId, reason, refundAccount);
+
+        // 결제 완료 상태였던 결제가 PG에서 취소된 경우 환불 이력을 별도로 기록
+        if (refundRequired) {
+            if (cancelledPayment == null || !"CANCELLED".equals(cancelledPayment.getPaymentStatus())) {
+                throw new IllegalStateException("결제 취소가 완료되지 않아 환불 정보를 기록할 수 없습니다.");
+            }
+
+            HashMap<String, Object> refundMap = new HashMap<>();
+            refundMap.put("returnId", null);
+            refundMap.put("orderId", orderId);
+            refundMap.put("memberId", memberId);
+            refundMap.put("refundAmount", toInt(order.get("finalAmount")));
+            refundMap.put("refundMethod", cancelledPayment.getPaymentMethod());
+            refundMap.put("refundStatus", "COMPLETED");
+            refundMap.put("refundReason", reason.length() > 100 ? reason.substring(0, 100) : reason);
+            refundMap.put("adminId", refundAccount == null ? null : refundAccount.get("adminId"));
+            refundMap.put("refundContent", "주문 취소 결제 환불");
+            if (orderMapper.insertRefund(refundMap) == 0) {
+                throw new IllegalStateException("환불 정보 등록에 실패했습니다.");
+            }
+        }
 
         // 결제 완료 주문인 경우 멤버십 누적 금액 차감
         if ("PAID".equals(status) || "CANCEL_APPROVED".equals(status)) {
@@ -618,7 +767,8 @@ public class OrderService {
             HashMap<String, Object> cancelResult = cancelOrder(
                     memberId,
                     orderId,
-                    String.valueOf(cancelInfo.get("cancelReason")));
+                    String.valueOf(cancelInfo.get("cancelReason")),
+                    cancellationRefundAccount(map, adminId));
 
             // 기존 취소 처리 실패 시 롤백
             if (!"success".equals(cancelResult.get("result"))) {
@@ -660,6 +810,15 @@ public class OrderService {
         return res;
     }
 
+    private Map<String, Object> cancellationRefundAccount(Map<String, Object> request, Long adminId) {
+        HashMap<String, Object> refundAccount = new HashMap<>();
+        refundAccount.put("bank", request.get("refundBankCode"));
+        refundAccount.put("accountNumber", request.get("refundAccountNumber"));
+        refundAccount.put("holderName", request.get("refundHolderName"));
+        refundAccount.put("adminId", adminId);
+        return refundAccount;
+    }
+
     // ==================== 5. 사용자 전용 취소/환불 통합 내역 조회 ====================
     public HashMap<String, Object> getCancelRefundList(Long memberId) {
         HashMap<String, Object> res = new HashMap<>();
@@ -698,21 +857,30 @@ public class OrderService {
         long refundAmount = toInt(map.get("refundAmount"));
 
         // 1. 주문 정보 확인
-        HashMap<String, Object> orderInfo = orderMapper.selectOrderOne(orderId, memberId);
+        HashMap<String, Object> orderInfo = orderMapper.selectOrderForUpdate(orderId, memberId);
 
         if (orderInfo == null) {
             throw new IllegalStateException("유효하지 않은 주문입니다.");
         }
+        if (!"DELIVERED".equals(orderInfo.get("orderStatus"))) {
+            throw new IllegalStateException("배송 완료 상태의 주문만 반품 완료 처리할 수 있습니다.");
+        }
 
         // 2. PG 결제 취소 및 결제 정보 가져오기
+        Map<String, Object> refundAccount = new HashMap<>();
+        refundAccount.put("bank", map.get("refundBankCode"));
+        refundAccount.put("accountNumber", map.get("refundAccountNumber"));
+        refundAccount.put("holderName", map.get("refundHolderName"));
         Payment payment = paymentService.cancelPaymentByOrderId(
-                orderId, "반품 완료 환불");
+                orderId, "반품 완료 환불", refundAccount);
 
         if (payment == null) {
             throw new IllegalStateException("결제 정보를 찾을 수 없습니다.");
         }
 
         map.put("refundMethod", payment.getPaymentMethod());
+        map.put("refundStatus", "COMPLETED");
+        map.put("refundContent", "반품 완료 및 환불 처리");
 
         // 3. 반품 정보 등록
         int returnResult = orderMapper.insertReturn(map);

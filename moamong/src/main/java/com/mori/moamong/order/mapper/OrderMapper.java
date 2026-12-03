@@ -51,6 +51,15 @@ public interface OrderMapper {
     // 주문 단건 조회 (본인 주문인지 확인용)
     HashMap<String, Object> selectOrderOne(@Param("orderId") Long orderId, @Param("memberId") Long memberId);
 
+    HashMap<String, Object> selectOrderForUpdate(@Param("orderId") Long orderId,
+            @Param("memberId") Long memberId);
+
+    HashMap<String, Object> selectOrderForToss(@Param("orderNumber") String orderNumber,
+            @Param("memberId") Long memberId);
+
+    int updateOrderStatusIfCurrent(@Param("orderId") Long orderId,
+            @Param("currentStatus") String currentStatus, @Param("orderStatus") String orderStatus);
+
     // 주문 1건에 포함된 상품 항목 목록 조회
     List<HashMap<String, Object>> selectOrderItems(Long orderId);
 

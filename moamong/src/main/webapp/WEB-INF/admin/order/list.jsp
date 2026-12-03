@@ -318,6 +318,30 @@
                                                     </textarea>
                                                 </div>
 
+                                                <div v-if="selectedReturnOrder.paymentProvider === 'TOSS' && selectedReturnOrder.paymentStatus === 'DONE'">
+                                                    <label>가상계좌 환불 은행</label>
+                                                    <select v-model="refundBankCode">
+                                                        <option value="">환불받을 은행 선택</option>
+                                                        <option value="39">경남은행</option>
+                                                        <option value="34">광주은행</option>
+                                                        <option value="06">KB국민은행</option>
+                                                        <option value="03">IBK기업은행</option>
+                                                        <option value="11">NH농협은행</option>
+                                                        <option value="31">iM뱅크(대구)</option>
+                                                        <option value="32">부산은행</option>
+                                                        <option value="07">Sh수협은행</option>
+                                                        <option value="88">신한은행</option>
+                                                        <option value="20">우리은행</option>
+                                                        <option value="71">우체국예금보험</option>
+                                                        <option value="37">전북은행</option>
+                                                        <option value="81">하나은행</option>
+                                                    </select>
+                                                    <label>환불 계좌번호</label>
+                                                    <input type="text" v-model.trim="refundAccountNumber" maxlength="20" inputmode="numeric" placeholder="숫자만 입력">
+                                                    <label>예금주</label>
+                                                    <input type="text" v-model.trim="refundHolderName" maxlength="60" placeholder="예금주">
+                                                </div>
+
                                             </div>
 
                                             <div class="shipment-modal-buttons">
@@ -417,6 +441,9 @@
                     showReturnModal: false,
                     // 반품 내용
                     returnContent: "",
+                    refundBankCode: "",
+                    refundAccountNumber: "",
+                    refundHolderName: "",
 
                 };
 
@@ -595,6 +622,7 @@
 
                     const statusMap = {
 
+                        PAYMENT_PENDING: "결제 대기",
                         PAID: "결제 완료",
                         PREPARING: "상품 준비 중",
                         CANCEL_REQUESTED: "취소 승인 대기",
@@ -614,6 +642,7 @@
 
                     const statusMap = {
 
+                        PAYMENT_PENDING: "payment_pending",
                         PAID: "paid",
                         PREPARING: "preparing",
                         CANCEL_REQUESTED: "cancel_requested",
@@ -830,6 +859,9 @@
 
                     this.selectedReturnOrder = order;
                     this.returnContent = "";
+                    this.refundBankCode = "";
+                    this.refundAccountNumber = "";
+                    this.refundHolderName = "";
                     this.showReturnModal = true;
 
                 },
@@ -849,6 +881,16 @@
                         return;
                     }
 
+                    if (self.selectedReturnOrder.paymentProvider === "TOSS"
+                            && self.selectedReturnOrder.paymentStatus === "DONE"
+                            && (!/^[0-9]{2,3}$/.test(self.refundBankCode)
+                                || !/^[0-9]{1,20}$/.test(self.refundAccountNumber)
+                                || !self.refundHolderName.trim()
+                                || self.refundHolderName.trim().length > 60)) {
+                        alert("은행 코드, 숫자 계좌번호, 예금주를 입력해 주세요.");
+                        return;
+                    }
+
                     if (!confirm("입력한 내용으로 반품 및 환불을 완료하시겠습니까?")) {
                         return;
                     }
@@ -862,7 +904,10 @@
                         returnReason: "상품 반품",
                         returnContent: self.returnContent,
                         returnQuantity: 0,
-                        refundReason: "상품 반품에 따른 환불"
+                        refundReason: "상품 반품에 따른 환불",
+                        refundBankCode: self.refundBankCode,
+                        refundAccountNumber: self.refundAccountNumber,
+                        refundHolderName: self.refundHolderName
                     };
 
                     $.ajax({

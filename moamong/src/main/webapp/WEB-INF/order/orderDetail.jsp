@@ -80,6 +80,16 @@
 												order.addressDetail }}</td>
 										</tr>
 									</table>
+									<div v-if="payment && payment.paymentProvider === 'TOSS' && payment.paymentStatus === 'WAITING_FOR_DEPOSIT'"
+										style="margin-top:14px; padding:14px; border:1px solid #e6dccf; border-radius:8px; background:#faf7f2;">
+										<strong>가상계좌 입금 대기</strong>
+										<div style="margin-top:8px;">은행: {{ payment.virtualAccountBankName }} ({{ payment.virtualAccountBankCode }})</div>
+										<div>계좌번호: {{ payment.virtualAccountNumber }}</div>
+										<div>예금주: {{ payment.virtualAccountHolderName }}</div>
+										<div>입금 금액: {{ Number(payment.paidAmount).toLocaleString() }}원</div>
+										<div>입금 기한: {{ payment.depositDueAt || '토스페이먼츠 안내 기한' }}</div>
+										<div style="margin-top:6px; color:#9a5b26;">입금이 확인되면 주문 상태가 자동으로 결제 완료로 바뀝니다.</div>
+									</div>
 								</div>
 
 								<!-- 2-1. 카톡/문자용 선물 도착 안내 메시지 자동 생성 & 복사 카드 -->
@@ -147,6 +157,28 @@
 										<textarea v-model="customReason" rows="3" maxlength="200"
 											class="od-custom-reason-textarea" placeholder="취소 사유를 입력해주세요"></textarea>
 									</div>
+									<div v-if="payment && payment.paymentProvider === 'TOSS' && payment.paymentStatus === 'DONE'"
+										class="od-custom-reason-wrap">
+										<p>가상계좌 입금이 완료된 주문은 환불 계좌가 필요합니다.</p>
+						<select v-model="refundBankCode">
+							<option value="">환불받을 은행 선택</option>
+							<option value="39">경남은행</option>
+							<option value="34">광주은행</option>
+							<option value="06">KB국민은행</option>
+							<option value="03">IBK기업은행</option>
+							<option value="11">NH농협은행</option>
+							<option value="31">iM뱅크(대구)</option>
+							<option value="32">부산은행</option>
+							<option value="07">Sh수협은행</option>
+							<option value="88">신한은행</option>
+							<option value="20">우리은행</option>
+							<option value="71">우체국예금보험</option>
+							<option value="37">전북은행</option>
+							<option value="81">하나은행</option>
+						</select>
+										<input v-model.trim="refundAccountNumber" maxlength="20" inputmode="numeric" placeholder="환불 계좌번호 (숫자만)">
+										<input v-model.trim="refundHolderName" maxlength="60" placeholder="예금주">
+									</div>
 									<div class="od-modal-actions">
 										<button class="mp-btn" @click="showCancelModal = false">닫기</button>
 										<button class="mp-btn mp-btn-danger" :disabled="isCanceling"
@@ -180,6 +212,9 @@
 					isCanceling: false,
 					copiedGiftMsg: false,
 					customReason: "",
+								refundBankCode: "",
+								refundAccountNumber: "",
+								refundHolderName: "",
 				};
 			},
 
@@ -236,6 +271,9 @@
 				fnOpenCancelModal() {
 					this.selectedReason = "단순 변심";
 					this.customReason = "";
+						this.refundBankCode = "";
+						this.refundAccountNumber = "";
+						this.refundHolderName = "";
 					this.showCancelModal = true;
 				},
 				fnConfirmCancel() {
@@ -243,11 +281,25 @@
 					let self = this;
 					let reason = this.selectedReason === "기타 (직접 입력)" ? ("기타: " + this.customReason.trim()) : this.selectedReason;
 					if (this.selectedReason === "기타 (직접 입력)" && !this.customReason.trim()) {alert("취소 사유를 입력해주세요."); return;}
+					if (this.payment && this.payment.paymentProvider === "TOSS" && this.payment.paymentStatus === "DONE"
+							&& (!/^[0-9]{2,3}$/.test(this.refundBankCode)
+								|| !/^[0-9]{1,20}$/.test(this.refundAccountNumber)
+								|| !this.refundHolderName.trim()
+								|| this.refundHolderName.trim().length > 60)) {
+						alert("은행 코드, 숫자 계좌번호, 예금주를 입력해주세요.");
+						return;
+					}
 					this.isCanceling = true;
 					$.ajax({
 						url: "/order/cancel.dox",
 						type: "POST",
-						data: {orderId: self.orderId, cancelReason: reason},
+						data: {
+							orderId: self.orderId,
+							cancelReason: reason,
+							refundBankCode: self.refundBankCode,
+							refundAccountNumber: self.refundAccountNumber,
+							refundHolderName: self.refundHolderName
+						},
 						dataType: "json",
 						success: function (data) {
 							alert(data.message);
