@@ -61,12 +61,7 @@
                             <!-- 글쓰기 -->
                             <div class="cm-write">
                                 <div class="cm-write-main">
-                                    <div class="cm-avatar">
-                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                                            <circle cx="12" cy="8" r="4"></circle>
-                                            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"></path>
-                                        </svg>
-                                    </div>
+                                    
                                     <textarea ref="content" v-model="content" rows="2" maxlength="1000"
                                         :placeholder="isLogin ? '오늘은 어떤 소식을 올려볼까요?' : '로그인 후 글을 올릴 수 있어요.'"
                                         :disabled="!isLogin" @input="fnResize"></textarea>
@@ -189,12 +184,6 @@
 
                                 <!-- 작성자 -->
                                 <header class="cm-post-head">
-                                    <div class="cm-avatar">
-                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                                            <circle cx="12" cy="8" r="4"></circle>
-                                            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"></path>
-                                        </svg>
-                                    </div>
                                     <div class="who">
                                         <div class="name">
                                             <strong>{{ p.displayName }}</strong>

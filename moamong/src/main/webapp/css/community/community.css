@@ -206,19 +206,6 @@
     color: var(--cm-mute);
 }
 
-/* 아바타 : 원형 + 링 */
-.cm-avatar {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    color: #fff;
-    background: linear-gradient(145deg, #D9BE92, #B8935F);
-    border-radius: 50%;
-    box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--cm-2);
-}
 
 /* 첨부 이미지 미리보기 */
 .cm-preview {
@@ -551,11 +538,6 @@
     align-items: center;
     gap: 12px;
     margin-bottom: 14px;
-}
-
-.cm-post-head .cm-avatar {
-    width: 42px;
-    height: 42px;
 }
 
 .cm-post-head .who {
@@ -1584,10 +1566,6 @@
     .cm-write {
         padding: 14px 14px 10px;
         border-radius: 18px;
-    }
-
-    .cm-preview {
-        margin-left: 0;
     }
 
     .cm-switch {
