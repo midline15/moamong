@@ -185,7 +185,7 @@
                                 아직 올라온 소식이 없어요.
                             </div>
 
-                            <article class="cm-post" v-for="p in postList" :key="p.postId">
+                            <article class="cm-post" v-for="p in postList" :key="p.postId" :data-post-id="p.postId">
 
                                 <!-- 작성자 -->
                                 <header class="cm-post-head">
@@ -262,7 +262,10 @@
                                                 @click="fnEditSave(p)">저장</button>
                                         </div>
                                     </div>
-                                    <p class="cm-text" v-else>{{ p.postContent }}</p>
+                                    <!-- 변경 -->
+                                    <p class="cm-text" :class="{ clamp: !p.expanded }" v-else>{{ p.postContent }}</p>
+                                    <button type="button" class="cm-text-more" v-if="p.overflow && !p.editing"
+                                        @click="fnToggleText(p, $event)">{{ p.expanded ? '접기' : '더보기' }}</button>
                                     <!-- 첨부된 구매 상품 -->
                                     <div class="cm-products" v-if="p.productList && p.productList.length > 0">
                                         <a class="cm-product" v-for="b in p.productList" :key="b.itemType + b.itemId"
@@ -552,8 +555,11 @@
                                     p.editing = false;      // 수정 중인지
                                     p.editText = "";        // 수정 중인 내용
                                     p.saving = false;       // 수정 저장 중
+                                    p.expanded = false;      // 본문 펼쳐짐 여부
+                                    p.overflow = false;      // 본문이 길어서 더보기 버튼이 필요한지
                                 });
                                 self.postList = self.postList.concat(data.list);
+                                self.$nextTick(self.fnCheckClamp);   // 본문 길이 체크
                                 self.cnt = data.cnt;
                                 self.page++;
                                 // 불러온 글이 전체 개수 도달했거나 빈결과면 마지막
@@ -737,6 +743,8 @@
 
                                 // 수정된 본문 반영
                                 p.postContent = data.postContent;
+                                p.expanded = false;
+                                self.$nextTick(self.fnCheckClamp);
 
                                 // 수정된 해시태그 반영
                                 p.tagList = data.tagList;
@@ -1279,6 +1287,34 @@
                     self.pickedList.push(b);
                 },
 
+
+                // 본문이 접힌 상태에서 실제로 잘렸는지 확인 → 잘렸으면 '더보기' 표시
+                fnCheckClamp: function () {
+                    let self = this;
+                    document.querySelectorAll(".cm-post .cm-text.clamp").forEach(function (el) {
+                        let post = el.closest(".cm-post");
+                        let id = post ? post.getAttribute("data-post-id") : null;
+                        let p = self.postList.find(function (x) { return String(x.postId) == id; });
+                        if (p) p.overflow = el.scrollHeight > el.clientHeight + 1;
+                    });
+                },
+
+                // 더보기 / 접기
+                fnToggleText: function (p, e) {
+                    let self = this;
+                    let post = e.target.closest(".cm-post");
+                    p.expanded = !p.expanded;
+
+                    // 접을 때 글 윗부분이 화면 밖으로 밀려나 있으면 글 시작 위치로 이동
+                    if (!p.expanded) {
+                        self.$nextTick(function () {
+                            if (post && post.getBoundingClientRect().top < 0) {
+                                post.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }
+                        });
+                    }
+                },
+
                 // 커서 위치에 # 넣기
                 fnHash: function () {
                     let self = this;
@@ -1330,6 +1366,12 @@
             mounted() {
                 let self = this;
                 self.fnList();
+                // 창 크기가 바뀌면 '더보기' 필요 여부 다시 계산
+                let resizeTimer = null;
+                window.addEventListener("resize", function () {
+                    clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(self.fnCheckClamp, 200);
+                });
 
                 // 스크롤이 끝에 가까워지면 다음 글 불러오기
                 if ("IntersectionObserver" in window) {

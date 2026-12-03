@@ -1635,3 +1635,36 @@
         animation: none !important;
     }
 }
+
+/* =========================================
+   긴 글 접기 / 더보기
+========================================= */
+
+/* 접힌 상태: 6줄까지만 보이고 나머지는 숨김 */
+.cm-text.clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    overflow: hidden;
+}
+
+/* 더보기 / 접기 버튼 */
+.cm-text-more {
+    display: inline-block;
+    margin: 0 0 8px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    color: var(--cm-4d);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: color 0.18s ease;
+}
+
+.cm-text-more:hover {
+    color: var(--cm-ink);
+    text-decoration: underline;
+}

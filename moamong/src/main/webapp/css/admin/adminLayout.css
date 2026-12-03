@@ -247,3 +247,1214 @@ body {
         padding: 18px 15px 40px;
     }
 }
+
+/* =========================================================
+   관리자 통합 공통 스타일 (admin-common.css)
+   - 기존 페이지 CSS "맨 마지막"에 로드하세요.
+   - 모든 선택자 앞에 .adm-main 을 붙여 개별 CSS보다 우선 적용됩니다.
+   - 색/크기/간격은 아래 변수만 고치면 전체 페이지가 같이 바뀝니다.
+========================================================= */
+:root {
+    /* 색상 */
+    --c-text: #333;
+    --c-text-sub: #777;
+    --c-text-mute: #999;
+    --c-border: #e5e5e5;
+    --c-border-in: #ddd;
+    --c-line: #eee;
+    --c-bg-soft: #fafafa;
+    --c-bg-head: #f5f6f8;
+    --c-primary: #333;
+    --c-primary-hover: #555;
+    --c-point: #98764e;          /* 포인트(활성/포커스) */
+    --c-point-bg: #FBF5EB;
+    --c-danger: #dc3545;
+    --c-danger-hover: #bb2d3b;
+
+    /* 크기 */
+    --radius: 6px;
+    --radius-lg: 8px;
+    --h-input: 40px;
+    --fs-title: 24px;
+    --fs-section: 18px;
+    --fs-base: 14px;
+    --fs-small: 13px;
+    --fs-badge: 12px;
+}
+
+/* ---------- 본문 기본 ---------- */
+.adm-main {
+    font-size: var(--fs-base);
+    color: var(--c-text);
+    line-height: 1.5;
+}
+
+/* 페이지 안쪽 래퍼가 또 padding 주던 것 제거 (adm-main이 이미 여백 보유) */
+.adm-main .admin-product,
+.adm-main .admin-package,
+.adm-main .admin-package-add,
+.adm-main .order-content,
+.adm-main .event-wrap {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* ---------- 페이지 제목 ---------- */
+.adm-main .page-header,
+.adm-main .page-title,
+.adm-main .event-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.adm-main .page-header h2,
+.adm-main .page-title h2,
+.adm-main .page-title h3,
+.adm-main .event-header h2,
+.adm-main .order-content > h2,
+.adm-main .admin-product > h2,
+.adm-main .admin-package > h2 {
+    margin: 0 0 6px;
+    font-size: var(--fs-title);
+    font-weight: 700;
+    color: var(--c-text);
+}
+
+.adm-main .page-header p,
+.adm-main .page-title p {
+    margin: 0;
+    color: var(--c-text-mute);
+    font-size: var(--fs-base);
+}
+
+/* ---------- 카드(박스) 공통 ---------- */
+.adm-main .form-container,
+.adm-main .form-section,
+.adm-main .member-search,
+.adm-main .member-list,
+.adm-main .review-search,
+.adm-main .review-list,
+.adm-main .history-area,
+.adm-main .detail-info-box,
+.adm-main .manage-box,
+.adm-main .chart-section,
+.adm-main .period-search,
+.adm-main .table-section,
+.adm-main .table-wrap {
+    background: #fff;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    box-shadow: none;
+}
+
+.adm-main .form-container,
+.adm-main .form-section,
+.adm-main .member-search,
+.adm-main .review-search,
+.adm-main .review-list,
+.adm-main .history-area,
+.adm-main .detail-info-box,
+.adm-main .manage-box {
+    padding: 25px;
+}
+
+.adm-main .form-section {
+    margin-bottom: 25px;
+}
+
+/* form-container 안의 form-section은 박스 중첩 없이 구분선만 */
+.adm-main .form-container .form-section {
+    padding: 0 0 30px;
+    margin-bottom: 30px;
+    border: 0;
+    border-bottom: 1px solid var(--c-line);
+    border-radius: 0;
+}
+
+/* ---------- 섹션/카드 제목 ---------- */
+.adm-main .form-section h3,
+.adm-main .member-search h3,
+.adm-main .review-search h3,
+.adm-main .list-header h3,
+.adm-main .history-area h3,
+.adm-main .detail-info-box h3,
+.adm-main .manage-box h3,
+.adm-main .order-list-header h3 {
+    margin: 0 0 22px;
+    padding: 0;
+    border: 0;
+    font-size: var(--fs-section);
+    font-weight: 700;
+    color: var(--c-text);
+}
+
+.adm-main .form-section h3 {
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--c-line);
+}
+
+/* ---------- 폼 ---------- */
+.adm-main .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 22px;
+}
+
+.adm-main .form-group:last-child {
+    margin-bottom: 0;
+}
+
+.adm-main .form-group label,
+.adm-main .form-row > label,
+.adm-main .form-row label,
+.adm-main .search-item label,
+.adm-main .detail-item label,
+.adm-main .modal-item label {
+    font-size: var(--fs-base);
+    font-weight: 600;
+    color: #444;
+}
+
+.adm-main .form-group label span {
+    color: #e05252;
+}
+
+/* 입력창 전부 같은 모양 */
+.adm-main input[type="text"],
+.adm-main input[type="number"],
+.adm-main input[type="date"],
+.adm-main input[type="password"],
+.adm-main input[type="email"],
+.adm-main input:not([type]),
+.adm-main select,
+.adm-main textarea {
+    width: 100%;
+    height: var(--h-input);
+    padding: 0 12px;
+    border: 1px solid var(--c-border-in);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--c-text);
+    font-family: inherit;
+    font-size: var(--fs-base);
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.adm-main textarea {
+    height: auto;
+    min-height: 110px;
+    padding: 10px 12px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.adm-main input:hover,
+.adm-main select:hover,
+.adm-main textarea:hover {
+    border-color: #bbb;
+}
+
+.adm-main input:focus,
+.adm-main select:focus,
+.adm-main textarea:focus {
+    border-color: var(--c-point);
+    box-shadow: 0 0 0 2px rgba(152, 118, 78, 0.12);
+}
+
+.adm-main input[type="file"] {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    font-size: var(--fs-small);
+    box-shadow: none;
+}
+
+.adm-main input[type="checkbox"],
+.adm-main input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    cursor: pointer;
+    accent-color: var(--c-primary);
+}
+
+.adm-main input:disabled,
+.adm-main select:disabled,
+.adm-main textarea:disabled {
+    background: #f3f3f3;
+    color: #999;
+    cursor: not-allowed;
+}
+
+.adm-main .help-text,
+.adm-main .image-guide {
+    margin: 10px 0;
+    color: var(--c-text-mute);
+    font-size: var(--fs-small);
+}
+
+/* 가로형 폼 행(패키지 등) */
+.adm-main .form-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 18px;
+}
+
+.adm-main .form-row > label {
+    width: 130px;
+    min-width: 130px;
+    padding-top: 11px;
+    margin: 0;
+}
+
+/* ---------- 버튼 ---------- */
+.adm-main button,
+.adm-main .btn,
+.adm-main a.btn-primary {
+    font-family: inherit;
+    font-size: var(--fs-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+/* 기본(진한) 버튼 */
+.adm-main .btn-primary,
+.adm-main .btn-submit,
+.adm-main .btn-add,
+.adm-main .btn-search,
+.adm-main .btn-save,
+.adm-main .btn-confirm,
+.adm-main .btn-dark,
+.adm-main .btn-back,
+.adm-main .btn-return,
+.adm-main .btn-profile-edit,
+.adm-main .event-btn,
+.adm-main .order-search button {
+    min-height: 38px;
+    padding: 0 18px;
+    border: 1px solid var(--c-primary) !important;
+    border-radius: var(--radius);
+    background: var(--c-primary) !important;
+    color: #fff !important;
+}
+
+.adm-main .btn-primary:hover:not(:disabled),
+.adm-main .btn-submit:hover:not(:disabled),
+.adm-main .btn-add:hover:not(:disabled),
+.adm-main .btn-search:hover:not(:disabled),
+.adm-main .btn-save:hover:not(:disabled),
+.adm-main .btn-confirm:hover:not(:disabled),
+.adm-main .btn-dark:hover:not(:disabled),
+.adm-main .btn-back:hover:not(:disabled),
+.adm-main .btn-return:hover:not(:disabled),
+.adm-main .btn-profile-edit:hover:not(:disabled),
+.adm-main .event-btn:hover:not(:disabled) {
+    background: var(--c-primary-hover) !important;
+    border-color: var(--c-primary-hover) !important;
+}
+
+/* 보조(연한) 버튼 */
+.adm-main .btn-cancel,
+.adm-main .btn-reset,
+.adm-main .btn-gray {
+    min-height: 38px;
+    padding: 0 18px;
+    border: 1px solid var(--c-border-in);
+    border-radius: var(--radius);
+    background: #eee;
+    color: var(--c-text);
+}
+
+.adm-main .btn-cancel:hover:not(:disabled),
+.adm-main .btn-reset:hover:not(:disabled),
+.adm-main .btn-gray:hover:not(:disabled) {
+    background: #ddd;
+}
+
+/* 표 안의 작은 버튼 */
+.adm-main .btn-edit,
+.adm-main .btn-detail,
+.adm-main .btn-delete,
+.adm-main .btn-hide,
+.adm-main .btn-restore,
+.adm-main .btn-remove-screen,
+.adm-main td button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--c-border-in);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--c-text);
+    font-size: var(--fs-badge);
+}
+
+.adm-main .btn-edit:hover,
+.adm-main .btn-detail:hover,
+.adm-main td button:hover {
+    background: var(--c-bg-soft);
+    border-color: #bbb;
+}
+
+/* 삭제/위험 버튼 */
+.adm-main .btn-danger,
+.adm-main .form-remove .btn-cancel {
+    border: 1px solid var(--c-danger);
+    background: var(--c-danger);
+    color: #fff;
+}
+
+.adm-main .btn-danger:hover:not(:disabled),
+.adm-main .form-remove .btn-cancel:hover:not(:disabled) {
+    background: var(--c-danger-hover);
+    border-color: var(--c-danger-hover);
+}
+
+.adm-main .btn-delete:hover {
+    background: #fff1f1;
+    border-color: #f2caca;
+    color: #d9534f;
+}
+
+.adm-main button:disabled,
+.adm-main .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* 하단 버튼 영역 */
+.adm-main .button-area,
+.adm-main .form-actions,
+.adm-main .event-buttons,
+.adm-main .modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 30px;
+}
+
+.adm-main .form-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 30px 0;
+}
+
+.adm-main .form-buttons .form-actions {
+    margin: 0;
+}
+
+.adm-main .detail-footer {
+    display: flex;
+    justify-content: center;
+    padding: 15px 0 30px;
+}
+
+/* ---------- 검색 영역 ---------- */
+.adm-main .search-area,
+.adm-main .order-search {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 18px 20px;
+    margin-bottom: 25px;
+    background: #fff;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+}
+
+.adm-main .search-area input,
+.adm-main .search-area select,
+.adm-main .order-search input,
+.adm-main .order-search select,
+.adm-main .search-box input,
+.adm-main .search-box select {
+    width: auto;
+    height: var(--h-input);
+}
+
+.adm-main .search-area input,
+.adm-main .search-box input {
+    width: 250px;
+    max-width: 100%;
+}
+
+.adm-main .search-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    margin-bottom: 0;
+}
+
+.adm-main .search-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.adm-main .search-item input,
+.adm-main .search-item select {
+    width: 100%;
+}
+
+.adm-main .search-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.adm-main .search-buttons button {
+    width: auto;
+    height: 38px;
+    min-width: 90px;
+}
+
+/* ---------- 통계 / 요약 카드 ---------- */
+.adm-main .member-stats,
+.adm-main .review-stats,
+.adm-main .order-stats,
+.adm-main .statistics-summary,
+.adm-main .summary,
+.adm-main .stats-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.adm-main .summary,
+.adm-main .stats-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.adm-main .stats-card,
+.adm-main .summary-item,
+.adm-main .summary-card,
+.adm-main .order-stat {
+    min-height: 0;
+    padding: 20px 22px;
+    background: #fff;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    box-shadow: none;
+}
+
+.adm-main .stats-title,
+.adm-main .summary-label,
+.adm-main .summary-item span,
+.adm-main .stats-card p,
+.adm-main .order-stat .stat-title {
+    display: block;
+    margin: 0 0 10px;
+    color: var(--c-text-sub);
+    font-size: var(--fs-base);
+    font-weight: 500;
+}
+
+.adm-main .stats-value,
+.adm-main .stats-value strong,
+.adm-main .summary-card strong,
+.adm-main .summary-item strong,
+.adm-main .stats-card strong,
+.adm-main .order-stat .stat-count {
+    color: var(--c-text);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.adm-main .stats-value span {
+    margin-left: 3px;
+    color: var(--c-text-mute);
+    font-size: var(--fs-small);
+    font-weight: 400;
+}
+
+.adm-main .order-stat:hover,
+.adm-main .summary-card:hover {
+    border-color: var(--c-point);
+    transform: translateY(-2px);
+}
+
+.adm-main .order-stat.active {
+    border: 1px solid var(--c-point);
+    background: var(--c-point-bg);
+}
+
+/* ---------- 목록 헤더 ---------- */
+.adm-main .list-header,
+.adm-main .order-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.adm-main .member-list .list-header {
+    padding: 20px 20px 5px;
+}
+
+.adm-main .list-header h3,
+.adm-main .order-list-header h3 {
+    margin: 0;
+}
+
+.adm-main .list-count,
+.adm-main .list-header span,
+.adm-main .list-footer {
+    color: var(--c-text-sub);
+    font-size: var(--fs-small);
+}
+
+/* ---------- 테이블 (모든 목록 동일) ---------- */
+.adm-main table,
+.adm-main .package-table,
+.adm-main .product-table,
+.adm-main .order-table,
+.adm-main .member-table,
+.adm-main .review-table,
+.adm-main .statistics-table,
+.adm-main .event-table,
+.adm-main .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: var(--fs-base);
+}
+
+.adm-main table th {
+    padding: 14px 10px;
+    background: var(--c-bg-head);
+    border-top: 1px solid var(--c-border-in);
+    border-bottom: 1px solid var(--c-border-in);
+    color: #444;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.adm-main table td {
+    padding: 14px 10px;
+    border-bottom: 1px solid var(--c-line);
+    color: #444;
+    font-size: var(--fs-base);
+    text-align: center;
+    vertical-align: middle;
+}
+
+.adm-main table tbody tr:hover {
+    background: var(--c-bg-soft);
+}
+
+.adm-main table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.adm-main .member-info strong,
+.adm-main .product-name,
+.adm-main .coupon-name {
+    color: var(--c-text);
+    font-weight: 600;
+}
+
+.adm-main .member-info span {
+    font-size: var(--fs-badge);
+    color: var(--c-text-mute);
+}
+
+.adm-main .empty-list,
+.adm-main .empty,
+.adm-main .history-table td[colspan] {
+    padding: 50px 0 !important;
+    color: var(--c-text-mute);
+    text-align: center;
+}
+
+/* 가로 스크롤 래퍼 */
+.adm-main .table-container,
+.adm-main .table-wrap,
+.adm-main .order-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* 썸네일 */
+.adm-main .thumbnail,
+.adm-main .product-thumb,
+.adm-main .event-thumb {
+    object-fit: cover;
+    border-radius: 5px;
+    border: 1px solid var(--c-line);
+}
+
+.adm-main .thumbnail,
+.adm-main .no-image,
+.adm-main .product-thumb {
+    width: 55px;
+    height: 55px;
+}
+
+.adm-main .no-image {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f1f1;
+    border-radius: 5px;
+    color: var(--c-text-mute);
+    font-size: 11px;
+}
+
+/* ---------- 뱃지 (상태/등급/유형 전부 같은 크기) ---------- */
+.adm-main .status,
+.adm-main .status-badge,
+.adm-main .grade-badge,
+.adm-main .type-badge,
+.adm-main .order-status {
+    display: inline-block;
+    min-width: 52px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: #f1f1f1;
+    color: #666;
+    font-size: var(--fs-badge);
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* 초록: 정상/판매중/활성 */
+.adm-main .status-selling,
+.adm-main .status-badge.normal { background: #e2f5e9; color: #218348; }
+/* 주황/노랑: 품절/정지/휴면 */
+.adm-main .status-soldout,
+.adm-main .status-badge.suspended,
+.adm-main .status-badge.inactive { background: #fff2cc; color: #a66b00; }
+/* 빨강: 탈퇴 */
+.adm-main .status-badge.withdrawn { background: #ffe5e5; color: #dc2626; }
+/* 회색: 중지/숨김/삭제 */
+.adm-main .status-stop,
+.adm-main .status-hidden,
+.adm-main .status-badge.hidden,
+.adm-main .status-badge.deleted { background: #eee; color: #777; }
+/* 파랑: 리뷰 노출 */
+.adm-main .status-badge.active { background: #e1eaf4; color: #4b6f96; }
+
+/* 등급 */
+.adm-main .grade-badge.vip    { background: #eee5ff; color: #7138c8; }
+.adm-main .grade-badge.gold   { background: #fff2cc; color: #a87900; }
+.adm-main .grade-badge.silver { background: #e9ecef; color: #606870; }
+.adm-main .grade-badge.bronze { background: #f0e7d9; color: #8b6840; }
+
+/* 할인 유형 */
+.adm-main .type-badge.fixed { background: #e8f1ff; color: #2863b5; }
+.adm-main .type-badge.rate  { background: #fff0e8; color: #c56a2b; }
+
+/* ---------- 페이지네이션 (전 페이지 동일) ---------- */
+.adm-main .pagination,
+.adm-main .event-pagination,
+.adm-main .sales-pagination-inner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 25px 0 0;
+    padding: 0;
+}
+
+.adm-main .pagination button,
+.adm-main .event-pagination button,
+.adm-main .sales-page-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--c-border-in);
+    border-radius: var(--radius);
+    background: #fff;
+    color: #555;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.adm-main .pagination button:hover:not(:disabled),
+.adm-main .event-pagination button:hover:not(:disabled),
+.adm-main .sales-page-btn:hover:not(:disabled) {
+    background: #f5f5f5;
+    border-color: #aaa;
+}
+
+.adm-main .pagination button.active,
+.adm-main .event-pagination button.active,
+.adm-main .sales-page-btn.active {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: #fff;
+    font-weight: 700;
+}
+
+.adm-main .pagination button:disabled,
+.adm-main .sales-page-btn:disabled {
+    background: #f5f5f5;
+    border-color: var(--c-line);
+    color: #bbb;
+    opacity: 1;
+}
+
+/* ---------- 탭 / 기간버튼 / 필터 ---------- */
+.adm-main .statistics-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 25px;
+    border-bottom: 1px solid var(--c-border-in);
+}
+
+.adm-main .statistics-tab {
+    padding: 12px 22px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--c-text-sub);
+    font-size: var(--fs-base);
+    font-weight: 700;
+}
+
+.adm-main .statistics-tab.active {
+    color: var(--c-point);
+    border-bottom-color: var(--c-point);
+}
+
+.adm-main .period-btn,
+.adm-main .event-filter button {
+    height: 36px;
+    padding: 0 15px;
+    border: 1px solid var(--c-border-in);
+    border-radius: var(--radius);
+    background: #fff;
+    color: #444;
+    font-size: var(--fs-small);
+}
+
+.adm-main .period-btn.active,
+.adm-main .event-filter button.active {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: #fff;
+}
+
+.adm-main .event-filter {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+/* ---------- 모달 ---------- */
+.adm-main .modal-overlay,
+.adm-main .modal-background {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.adm-main .manage-modal,
+.adm-main .product-modal {
+    width: 100%;
+    max-width: 430px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 25px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
+}
+
+.adm-main .product-modal {
+    max-width: 850px;
+}
+
+/* ---------- 상세 정보 ---------- */
+.adm-main .detail-group,
+.adm-main .detail-info-area,
+.adm-main .member-manage-area {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.adm-main .detail-value {
+    min-height: var(--h-input);
+    padding: 11px 12px;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius);
+    background: var(--c-bg-soft);
+}
+
+.adm-main .info-row,
+.adm-main .manage-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--c-line);
+    font-size: var(--fs-base);
+}
+
+.adm-main .info-row span,
+.adm-main .manage-row span {
+    color: var(--c-text-mute);
+}
+
+.adm-main .info-row strong,
+.adm-main .manage-row strong {
+    color: var(--c-text);
+    text-align: right;
+}
+
+/* ---------- 이미지 카드 ---------- */
+.adm-main .image-item {
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius);
+    background: var(--c-bg-soft);
+}
+
+.adm-main .image-item img {
+    border: 1px solid var(--c-line);
+    border-radius: 5px;
+    background: #fff;
+    object-fit: contain;
+}
+
+/* ---------- 반응형 ---------- */
+@media (max-width: 1100px) {
+    .adm-main .member-stats,
+    .adm-main .review-stats,
+    .adm-main .order-stats,
+    .adm-main .statistics-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .adm-main .review-search,
+    .adm-main .review-list,
+    .adm-main .history-area {
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .adm-main .form-container,
+    .adm-main .form-section {
+        padding: 18px;
+    }
+
+    .adm-main .form-row {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .adm-main .form-row > label {
+        width: auto;
+        min-width: 0;
+        padding-top: 0;
+    }
+
+    .adm-main .search-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .adm-main .summary,
+    .adm-main .stats-group,
+    .adm-main .detail-group,
+    .adm-main .detail-info-area,
+    .adm-main .member-manage-area {
+        grid-template-columns: 1fr;
+    }
+
+    .adm-main .form-actions,
+    .adm-main .button-area {
+        flex-direction: column;
+    }
+
+    .adm-main .form-actions button,
+    .adm-main .button-area button {
+        width: 100%;
+    }
+
+    .adm-main .package-table,
+    .adm-main .product-table,
+    .adm-main .order-table,
+    .adm-main .review-table {
+        min-width: 900px;
+    }
+}
+
+@media (max-width: 600px) {
+    .adm-main .member-stats,
+    .adm-main .review-stats,
+    .adm-main .order-stats,
+    .adm-main .statistics-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================
+   운영정책 관리 페이지 (adminLayout.css 맨 아래에 추가)
+========================================= */
+
+/* 제목 */
+.adm-main .policy-container h2 {
+    margin: 0 0 25px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #333;
+}
+
+/* 상단 탭 */
+.adm-main .policy-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 25px;
+}
+
+.adm-main .policy-tab {
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    color: #444;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.adm-main .policy-tab:hover {
+    background: #fafafa;
+    border-color: #bbb;
+}
+
+.adm-main .policy-tab.active {
+    background: #333;
+    border-color: #333;
+    color: #fff;
+}
+
+/* 내용 박스 */
+.adm-main .policy-box {
+    padding: 25px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+}
+
+.adm-main .policy-box h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #333;
+}
+
+.adm-main .policy-description {
+    margin: 0 0 25px;
+    color: #999;
+    font-size: 14px;
+}
+
+/* 입력 폼 */
+.adm-main .policy-form {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.adm-main .policy-form label {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #444;
+}
+
+.adm-main .policy-form input,
+.adm-main .policy-form select {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-family: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.adm-main .policy-form textarea {
+    width: 100%;
+    min-height: 300px;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+    box-sizing: border-box;
+    outline: none;
+    resize: vertical;
+}
+
+.adm-main .policy-form input:focus,
+.adm-main .policy-form select:focus,
+.adm-main .policy-form textarea:focus {
+    border-color: #98764e;
+    box-shadow: 0 0 0 2px rgba(152, 118, 78, 0.12);
+}
+
+.adm-main .policy-form input:disabled {
+    background: #f3f3f3;
+    color: #999;
+    cursor: not-allowed;
+}
+
+/* 버튼 */
+.adm-main .policy-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+.adm-main .policy-save,
+.adm-main .hours-save {
+    min-height: 38px;
+    padding: 0 22px;
+    border: 1px solid #333;
+    border-radius: 6px;
+    background: #333;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.adm-main .hours-save {
+    align-self: flex-end;
+    margin-top: 20px;
+}
+
+.adm-main .policy-save:hover,
+.adm-main .hours-save:hover {
+    background: #555;
+    border-color: #555;
+}
+
+/* 안내 문구 */
+.adm-main .policy-message {
+    margin-top: 15px;
+    color: #555;
+    font-size: 14px;
+}
+
+.adm-main .hours-guide {
+    margin: 15px 0 0;
+    color: #999;
+    font-size: 13px;
+}
+
+.adm-main .hours-edit-title {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #333;
+}
+
+/* 운영 시간 표 */
+#hoursTable {
+    width: 100%;
+    margin-top: 25px;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 14px;
+}
+
+#hoursTable th {
+    padding: 14px 10px;
+    background: #f5f6f8;
+    border: 0;
+    border-top: 1px solid #ddd;
+    border-bottom: 1px solid #ddd;
+    color: #444;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+#hoursTable td {
+    padding: 14px 10px;
+    border: 0;
+    border-bottom: 1px solid #eee;
+    color: #444;
+    vertical-align: middle;
+}
+
+#hoursTable tbody tr:hover {
+    background: #fafafa;
+}
+
+#hoursTable tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* 운영중 / 휴무 (td 자체에 클래스가 붙어 있어서 글자색만 처리) */
+#hoursTable td.open {
+    color: #218348;
+    font-weight: 700;
+}
+
+#hoursTable td.closed {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+    .adm-main .policy-box {
+        padding: 18px;
+    }
+
+    .adm-main .hours-save {
+        align-self: stretch;
+    }
+}

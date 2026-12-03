@@ -1,0 +1,64 @@
+/* ==========================================
+   고객센터 운영 시간 테이블
+   ========================================== */
+
+#hoursTable {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 14px;
+}
+
+#hoursTable th {
+    padding: 14px 10px;
+    background-color: #f5f6f8;
+    border-top: 1px solid #ddd;
+    border-bottom: 1px solid #ddd;
+    border-left: 0;
+    border-right: 0;
+    color: #444;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+#hoursTable td {
+    padding: 14px 10px;
+    border: 0;
+    border-bottom: 1px solid #eee;
+    color: #444;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+#hoursTable tbody tr:hover {
+    background-color: #fafafa;
+}
+
+#hoursTable tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* 운영 상태 색상 (뱃지 스타일) */
+
+#hoursTable .open,
+#hoursTable .closed {
+    display: inline-block;
+    min-width: 52px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+#hoursTable .open {
+    background: #e2f5e9;
+    color: #218348;
+}
+
+#hoursTable .closed {
+    background: #ffe5e5;
+    color: #dc2626;
+}
