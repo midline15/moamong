@@ -13,7 +13,7 @@
         <script src="/js/page-change.js"></script>
 
         <link rel="stylesheet" href="/css/admin/adminLayout.css">
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/order/list.css">
+        <link rel="stylesheet" href="/css/admin/order/list.css">
 
         <link rel="icon"
             href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23E76F8A'/%3E%3Ctext x='50' y='72' font-size='70' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
@@ -160,7 +160,12 @@
                                                             v-model="selectedOrderIds" :value="order.orderId">
                                                     </td>
 
-                                                    <td>{{ order.orderNumber }}</td>
+                                                    <td>
+                                                        <a :href="'/admin/order/detail.do?orderId=' + order.orderId"
+                                                            class="order-detail-link">
+                                                            {{ order.orderNumber }}
+                                                        </a>
+                                                    </td>
 
                                                     <td>{{ order.recipientName }}</td>
 
@@ -318,7 +323,8 @@
                                                     </textarea>
                                                 </div>
 
-                                                <div v-if="selectedReturnOrder.paymentProvider === 'TOSS' && selectedReturnOrder.paymentStatus === 'DONE'">
+                                                <div
+                                                    v-if="selectedReturnOrder.paymentProvider === 'TOSS' && selectedReturnOrder.paymentStatus === 'DONE'">
                                                     <label>가상계좌 환불 은행</label>
                                                     <select v-model="refundBankCode">
                                                         <option value="">환불받을 은행 선택</option>
@@ -337,9 +343,11 @@
                                                         <option value="81">하나은행</option>
                                                     </select>
                                                     <label>환불 계좌번호</label>
-                                                    <input type="text" v-model.trim="refundAccountNumber" maxlength="20" inputmode="numeric" placeholder="숫자만 입력">
+                                                    <input type="text" v-model.trim="refundAccountNumber" maxlength="20"
+                                                        inputmode="numeric" placeholder="숫자만 입력">
                                                     <label>예금주</label>
-                                                    <input type="text" v-model.trim="refundHolderName" maxlength="60" placeholder="예금주">
+                                                    <input type="text" v-model.trim="refundHolderName" maxlength="60"
+                                                        placeholder="예금주">
                                                 </div>
 
                                             </div>
@@ -882,11 +890,11 @@
                     }
 
                     if (self.selectedReturnOrder.paymentProvider === "TOSS"
-                            && self.selectedReturnOrder.paymentStatus === "DONE"
-                            && (!/^[0-9]{2,3}$/.test(self.refundBankCode)
-                                || !/^[0-9]{1,20}$/.test(self.refundAccountNumber)
-                                || !self.refundHolderName.trim()
-                                || self.refundHolderName.trim().length > 60)) {
+                        && self.selectedReturnOrder.paymentStatus === "DONE"
+                        && (!/^[0-9]{2,3}$/.test(self.refundBankCode)
+                            || !/^[0-9]{1,20}$/.test(self.refundAccountNumber)
+                            || !self.refundHolderName.trim()
+                            || self.refundHolderName.trim().length > 60)) {
                         alert("은행 코드, 숫자 계좌번호, 예금주를 입력해 주세요.");
                         return;
                     }

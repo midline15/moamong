@@ -1474,4 +1474,47 @@ public class OrderService {
     public OrderStats getAdminOrderStats() {
         return orderMapper.selectAdminOrderStats();
     }
+
+    // 관리자 주문 상세 조회
+    public HashMap<String, Object> getAdminOrderDetail(Long orderId) {
+
+        HashMap<String, Object> result = new HashMap<>();
+
+        HashMap<String, Object> order = orderMapper.selectAdminOrderOne(orderId);
+
+        if (order == null) {
+            result.put("result", "fail");
+            result.put("message", "존재하지 않는 주문입니다.");
+            return result;
+        }
+
+        // 주문 상품 및 패키지 구성품
+        result.put("orderItemList", loadOrderItemsWithSnapshots(orderId));
+
+        // 결제 정보
+        result.put("payment", orderMapper.selectOrderPayment(orderId));
+
+        // 배송 정보
+        HashMap<String, Object> shipment = orderMapper.selectAdminShipment(orderId);
+
+        result.put("shipment", shipment);
+
+        // 배송 이력
+        if (shipment != null) {
+            result.put("shipmentHistoryList",
+                    orderMapper.selectAdminShipmentHistory(
+                            (Long) shipment.get("shipmentId")));
+        } else {
+            result.put("shipmentHistoryList", List.of());
+        }
+
+        // 반품 및 환불 정보
+        result.put("returnList", orderMapper.selectAdminReturnList(orderId));
+        result.put("refundList", orderMapper.selectAdminRefundList(orderId));
+
+        result.put("result", "success");
+        result.put("order", order);
+
+        return result;
+    }
 }

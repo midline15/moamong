@@ -406,6 +406,16 @@
     cursor: not-allowed;
 }
 
+.order-detail-link {
+    color: #E76F8A;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.order-detail-link:hover {
+    text-decoration: underline;
+}
+
 /* =========================================================
    반응형
 ========================================================= */

@@ -367,6 +367,25 @@ public class OrderController {
         return result;
     }
 
+    // 관리자 주문 상세 데이터 조회
+    @RequestMapping(value = "/admin/order/detail.dox", method = RequestMethod.POST)
+    @ResponseBody
+    public HashMap<String, Object> adminOrderDetail(
+            @RequestParam("orderId") Long orderId,
+            HttpSession session) {
+
+        HashMap<String, Object> result = new HashMap<>();
+
+        if (session.getAttribute("sessionId") == null
+                || !"ADMIN".equals(session.getAttribute("sessionRole"))) {
+            result.put("result", "fail");
+            result.put("message", "관리자 권한이 필요합니다.");
+            return result;
+        }
+
+        return orderService.getAdminOrderDetail(orderId);
+    }
+
     // 관리자 주문 상태 변경
     @RequestMapping(value = "/admin/order/updateStatus.dox", method = RequestMethod.POST)
     @ResponseBody

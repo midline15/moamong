@@ -163,4 +163,19 @@ public interface OrderMapper {
     // 취소 요청 상태 및 관리자 처리 정보 수정
     int updateOrderCancelStatus(HashMap<String, Object> map);
 
+    // 관리자 주문 상세 조회
+    HashMap<String, Object> selectAdminOrderOne(Long orderId);
+
+    // 관리자 배송 정보 조회
+    HashMap<String, Object> selectAdminShipment(Long orderId);
+
+    // 관리자 배송 이력 조회
+    List<HashMap<String, Object>> selectAdminShipmentHistory(Long shipmentId);
+
+    // 관리자 반품 목록 조회
+    List<HashMap<String, Object>> selectAdminReturnList(Long orderId);
+
+    // 관리자 환불 목록 조회
+    List<HashMap<String, Object>> selectAdminRefundList(Long orderId);
+
 }

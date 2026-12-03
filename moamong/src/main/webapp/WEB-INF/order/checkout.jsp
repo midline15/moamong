@@ -482,6 +482,8 @@
 					};
 
 					this.isPaying = true;
+
+                    // 무통장입금
 					if (this.paymentProvider === "TOSS") {
 						if (!"${tossClientKey}" || typeof TossPayments === "undefined") {
 							this.isPaying = false;
@@ -534,55 +536,59 @@
 						});
 						return;
 					}
-
+                    
+                    // PG결제
 					const IMP = window.IMP;
 					IMP.init("${impCode}");
 					const merchantUid = "MOA_" + new Date().getTime();
 
 					IMP.request_pay({
-						pg: "html5_inicis.INIpayTest",
-						channelKey: "${channelKey}",
-						pay_method: "card",
-						merchant_uid: merchantUid,
-						name: orderName,
-						amount: 1, // 실제 금액 테스트 시: this.finalAmount
-						buyer_name: this.delivery.recipientName.trim(),
-						buyer_tel: this.delivery.recipientPhone.trim(),
-						buyer_addr: this.delivery.addressDefault + " " + this.delivery.addressDetail.trim(),
-						buyer_postcode: this.delivery.postalCode
-					}, function (rsp) {
-						if (!rsp.success) {
-							self.isPaying = false;
-							alert("결제가 취소되었거나 실패했습니다.\n(" + (rsp.error_msg || "") + ")");
-							return;
-						}
-						payload.impUid = rsp.imp_uid;
-						payload.payMethod = rsp.pay_method || "CARD";
-						$.ajax({
-							url: "/order/create.dox",
-							type: "POST",
-							contentType: "application/json",
-							data: JSON.stringify(payload),
-							dataType: "json",
-							success: function (data) {
-								if (data.result === "success") {
-									if (self.delivery.deliveryMemo && self.delivery.deliveryMemo.trim()) {
-										const memoKey = "moamong_last_delivery_memo_" + "${sessionScope.sessionId}";
-										localStorage.setItem(memoKey, self.delivery.deliveryMemo.trim());
+                            pg: "html5_inicis.INIpayTest",
+                            channelKey: "${channelKey}",
+                            pay_method: "card",
+                            merchant_uid: merchantUid,
+                            name: orderName,
+                            amount: 1, // 실제 금액 테스트 시: this.finalAmount
+                            buyer_name: this.delivery.recipientName.trim(),
+                            buyer_tel: this.delivery.recipientPhone.trim(),
+                            buyer_addr: this.delivery.addressDefault + " " + this.delivery.addressDetail.trim(),
+                            buyer_postcode: this.delivery.postalCode
+                        }, 
+                        function (rsp) {
+                            if (!rsp.success) {
+                                self.isPaying = false;
+                                alert("결제가 취소되었거나 실패했습니다.\n(" + (rsp.error_msg || "") + ")");
+                                return;
+                            }
+                            console.log(rsp);
+                            payload.impUid = rsp.imp_uid;
+                            payload.payMethod = rsp.pay_method || "CARD";
+                            console.log(payload);
+                            $.ajax({
+                                url: "/order/create.dox",
+                                type: "POST",
+                                contentType: "application/json",
+                                data: JSON.stringify(payload),
+                                dataType: "json",
+                                success: function (data) {
+                                    if (data.result === "success") {
+                                        if (self.delivery.deliveryMemo && self.delivery.deliveryMemo.trim()) {
+                                            const memoKey = "moamong_last_delivery_memo_" + "${sessionScope.sessionId}";
+                                            localStorage.setItem(memoKey, self.delivery.deliveryMemo.trim());
 
-									}
-									alert(data.message + "\n주문번호: " + data.orderNumber);
-									location.href = "/order/list.do";
-								} else {
-									self.isPaying = false;
-									alert(data.message || "주문 처리에 실패했습니다.");
-								}
-							},
-							error: function () {
-								self.isPaying = false;
-								alert("주문 처리 중 오류가 발생했습니다.");
-							}
-						});
+                                        }
+                                        alert(data.message + "\n주문번호: " + data.orderNumber);
+                                        location.href = "/order/list.do";
+                                    } else {
+                                        self.isPaying = false;
+                                        alert(data.message || "주문 처리에 실패했습니다.");
+                                    }
+                                },
+                                error: function () {
+                                    self.isPaying = false;
+                                    alert("주문 처리 중 오류가 발생했습니다.");
+                                }
+                            });
 					});
 
 				}

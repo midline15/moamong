@@ -25,7 +25,7 @@ ngrok config add-authtoken "복사한_토큰"
 그다음 모아몽 앱은 8080 포트에서 실행해 두고, 별도의 PowerShell 창에서 터널을 엽니다.
 ngrok http 8080
 
-ngrok이 표시하는 https://....ngrok-free.app 주소 뒤에 /payment/toss/webhook.dox를 붙여 토스 개발자센터 웹훅 URL로 등록하면 됩니다.
+ngrok이 표시하는 https://....ngrok-free.dev 주소 뒤에 /payment/toss/webhook.dox를 붙여 토스 개발자센터 웹훅 URL로 등록하면 됩니다.
 
 ## 웹훅 등록
 
