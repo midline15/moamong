@@ -395,5 +395,32 @@
         WHERE MG.grade_name = #{gradeName}
     </select>
 
+    <!-- 상품 상세 페이지 - 사용 가능한 회원 쿠폰 조회 -->
+    <select id="selectAvailableProductCouponList"
+            parameterType="hashmap"
+            resultType="com.mori.moamong.dto.Coupon">
 
+        SELECT
+            MC.member_coupon_id,
+            MC.member_id,
+            MC.coupon_id,
+            C.coupon_name,
+            C.discount_type,
+            C.discount_value,
+            C.minimum_order_amount,
+            C.maximum_discount_amount,
+            MC.issued_at,
+            C.valid_from,
+            C.valid_until,
+            MC.coupon_status
+        FROM MEMBER_COUPON MC
+        INNER JOIN COUPON C
+            ON MC.coupon_id = C.coupon_id
+        WHERE MC.member_id = #{memberId}
+        AND MC.coupon_status = 'AVAILABLE'
+        AND (C.valid_from IS NULL OR C.valid_from &lt;= NOW())
+        AND (C.valid_until IS NULL OR C.valid_until &gt;= NOW())
+        ORDER BY MC.issued_at DESC
+
+    </select>
 </mapper>

@@ -150,9 +150,6 @@ public class CouponService {
         return result;
     }
 
-    
-
-
     // 쿠폰 발급
     @Transactional(rollbackFor = Exception.class)
     public HashMap<String, Object> issueCoupon(HashMap<String, Object> map) {
@@ -340,19 +337,12 @@ public class CouponService {
         return result;
     }
 
-
-
-
-
-
-
     // 신규 회원가입 시 자동으로 웰컴쿠폰 발급
     @Transactional(rollbackFor = Exception.class)
     public int issueSignupCoupons(Long memberId) {
 
         // 발급 대상으로 설정된 활성 웰컴쿠폰 조회
-        List<HashMap<String, Object>> couponList =
-                couponMapper.selectSignupCouponList();
+        List<HashMap<String, Object>> couponList = couponMapper.selectSignupCouponList();
 
         if (couponList == null || couponList.isEmpty()) {
             return 0;
@@ -377,11 +367,6 @@ public class CouponService {
 
         return issuedCount;
     }
-
-
-
-
-
 
     // 쿠폰 발급 회원 목록
     public HashMap<String, Object> getIssuedMemberList(HashMap<String, Object> map) {
@@ -433,12 +418,21 @@ public class CouponService {
         return result;
     }
 
-
     // 선택한 회원 등급의 회원 수 조회
     public int getGradeMemberCount(HashMap<String, Object> map) {
         return couponMapper.selectGradeMemberCount(map);
     }
 
+    // 상품 상세 페이지 - 사용 가능한 회원 쿠폰 조회
+    public HashMap<String, Object> getAvailableProductCouponList(HashMap<String, Object> map) {
+        HashMap<String, Object> result = new HashMap<>();
 
+        List<Coupon> list = couponMapper.selectAvailableProductCouponList(map);
+
+        result.put("list", list);
+        result.put("result", "success");
+
+        return result;
+    }
 
 }
