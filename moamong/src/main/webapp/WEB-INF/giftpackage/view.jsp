@@ -21,7 +21,7 @@
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/footer.css">
 
         <!-- 패키지 상세 CSS -->
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/package/view.css">
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/package/view.css?v=2">
 
     </head>
 
@@ -130,6 +130,26 @@
 
                             </div>
 
+                            <!-- 추가 옵션 (포장 / 카드 / 쇼핑백 등 관리자 등록 옵션) -->
+                            <div class="option-area package-option-area" v-if="packageExtras.length > 0">
+
+                                <div class="option-row" v-for="extra in packageExtras" :key="extra.packageExtraId">
+
+                                    <label>{{ extra.extraName }}</label>
+
+                                    <select v-model="selectedPackageExtras[extra.packageExtraId]">
+                                        <option value="">선택 안 함</option>
+
+                                        <option v-for="option in fnExtraOptions(extra.packageExtraId)"
+                                            :key="option.packageExtraOptionId" :value="option.packageExtraOptionId">
+                                            {{ fnExtraOptionText(option) }}
+                                        </option>
+                                    </select>
+
+                                </div>
+
+                            </div>
+
                         </div>
 
                     </section>
@@ -166,31 +186,7 @@
                             </div>
                         </div>
 
-                        <!-- 패키지 추가 옵션 선택 -->
-                        <div class="package-extra-select">
-                            <h3>추가 옵션 선택</h3>
-
-                            <div v-for="extra in packageExtras" :key="extra.packageExtraId">
-                                <label>{{ extra.extraName }}</label>
-
-                                <select v-model="selectedPackageExtras[extra.packageExtraId]">
-                                    <option
-                                        v-for="option in packageExtraOptions.filter(option => option.packageExtraId === extra.packageExtraId)"
-                                        :key="option.packageExtraOptionId" :value="option.packageExtraOptionId">
-
-                                        {{ option.optionName }}
-
-                                        <span v-if="Number(option.additionalPrice) > 0">
-                                            (+{{ Number(option.additionalPrice).toLocaleString() }}원)
-                                        </span>
-
-                                        <span v-else>(추가 금액 없음)</span>
-
-                                    </option>
-                                </select>
-                            </div>
-                        </div>
-
+                        <!-- 구매 상품 -->
                         <div class="purchase-product">
                             <span>
                                 <strong>구매 상품 :</strong>
@@ -204,6 +200,19 @@
 
                                 <button type="button" @click="fnQuantityChange(1)">+</button>
                             </div>
+                        </div>
+
+                        <!-- 선택한 옵션 (별도 박스) -->
+                        <div class="selected-option-box" v-if="packageExtras.length > 0">
+                            <strong>선택한 옵션 :</strong>
+
+                            <ul class="selected-option-list" v-if="selectedExtraList.length > 0">
+                                <li v-for="e in selectedExtraList" :key="e.packageExtraOptionId">
+                                    {{ fnSelectedOptionText(e) }}
+                                </li>
+                            </ul>
+
+                            <span class="selected-option-empty" v-else>선택한 옵션 없음</span>
                         </div>
 
                         <div class="purchase-buttons">
@@ -225,6 +234,11 @@
                             <div>
                                 <strong>배송비 :</strong>
                                 {{ deliveryFee.toLocaleString() }}원(3만원 이상 무료배송)
+                            </div>
+
+                            <div v-if="selectedCouponDiscount > 0">
+                                <strong>쿠폰 할인 :</strong>
+                                <span>-{{ selectedCouponDiscount.toLocaleString() }}원</span>
                             </div>
 
                             <div class="total-price">
@@ -496,7 +510,7 @@
                     // 구성 상품별 선택한 상품 ID
                     selectedPackageItems: {},
 
-                    // 추가 옵션별 선택한 옵션 ID
+                    // 추가 옵션 그룹별 선택한 옵션 ID ("" = 선택 안 함)
                     selectedPackageExtras: {},
 
                     quantity: 1,
@@ -526,84 +540,76 @@
 
             computed: {
 
-                // 패키지 구성 및 추가 옵션을 포함한 상품 금액 (배송비 제외)
-                packageAmount() {
+                // 구성 상품 교체 추가금 (1개 기준)
+                itemOptionUnitPrice() {
+                    let sum = 0;
 
-                    let price = Number(this.info.packagePrice || 0);
-
-                    // 구성 상품 교체 추가 금액
                     this.packageItems.forEach(function (item) {
+                        let selectedProductId = this.selectedPackageItems[item.packageItemId];
 
-                        let selectedProductId =
-                            this.selectedPackageItems[item.packageItemId];
-
-                        let option = this.packageItemOptions.find(function (option) {
-
-                            return option.packageItemId == item.packageItemId
-                                && option.optionProductId == selectedProductId;
-
+                        let option = this.packageItemOptions.find(function (o) {
+                            return o.packageItemId == item.packageItemId
+                                && o.optionProductId == selectedProductId;
                         });
 
                         if (option) {
-                            price += Number(option.additionalPrice || 0);
+                            sum += Number(option.additionalPrice || 0);
                         }
-
                     }, this);
 
-                    // 패키지 추가 옵션 금액
+                    return sum;
+                },
+
+                // 현재 선택된 추가 옵션 목록 (선택 안 함 제외)
+                selectedExtraList() {
+                    let list = [];
+
                     this.packageExtras.forEach(function (extra) {
+                        let optionId = this.selectedPackageExtras[extra.packageExtraId];
 
-                        let selectedOptionId =
-                            this.selectedPackageExtras[extra.packageExtraId];
-
-                        let option = this.packageExtraOptions.find(function (option) {
-
-                            return option.packageExtraOptionId == selectedOptionId;
-
-                        });
-
-                        if (option) {
-                            price += Number(option.additionalPrice || 0);
+                        if (optionId === undefined || optionId === null || optionId === "") {
+                            return;
                         }
 
+                        let option = this.packageExtraOptions.find(function (o) {
+                            return String(o.packageExtraOptionId) === String(optionId);
+                        });
+
+                        if (!option) {
+                            return;
+                        }
+
+                        list.push({
+                            packageExtraId: extra.packageExtraId,
+                            packageExtraOptionId: option.packageExtraOptionId,
+                            extraName: extra.extraName,
+                            optionName: option.optionName,
+                            additionalPrice: Number(option.additionalPrice || 0)
+                        });
                     }, this);
 
-                    return price * this.quantity;
+                    return list;
+                },
+
+                // 추가 옵션 금액 합계 (1개 기준)
+                extraUnitPrice() {
+                    return this.selectedExtraList.reduce(function (sum, e) {
+                        return sum + e.additionalPrice;
+                    }, 0);
+                },
+
+                // 상품 금액 (배송비 제외)
+                packageAmount() {
+                    let unit = Number(this.info.packagePrice || 0)
+                        + this.itemOptionUnitPrice
+                        + this.extraUnitPrice;
+
+                    return unit * this.quantity;
                 },
 
                 // 배송비
                 deliveryFee() {
-                    let price = Number(this.info.packagePrice || 0);
-
-                    // 구성 상품 교체 추가 금액
-                    this.packageItems.forEach(function (item) {
-                        let selectedProductId = this.selectedPackageItems[item.packageItemId];
-
-                        let option = this.packageItemOptions.find(function (option) {
-                            return option.packageItemId == item.packageItemId
-                                && option.optionProductId == selectedProductId;
-                        });
-
-                        if (option) {
-                            price += Number(option.additionalPrice || 0);
-                        }
-                    }, this);
-
-                    // 패키지 추가 옵션 금액
-                    this.packageExtras.forEach(function (extra) {
-                        let selectedOptionId = this.selectedPackageExtras[extra.packageExtraId];
-
-                        let option = this.packageExtraOptions.find(function (option) {
-                            return option.packageExtraOptionId == selectedOptionId;
-                        });
-
-                        if (option) {
-                            price += Number(option.additionalPrice || 0);
-                        }
-                    }, this);
-
-                    // 수량 반영 후 무료배송 여부 판단
-                    return price * this.quantity >= 30000 ? 0 : 3000;
+                    return this.packageAmount >= 30000 ? 0 : 3000;
                 },
 
                 // 등급 이름
@@ -618,6 +624,7 @@
 
                     return gradeNameList[this.info.packageGrade] || "";
                 },
+
                 // 현재 적용된 쿠폰
                 selectedCoupon() {
 
@@ -653,7 +660,62 @@
 
             },
 
+            watch: {
+                // 금액이 바뀌어 선택한 쿠폰이 적용 불가가 되면 다시 고름
+                packageAmount() {
+                    if (this.couponList.length === 0) {
+                        return;
+                    }
+
+                    if (this.selectedCoupon && this.couponDiscount(this.selectedCoupon) > 0) {
+                        return;
+                    }
+
+                    this.fnAutoSelectCoupon();
+                }
+            },
+
             methods: {
+
+                // 옵션 그룹별 선택 항목
+                fnExtraOptions: function (extraId) {
+                    return this.packageExtraOptions.filter(function (o) {
+                        return String(o.packageExtraId) === String(extraId);
+                    });
+                },
+
+                // 옵션 표시 문구 (JSP EL 충돌 방지를 위해 + 연결 사용)
+                fnExtraOptionText: function (option) {
+                    let price = Number(option.additionalPrice || 0);
+
+                    return price > 0
+                        ? option.optionName + " (+" + price.toLocaleString() + "원)"
+                        : option.optionName + " (추가 금액 없음)";
+                },
+
+                // 선택한 옵션 표시 문구 (예: 메시지 카드 (인사 +400원))
+                fnSelectedOptionText: function (e) {
+                    let price = Number(e.additionalPrice || 0);
+
+                    return price > 0
+                        ? e.extraName + " (" + e.optionName + " +" + price.toLocaleString() + "원)"
+                        : e.extraName + " (" + e.optionName + ")";
+                },
+
+                // 필수 옵션 검증
+                fnValidateExtras: function () {
+                    for (let i = 0; i < this.packageExtras.length; i++) {
+                        let extra = this.packageExtras[i];
+
+                        if (Number(extra.isRequired) === 1
+                            && !this.selectedPackageExtras[extra.packageExtraId]) {
+                            alert(extra.extraName + " 옵션을 선택해 주세요.");
+                            return false;
+                        }
+                    }
+
+                    return true;
+                },
 
                 // 패키지 정보 조회
                 fnPackageView: function () {
@@ -676,9 +738,13 @@
                             self.packageItems = data.packageItemList || [];
 
                             // 각 구성 상품의 기본 상품을 최초 선택값으로 설정
+                            let selectedItems = {};
+
                             self.packageItems.forEach(function (item) {
-                                self.selectedPackageItems[item.packageItemId] = item.productId;
+                                selectedItems[item.packageItemId] = item.productId;
                             });
+
+                            self.selectedPackageItems = selectedItems;
 
                             // 패키지 구성 상품 교체 옵션 목록
                             self.packageItemOptions = data.packageItemOptionList || [];
@@ -689,16 +755,14 @@
                             // 패키지 추가 구성 옵션 목록
                             self.packageExtraOptions = data.packageExtraOptionList || [];
 
-                            // 추가 옵션별 첫 번째 옵션을 기본 선택값으로 설정
-                            self.packageExtras.forEach(function (extra) {
-                                let option = self.packageExtraOptions.find(function (item) {
-                                    return item.packageExtraId === extra.packageExtraId;
-                                });
+                            // 모든 옵션 그룹의 기본값은 "선택 안 함"
+                            let selectedExtras = {};
 
-                                if (option) {
-                                    self.selectedPackageExtras[extra.packageExtraId] = option.packageExtraOptionId;
-                                }
+                            self.packageExtras.forEach(function (extra) {
+                                selectedExtras[extra.packageExtraId] = "";
                             });
+
+                            self.selectedPackageExtras = selectedExtras;
 
                             self.selectedImageUrl = self.info.thumbnailUrl || "";
 
@@ -784,6 +848,11 @@
                 fnAddCart: function () {
                     let self = this;
 
+                    // 필수 옵션 검증
+                    if (!self.fnValidateExtras()) {
+                        return;
+                    }
+
                     // 패키지 구성 상품 선택 정보
                     let packageItems = self.packageItems.map(function (item) {
                         return {
@@ -792,16 +861,13 @@
                         };
                     });
 
-                    // 패키지 추가 옵션 선택 정보
-                    let packageExtras = self.packageExtras
-                        .filter(function (extra) {
-                            return self.selectedPackageExtras[extra.packageExtraId];
-                        })
-                        .map(function (extra) {
-                            return {
-                                packageExtraOptionId: self.selectedPackageExtras[extra.packageExtraId]
-                            };
-                        });
+                    // 패키지 추가 옵션 선택 정보 (선택 안 함 제외)
+                    let packageExtras = self.selectedExtraList.map(function (e) {
+                        return {
+                            packageExtraId: e.packageExtraId,
+                            packageExtraOptionId: e.packageExtraOptionId
+                        };
+                    });
 
                     // 서버 전송 데이터
                     let param = {
@@ -848,11 +914,16 @@
                 // 구매하기
                 fnBuy: function () {
 
-                    if (!confirm("패키지를 구매하시겠습니까?")) {
+                    let self = this;
+
+                    // 필수 옵션 검증 (confirm보다 먼저)
+                    if (!self.fnValidateExtras()) {
                         return;
                     }
 
-                    let self = this;
+                    if (!confirm("패키지를 구매하시겠습니까?")) {
+                        return;
+                    }
 
                     $.ajax({
                         url: "${pageContext.request.contextPath}/order/direct-buy-json.dox",
@@ -870,15 +941,12 @@
                             }),
 
                             // 실제 선택된 추가 옵션만 전송
-                            packageExtras: self.packageExtras
-                                .filter(function (extra) {
-                                    return self.selectedPackageExtras[extra.packageExtraId];
-                                })
-                                .map(function (extra) {
-                                    return {
-                                        packageExtraOptionId: self.selectedPackageExtras[extra.packageExtraId]
-                                    };
-                                })
+                            packageExtras: self.selectedExtraList.map(function (e) {
+                                return {
+                                    packageExtraId: e.packageExtraId,
+                                    packageExtraOptionId: e.packageExtraOptionId
+                                };
+                            })
                         }),
                         dataType: "json",
                         success: function (data) {
@@ -998,35 +1066,7 @@
 
                             self.couponList = data.list || [];
 
-                            // 보유 쿠폰이 없으면 선택 해제
-                            if (self.couponList.length === 0) {
-
-                                self.selectedMemberCouponId = null;
-
-                                return;
-
-                            }
-
-                            // 현재 패키지에 적용 가능한 쿠폰
-                            let availableCoupons = self.couponList.filter(function (coupon) {
-
-                                return self.couponDiscount(coupon) > 0;
-
-                            });
-
-                            // 할인 금액이 큰 순서대로 정렬
-                            availableCoupons.sort(function (a, b) {
-
-                                return self.couponDiscount(b)
-                                    - self.couponDiscount(a);
-
-                            });
-
-                            // 가장 큰 할인 쿠폰 자동 선택
-                            self.selectedMemberCouponId =
-                                availableCoupons.length > 0
-                                    ? availableCoupons[0].memberCouponId
-                                    : null;
+                            self.fnAutoSelectCoupon();
 
                         },
 
@@ -1037,6 +1077,41 @@
                         }
 
                     });
+
+                },
+
+                // 할인 금액이 가장 큰 쿠폰 자동 선택
+                fnAutoSelectCoupon: function () {
+
+                    let self = this;
+
+                    if (self.couponList.length === 0) {
+
+                        self.selectedMemberCouponId = null;
+
+                        return;
+
+                    }
+
+                    // 현재 금액에 적용 가능한 쿠폰
+                    let availableCoupons = self.couponList.filter(function (coupon) {
+
+                        return self.couponDiscount(coupon) > 0;
+
+                    });
+
+                    // 할인 금액이 큰 순서대로 정렬
+                    availableCoupons.sort(function (a, b) {
+
+                        return self.couponDiscount(b)
+                            - self.couponDiscount(a);
+
+                    });
+
+                    self.selectedMemberCouponId =
+                        availableCoupons.length > 0
+                            ? availableCoupons[0].memberCouponId
+                            : null;
 
                 },
 

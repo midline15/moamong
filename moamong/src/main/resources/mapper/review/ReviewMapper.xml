@@ -14,7 +14,7 @@
 			R.RATING AS rating,
 			R.REVIEW_CONTENT AS reviewContent,
 			R.REVIEW_STATUS AS reviewStatus,
-			DATE_FORMAT(DATE_ADD(R.CREATED_AT, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i') AS createdAt,
+			DATE_FORMAT(R.CREATED_AT, '%Y-%m-%d %H:%i') AS createdAt,
 			COALESCE(OI.item_name_snapshot, P.product_name, PK.package_name) AS productName,
 			CASE
 				WHEN R.PRODUCT_ID IS NOT NULL THEN (
@@ -336,7 +336,7 @@
             R.RATING AS rating,
             R.REVIEW_CONTENT AS reviewContent,
             R.REVIEW_STATUS AS reviewStatus,
-            DATE_FORMAT(DATE_ADD(R.CREATED_AT, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i') AS createdAt,
+            DATE_FORMAT(R.CREATED_AT, '%Y-%m-%d %H:%i') AS createdAt,
 
             COALESCE(OI.ITEM_NAME_SNAPSHOT, P.PRODUCT_NAME, PK.PACKAGE_NAME) AS productName,
 

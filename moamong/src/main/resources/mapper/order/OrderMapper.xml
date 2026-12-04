@@ -246,7 +246,7 @@
             P.payment_provider AS paymentProvider,
             P.payment_status AS paymentStatus,
             DATE_FORMAT(
-                DATE_ADD(O.ordered_at, INTERVAL 9 HOUR),
+                O.ordered_at,
                 '%Y-%m-%d %H:%i:%s'
             ) AS orderedAt,
             S.shipment_id AS shipmentId
@@ -281,7 +281,7 @@
 			shipping_fee AS shippingFee,
 			final_amount AS finalAmount,
 			order_status AS orderStatus,
-			DATE_FORMAT(DATE_ADD(ordered_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS orderedAt
+			DATE_FORMAT(ordered_at, '%Y-%m-%d %H:%i:%s') AS orderedAt
 		FROM ORDERS
 		WHERE order_id = #{orderId}
 		  AND member_id = #{memberId}
@@ -417,7 +417,7 @@
 			cancel_reason AS cancelReason,
 			cancel_status AS cancelStatus,
 			cancel_amount AS cancelAmount,
-			DATE_FORMAT(DATE_ADD(created_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS createdAt
+			DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
 		FROM ORDER_CANCEL
 		WHERE order_id = #{orderId}
 		ORDER BY cancel_id DESC
@@ -439,8 +439,8 @@
 			virtual_account_bank_name AS virtualAccountBankName,
 			virtual_account_number AS virtualAccountNumber,
 			virtual_account_holder_name AS virtualAccountHolderName,
-			DATE_FORMAT(DATE_ADD(deposit_due_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS depositDueAt,
-			DATE_FORMAT(DATE_ADD(paid_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS paidAt
+			DATE_FORMAT(deposit_due_at, '%Y-%m-%d %H:%i:%s') AS depositDueAt,
+			DATE_FORMAT(paid_at, '%Y-%m-%d %H:%i:%s') AS paidAt
 		FROM PAYMENT
 		WHERE order_id = #{orderId}
 		ORDER BY payment_id DESC
@@ -489,7 +489,7 @@
 			IFNULL(RF.refund_status, R.refund_status) AS status,
 			IFNULL(RF.refund_amount, R.refund_amount) AS refundAmount,
 			IFNULL(RF.refund_method, 'CARD') AS refundMethod,
-			DATE_FORMAT(DATE_ADD(R.requested_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS requestedAt,
+			DATE_FORMAT(R.requested_at, '%Y-%m-%d %H:%i:%s') AS requestedAt,
 			DATE_FORMAT(DATE_ADD(IFNULL(RF.processed_at, R.processed_at), INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS processedAt,
 			IFNULL(PR.product_name, (
 				SELECT OI.item_name_snapshot
@@ -619,7 +619,7 @@
 			IFNULL(RF.refund_method, 'CARD') AS refundMethod,
 			IFNULL(RF.refund_status, R.refund_status) AS refundStatus,
 			IFNULL(RF.refund_content, '') AS refundContent,
-			DATE_FORMAT(DATE_ADD(R.requested_at, INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS requestedAt,
+			DATE_FORMAT(R.requested_at, '%Y-%m-%d %H:%i:%s') AS requestedAt,
 			DATE_FORMAT(DATE_ADD(IFNULL(RF.processed_at, R.processed_at), INTERVAL 9 HOUR), '%Y-%m-%d %H:%i:%s') AS processedAt
 		FROM `RETURN` R
 		LEFT JOIN PRODUCT PR ON R.product_id = PR.product_id
@@ -762,7 +762,7 @@
             (SELECT P.payment_status FROM PAYMENT P WHERE P.order_id = O.order_id ORDER BY P.payment_id DESC LIMIT 1) AS payment_status,
             C.cancel_id,
             DATE_FORMAT(
-                DATE_ADD(O.ordered_at, INTERVAL 9 HOUR),
+                O.ordered_at,
                 '%Y-%m-%d %H:%i:%s'
             ) AS ordered_at
         FROM ORDERS O
@@ -990,9 +990,9 @@
             shipping_fee AS shippingFee,
             final_amount AS finalAmount,
             order_status AS orderStatus,
-            DATE_FORMAT(DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(ordered_at,
                 '%Y-%m-%d %H:%i:%s') AS orderedAt,
-            DATE_FORMAT(DATE_ADD(updated_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(updated_at,
                 '%Y-%m-%d %H:%i:%s') AS updatedAt
         FROM ORDERS
         WHERE order_id = #{orderId}
@@ -1006,9 +1006,9 @@
             courier_name AS courierName,
             tracking_number AS trackingNumber,
             shipment_status AS shipmentStatus,
-            DATE_FORMAT(DATE_ADD(shipped_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(shipped_at,
                 '%Y-%m-%d %H:%i:%s') AS shippedAt,
-            DATE_FORMAT(DATE_ADD(delivered_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(delivered_at,
                 '%Y-%m-%d %H:%i:%s') AS deliveredAt
         FROM SHIPMENT
         WHERE order_id = #{orderId}
@@ -1021,7 +1021,7 @@
         SELECT
             history_id AS historyId,
             shipment_id AS shipmentId,
-            DATE_FORMAT(DATE_ADD(occurred_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(occurred_at,
                 '%Y-%m-%d %H:%i:%s') AS occurredAt,
             location,
             status_text AS statusText,
@@ -1043,9 +1043,9 @@
             R.return_quantity AS returnQuantity,
             R.refund_amount AS refundAmount,
             R.refund_status AS refundStatus,
-            DATE_FORMAT(DATE_ADD(R.requested_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(R.requested_at,
                 '%Y-%m-%d %H:%i:%s') AS requestedAt,
-            DATE_FORMAT(DATE_ADD(R.processed_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(R.processed_at,
                 '%Y-%m-%d %H:%i:%s') AS processedAt
         FROM `RETURN` R
         WHERE R.order_id = #{orderId}
@@ -1062,9 +1062,9 @@
             refund_status AS refundStatus,
             refund_reason AS refundReason,
             refund_content AS refundContent,
-            DATE_FORMAT(DATE_ADD(requested_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(requested_at,
                 '%Y-%m-%d %H:%i:%s') AS requestedAt,
-            DATE_FORMAT(DATE_ADD(processed_at, INTERVAL 9 HOUR),
+            DATE_FORMAT(processed_at,
                 '%Y-%m-%d %H:%i:%s') AS processedAt
         FROM REFUND
         WHERE order_id = #{orderId}

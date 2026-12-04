@@ -1418,3 +1418,109 @@ body:has(.membership-modal) {
 .package-extra-select select {
     text-overflow: ellipsis;
 }
+
+/* ==============================
+   패키지 추가 옵션 (쇼핑백 / 포장 / 카드)
+============================== */
+
+.option-area.package-option-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 16px 22px;
+    border: 1px solid var(--mm-line);
+    border-radius: 18px;
+    background: #fff;
+}
+
+.package-option-area .option-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.package-option-area .option-row label {
+    flex: 0 0 70px;
+    color: var(--mm-gold-dark);
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.package-option-area .option-row select {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--mm-line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--mm-ink);
+    font-size: 13.5px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.package-option-area .option-row select:hover {
+    border-color: var(--mm-gold);
+}
+
+.package-option-area .option-row select:focus {
+    outline: none;
+    border-color: var(--mm-gold);
+    box-shadow: 0 0 0 3px rgba(197, 164, 119, 0.22);
+}
+
+@media (max-width: 600px) {
+    .package-option-area .option-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    .package-option-area .option-row label {
+        flex: none;
+    }
+}
+
+/* 선택한 옵션 박스 */
+.selected-option-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 16px 20px;
+    border: 1px solid #EFE4D0;
+    border-radius: 16px;
+    background: var(--mm-cream);
+    color: var(--mm-text);
+    font-size: 14px;
+}
+
+.selected-option-box > strong {
+    flex: 0 0 auto;
+    color: var(--mm-gold-dark);
+    font-weight: 700;
+}
+
+.selected-option-list {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.selected-option-list li {
+    line-height: 1.7;
+    word-break: keep-all;
+}
+
+.selected-option-list li + li {
+    margin-top: 2px;
+}
+
+.selected-option-empty {
+    color: #9a9285;
+}
