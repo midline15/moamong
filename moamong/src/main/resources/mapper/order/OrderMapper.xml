@@ -1070,4 +1070,47 @@
         WHERE order_id = #{orderId}
         ORDER BY refund_id DESC
     </select>
+
+    <!-- 포인트 임시 이력 삭제 -->
+    <delete id="deleteOrderPointHistory" parameterType="long">
+        DELETE FROM POINT_HISTORY
+        WHERE order_id = #{orderId}
+        AND history_type = 'USE'
+    </delete>
+
+    <!-- 주문 패키지 추가 옵션 스냅샷 삭제 -->
+    <delete id="deleteOrderPackageExtrasByOrderId" parameterType="long">
+        DELETE OPE
+        FROM ORDER_PACKAGE_EXTRA OPE
+        INNER JOIN ORDER_ITEM OI
+            ON OPE.order_item_id = OI.order_item_id
+        WHERE OI.order_id = #{orderId}
+    </delete>
+
+    <!-- 주문 패키지 구성품 스냅샷 삭제 -->
+    <delete id="deleteOrderPackageItemsByOrderId" parameterType="long">
+        DELETE OPI
+        FROM ORDER_PACKAGE_ITEM OPI
+        INNER JOIN ORDER_ITEM OI
+            ON OPI.order_item_id = OI.order_item_id
+        WHERE OI.order_id = #{orderId}
+    </delete>
+
+    <!-- 주문 쿠폰 이력 삭제 -->
+    <delete id="deleteOrderCouponByOrderId" parameterType="long">
+        DELETE FROM ORDER_COUPON
+        WHERE order_id = #{orderId}
+    </delete>
+
+    <!-- 주문 상품 삭제 -->
+    <delete id="deleteOrderItems" parameterType="long">
+        DELETE FROM ORDER_ITEM
+        WHERE order_id = #{orderId}
+    </delete>
+
+    <!-- 주문 마스터 삭제 -->
+    <delete id="deleteOrder" parameterType="long">
+        DELETE FROM ORDERS
+        WHERE order_id = #{orderId}
+    </delete>
 </mapper>
