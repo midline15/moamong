@@ -167,7 +167,7 @@
     <select id="selectSalesTrend" parameterType="hashmap" resultType="hashmap">
         SELECT
             DATE_FORMAT(
-                DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+                ordered_at,
                 '%Y-%m-%d'
             ) AS salesDate,
             IFNULL(SUM(final_amount), 0) AS salesAmount
@@ -189,7 +189,7 @@
                 INTERVAL 9 HOUR
           )
         GROUP BY DATE_FORMAT(
-            DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+            ordered_at,
             '%Y-%m-%d'
         )
         ORDER BY salesDate ASC
@@ -313,7 +313,7 @@
             order_id AS orderId,
             order_number AS orderNumber,
             DATE_FORMAT(
-                DATE_ADD(ordered_at, INTERVAL 9 HOUR),
+                ordered_at,
                 '%Y-%m-%d %H:%i:%s'
             ) AS orderedAt,
             final_amount AS finalAmount,
@@ -353,7 +353,7 @@
             ) AS productNames,
 
             DATE_FORMAT(
-                DATE_ADD(o.ordered_at, INTERVAL 9 HOUR),
+                o.ordered_at,
                 '%Y-%m-%d %H:%i:%s'
             ) AS orderedAt,
 
@@ -435,7 +435,7 @@
     <!-- 회원가입 추이 조회 (날짜별 신규 가입 회원 수) -->
     <select id="selectMemberJoinTrend" resultType="hashmap">
         SELECT
-            DATE_ADD(created_at, INTERVAL 9 HOUR) AS joinDate,
+            created_at AS joinDate,
             COUNT(*) AS joinCount
         FROM MEMBER
         WHERE role = 'MEMBER'
@@ -449,7 +449,7 @@
                 INTERVAL 9 HOUR
             )
         </if>
-        GROUP BY DATE(DATE_ADD(created_at, INTERVAL 9 HOUR))
+        GROUP BY DATE(created_at)
         ORDER BY joinDate ASC
     </select>
 
