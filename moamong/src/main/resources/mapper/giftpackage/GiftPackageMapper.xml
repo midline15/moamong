@@ -69,6 +69,16 @@
         FROM PACKAGE P
       	WHERE P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
         ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 전체 패키지 개수 조회 -->
+    <select id="selectPackageCountAll"
+        parameterType="hashmap"
+        resultType="int">
+        SELECT COUNT(*)
+        FROM PACKAGE
+        WHERE PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
     </select>
 
 
@@ -204,21 +214,45 @@
 		ORDER BY PI.ITEM_ORDER ASC
 	</select>
 
-	<!-- 기존 패키지 기본 구성 상품 중 판매 불가 상품 개수 -->
+	
+	<!-- 기본 구성 상품 및 변경 상품 중 판매 불가 상품 개수 -->
 	<select id="selectUnavailablePackageItemCount"
-		parameterType="hashmap"
-		resultType="int">
-		SELECT COUNT(*)
-		FROM PACKAGE_ITEM PI
-		LEFT JOIN PRODUCT P
-		ON PI.PRODUCT_ID = P.PRODUCT_ID
-		WHERE PI.PACKAGE_ID = #{packageId}
-		AND (
-		P.PRODUCT_ID IS NULL
-		OR P.PRODUCT_STATUS != 'SELLING'
-		OR P.STOCK_QUANTITY IS NULL
-		OR P.STOCK_QUANTITY &lt;= 0
-		)
+        parameterType="hashmap"
+        resultType="int">
+
+    	SELECT COUNT(*)
+    	FROM (
+        <!-- 기본 구성 상품 검사 -->
+        SELECT PI.PRODUCT_ID
+        FROM PACKAGE_ITEM PI
+        LEFT JOIN PRODUCT P
+            ON PI.PRODUCT_ID = P.PRODUCT_ID
+        WHERE PI.PACKAGE_ID = #{packageId}
+          AND (
+                P.PRODUCT_ID IS NULL
+                OR P.PRODUCT_STATUS != 'SELLING'
+                OR P.STOCK_QUANTITY IS NULL
+                OR P.STOCK_QUANTITY &lt;= 0
+          )
+
+        UNION ALL
+
+        <!-- 변경 가능 상품 검사 -->
+        SELECT PIO.OPTION_PRODUCT_ID
+        FROM PACKAGE_ITEM_OPTION PIO
+        JOIN PACKAGE_ITEM PI
+            ON PIO.PACKAGE_ITEM_ID = PI.PACKAGE_ITEM_ID
+        LEFT JOIN PRODUCT P
+            ON PIO.OPTION_PRODUCT_ID = P.PRODUCT_ID
+        WHERE PI.PACKAGE_ID = #{packageId}
+          AND (
+                P.PRODUCT_ID IS NULL
+                OR P.PRODUCT_STATUS != 'SELLING'
+                OR P.STOCK_QUANTITY IS NULL
+                OR P.STOCK_QUANTITY &lt;= 0
+          )
+    	) AS UNAVAILABLE_PRODUCT
+
 	</select>
 
 	<!-- 등록 또는 수정 요청으로 전달된 상품 중 판매 불가 상품 개수 -->
@@ -294,43 +328,75 @@
 		ORDER BY PE.DISPLAY_ORDER ASC, PEO.DISPLAY_ORDER ASC
 	</select>
 
-	<!-- 구성 단품 상태에 따른 패키지 판매 상태 동기화 -->
+	<!-- 기본 구성 상품 및 변경 상품 상태에 따른 패키지 판매 상태 동기화 -->
 	<update id="updatePackageStatusByProduct">
-		UPDATE PACKAGE P
-		SET
-		P.PACKAGE_STATUS = CASE
-		WHEN EXISTS (
-		SELECT 1
-		FROM PACKAGE_ITEM PI
-		LEFT JOIN PRODUCT PR
-		ON PI.PRODUCT_ID = PR.PRODUCT_ID
-		WHERE PI.PACKAGE_ID = P.PACKAGE_ID
-		AND (
-		PR.PRODUCT_ID IS NULL
-		OR PR.PRODUCT_STATUS != 'SELLING'
-		OR PR.STOCK_QUANTITY IS NULL
-		OR PR.STOCK_QUANTITY &lt;= 0
-		)
-		) THEN 'SOLD_OUT'
-		ELSE 'SELLING'
-		END,
-		P.UPDATED_AT = NOW()
-		WHERE P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
+
+    UPDATE PACKAGE P
+    SET
+        P.PACKAGE_STATUS = CASE
+            WHEN
+                (
+                    <!-- 기본 구성 상품 검사 -->
+                    EXISTS (
+                        SELECT 1
+                        FROM PACKAGE_ITEM PI
+                        LEFT JOIN PRODUCT PR
+                            ON PI.PRODUCT_ID = PR.PRODUCT_ID
+                        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+                          AND (
+                                PR.PRODUCT_ID IS NULL
+                                OR PR.PRODUCT_STATUS != 'SELLING'
+                                OR PR.STOCK_QUANTITY IS NULL
+                                OR PR.STOCK_QUANTITY &lt;= 0
+                          )
+                    )
+
+                    OR
+
+                    <!-- 변경 가능 상품 검사 -->
+                    EXISTS (
+                        SELECT 1
+                        FROM PACKAGE_ITEM_OPTION PIO
+                        JOIN PACKAGE_ITEM PI
+                            ON PIO.PACKAGE_ITEM_ID = PI.PACKAGE_ITEM_ID
+                        LEFT JOIN PRODUCT PR
+                            ON PIO.OPTION_PRODUCT_ID = PR.PRODUCT_ID
+                        WHERE PI.PACKAGE_ID = P.PACKAGE_ID
+                          AND (
+                                PR.PRODUCT_ID IS NULL
+                                OR PR.PRODUCT_STATUS != 'SELLING'
+                                OR PR.STOCK_QUANTITY IS NULL
+                                OR PR.STOCK_QUANTITY &lt;= 0
+                          )
+                    )
+                )
+            THEN 'SOLD_OUT'
+            ELSE 'SELLING'
+        END,
+        P.UPDATED_AT = NOW()
+
+    WHERE P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
+
 	</update>
 
 	<!-- 관리자 패키지 목록 -->
 	<select id="selectAdminPackageList"
 		parameterType="hashmap"
-		resultType="hashmap"> SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME
+		resultType="hashmap"> 
+        SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME
 		AS packageName, P.PACKAGE_GRADE AS packageGrade, P.PACKAGE_PRICE AS
 		packagePrice, P.PACKAGE_STATUS AS packageStatus, P.VIEW_COUNT AS
 		viewCount, P.CREATED_AT AS createdAt, ( SELECT PI.IMAGE_URL FROM
 		PACKAGE_IMAGE PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID AND PI.IMAGE_TYPE =
 		'THUMBNAIL' ORDER BY PI.DISPLAY_ORDER ASC, PI.IMAGE_ID ASC LIMIT 1 ) AS
-		thumbnailUrl, ( SELECT IFNULL(SUM(OI.QUANTITY), 0) FROM ORDER_ITEM OI
+		thumbnailUrl, 
+        ( SELECT IFNULL(SUM(OI.QUANTITY), 0) FROM ORDER_ITEM OI
 		INNER JOIN ORDERS O ON O.ORDER_ID = OI.ORDER_ID WHERE OI.PACKAGE_ID =
 		P.PACKAGE_ID AND O.ORDER_STATUS NOT IN ('CANCELED', 'RETURNED') ) AS
-		totalSales FROM PACKAGE P WHERE P.PACKAGE_STATUS != 'DELETE' AND (
+		totalSales 
+        FROM PACKAGE P 
+        WHERE P.PACKAGE_STATUS != 'DELETE' 
+        AND (
 		SELECT COUNT(*) FROM PACKAGE_ITEM PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID
 		) = 4 <if test="packageStatus != null and packageStatus != ''">
 			AND P.PACKAGE_STATUS = #{packageStatus}

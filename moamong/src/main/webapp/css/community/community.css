@@ -1646,3 +1646,52 @@
     color: var(--cm-ink);
     text-decoration: underline;
 }
+
+/* =========================================
+   글 수정 폼 (사진 · 하단 버튼 정리)
+========================================= */
+
+/* 수정 폼의 사진 미리보기: 왼쪽 들여쓰기 제거 */
+.cm-edit .cm-preview {
+    margin: 12px 0 0;
+}
+
+.cm-edit .cm-preview li {
+    width: 72px;
+    height: 72px;
+}
+
+/* 사진 추가 + 취소/저장 한 줄 */
+.cm-edit-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--cm-line);
+}
+
+/* 한 줄 안에서는 버튼 위쪽 여백 제거 */
+.cm-edit-foot .cm-edit-btns {
+    margin-top: 0;
+    gap: 6px;
+}
+
+/* 수정 폼 안의 취소/저장은 글쓰기 박스와 같은 크기 */
+.cm-edit-foot .cm-edit-btns button {
+    height: 36px;
+    padding: 0 18px;
+    font-size: 13px;
+    border-radius: 999px;
+}
+
+.cm-edit-foot .cm-edit-btns .cm-cancel {
+    margin-right: 0;
+}
+
+/* 글 수정 중 입력창: 둥근 모서리와 여백 맞춤 */
+.cm-post .cm-edit textarea {
+    border-radius: 14px;
+    padding: 12px 14px;
+}

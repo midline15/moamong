@@ -29,12 +29,13 @@ body {
 }
 
 .error-logo {
-	font-family: Georgia, serif;
-	font-size: 25px;
-	font-weight: 700;
-	letter-spacing: 5px;
-	color: var(--mm-gold-deep);
 	margin-bottom: 25px;
+}
+
+.error-logo img {
+	display: block;
+	width: 180px;
+	height: auto;
 }
 
 .error-content {
@@ -45,7 +46,7 @@ body {
 
 .error-image {
 	width: 100%;
-	max-width : 500px;
+	max-width: 500px;
 	margin: 0 auto;
 }
 
@@ -96,15 +97,17 @@ body {
 }
 
 /* 모바일 반응형 */
-
 @media (max-width: 480px) {
 	.error-container {
 		padding: 30px 20px 20px;
 	}
 
 	.error-logo {
-		font-size: 21px;
 		margin-bottom: 20px;
+	}
+
+	.error-logo img {
+		width: 180px;
 	}
 
 	.error-image {

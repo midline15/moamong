@@ -120,6 +120,8 @@
 
 }
 
+
+
 /* 패키지 테이블 */
 
 .admin-package .package-table {
@@ -212,11 +214,14 @@
 
 }
 
-.admin-package .status-stop {
-
+.admin-package .status-hidden {
 	background: #eee;
 	color: #777;
+}
 
+.admin-package .status-delete {
+	background: #eee;
+	color: #777;
 }
 
 /* 페이지네이션 */
@@ -285,4 +290,12 @@
 
 	}
 
+}
+
+/* 제목 + 검색창 위치 통일 (상품과 동일한 값) */
+.adm-main .admin-package > h2 {
+	margin: 0 0 25px;
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.5;
 }

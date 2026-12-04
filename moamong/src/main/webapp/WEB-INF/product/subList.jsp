@@ -56,30 +56,28 @@
                     <!-- 상품 카드 -->
                     <div class="product-grid">
 
-						<div class="product-card" v-for="product in productList" :key="product.productId"
-						    @click="fnProductView(product.productId)">
+                        <div class="product-card" v-for="product in productList" :key="product.productId"
+                            @click="fnProductView(product.productId)">
 
-						    <div class="product-image"
-						         :class="{ 'sold-out': product.productStatus === 'SOLD_OUT' }">
+                            <div class="product-image" :class="{ 'sold-out': product.productStatus === 'SOLD_OUT' }">
 
-						        <img class="product-thumbnail-image"
-						             :src="product.thumbnailUrl || '${pageContext.request.contextPath}/resources/upload/common/no-image.png'"
-						             :alt="product.productName">
+                                <img class="product-thumbnail-image"
+                                    :src="product.thumbnailUrl || '${pageContext.request.contextPath}/resources/upload/common/no-image.png'"
+                                    :alt="product.productName">
 
-						        <img v-if="product.productStatus === 'SOLD_OUT'"
-						             class="sold-out-image"
-						             src="${pageContext.request.contextPath}/resources/upload/common/soldout.png"
-						             alt="품절">
-						    </div>
+                                <img v-if="product.productStatus === 'SOLD_OUT'" class="sold-out-image"
+                                    src="${pageContext.request.contextPath}/resources/upload/common/soldout.png"
+                                    alt="품절">
+                            </div>
 
-						    <p class="product-name">
-						        {{ product.productName }}
-						    </p>
+                            <p class="product-name">
+                                {{ product.productName }}
+                            </p>
 
-						    <p class="product-description">
-						        {{ fnStripHtml(product.productDescription) }}
-						    </p>
-						</div>
+                            <p class="product-description">
+                                {{ fnStripHtml(product.productDescription) }}
+                            </p>
+                        </div>
 
                         <div class="empty-message" v-if="productList.length === 0">
                             등록된 상품이 없습니다.
@@ -172,6 +170,13 @@
                     this.page = page;
                     this.offset = (page - 1) * this.limit;
                     this.fnSubProductList();
+
+                    // 제목/정렬 줄로 부드럽게 이동
+                    const target = document.querySelector(".product-header");
+
+                    if (target) {
+                        target.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }
                 },
                 fnProductView: function (productId) {
                     location.href = "view.do?productId=" + productId;

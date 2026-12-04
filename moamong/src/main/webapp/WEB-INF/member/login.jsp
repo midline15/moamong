@@ -18,8 +18,20 @@
     </head>
 
     <body>
+        <script>
+            (function() {
+                var sessionId = "${sessionScope.sessionId}";
+                if (sessionId && sessionId !== "null" && sessionId !== "") {
+                    location.replace("/");
+                }
+                window.addEventListener("pageshow", function(event) {
+                    if (event.persisted) {
+                        location.reload();
+                    }
+                });
+            })();
+        </script>
         <%@ include file="/WEB-INF/common/header.jsp" %>
-
             <main id="app" class="auth-wrap">
                 <div class="auth-card">
                     <span class="auth-eyebrow">WELCOME TO MOAMONG</span>
@@ -131,7 +143,7 @@
                             }
                             alert(data.message);
                             if (data.loginFlg) {
-                                location.href = "/";
+                                location.replace("/");
                             } else {
                                 // 로그인 실패: 아이디는 유지하고 비밀번호만 비운 뒤 다시 입력하게 함
                                 self.password = "";
@@ -157,7 +169,7 @@
                         data: param,
                         success: function (data) {
                             alert(data.message);
-                            if (data.result === "success") location.href = "/";
+                            if (data.result === "success") location.replace("/");
                         }
                     });
                 },

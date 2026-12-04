@@ -65,7 +65,6 @@
 									<label>판매 상태</label>
 									<select v-model="packageInfo.packageStatus">
 										<option value="SELLING">판매중</option>
-										<option value="SOLD_OUT">품절</option>
 										<option value="HIDDEN">숨김</option>
 									</select>
 								</div>

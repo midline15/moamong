@@ -127,6 +127,7 @@ public class GiftPackageController {
 		HashMap<String, Object> resultMap = new HashMap<>();
 
 		resultMap.put("packageList", giftPackageService.getPackageListAll(map));
+        resultMap.put("totalCount", giftPackageService.getPackageCountAll(map));
 
 		return gson.toJson(resultMap);
 	}
