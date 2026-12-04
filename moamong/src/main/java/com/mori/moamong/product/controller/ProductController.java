@@ -28,317 +28,327 @@ import lombok.RequiredArgsConstructor;
 @Controller
 public class ProductController {
 
-	private final ProductService productService;
-	private final CategoryService categoryService;
-	private final Environment environment;
+    private final ProductService productService;
+    private final CategoryService categoryService;
+    private final Environment environment;
 
-	// 상품 카테고리별 목록으로 이동
-	@RequestMapping("/product/list.do")
-	public String list(@RequestParam HashMap<String, Object> map, Model model) {
-		return "product/list";
-	}
+    // 상품 카테고리별 목록으로 이동
+    @RequestMapping("/product/list.do")
+    public String list(@RequestParam HashMap<String, Object> map, Model model) {
+        return "product/list";
+    }
 
-	// 세부 카테고리 상품 목록으로 이동
-	@RequestMapping("/product/subList.do")
-	public String subList(@RequestParam HashMap<String, Object> map, Model model) {
+    // 세부 카테고리 상품 목록으로 이동
+    @RequestMapping("/product/subList.do")
+    public String subList(@RequestParam HashMap<String, Object> map, Model model) {
 
-		Category category = categoryService.getCategoryById(map);
+        Category category = categoryService.getCategoryById(map);
 
-		if (category == null) {
-			return "redirect:/product/list.do";
-		}
+        if (category == null) {
+            return "redirect:/product/list.do";
+        }
 
-		model.addAttribute("categoryId", map.get("categoryId"));
-		model.addAttribute("categoryName", category.getCategoryName());
+        model.addAttribute("categoryId", map.get("categoryId"));
+        model.addAttribute("categoryName", category.getCategoryName());
 
-		return "product/subList";
-	}
+        return "product/subList";
+    }
 
-	// 상품 상세 페이지로 이동
-	// 세션에 상품아이디 등록해서 무분별한 조회수 증가 방지
-	@RequestMapping("/product/view.do")
-	public String view(@RequestParam HashMap<String, Object> map, Model model, HttpSession session,
-			HttpServletResponse response) {
+    // 상품 상세 페이지로 이동
+    // 세션에 상품아이디 등록해서 무분별한 조회수 증가 방지
+    @RequestMapping("/product/view.do")
+    public String view(@RequestParam HashMap<String, Object> map, Model model, HttpSession session,
+            HttpServletResponse response) {
 
-		Object productIdObject = map.get("productId");
+        Object productIdObject = map.get("productId");
 
-		if (productIdObject == null) {
-			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-			return "error/404";
-		}
+        if (productIdObject == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return "error/404";
+        }
 
-		long productId;
+        long productId;
 
-		try {
-			productId = Long.parseLong(productIdObject.toString());
+        try {
+            productId = Long.parseLong(productIdObject.toString());
 
-			if (productId <= 0) {
-				response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-				return "error/404";
-			}
+            if (productId <= 0) {
+                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                return "error/404";
+            }
 
-		} catch (NumberFormatException e) {
-			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-			return "error/404";
-		}
+        } catch (NumberFormatException e) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return "error/404";
+        }
 
-		map.put("productId", productId);
+        map.put("productId", productId);
 
-		// 고객에게 노출 가능한 상품인지 확인
-		Product info = productService.getCustomerProductInfo(map);
+        // 고객에게 노출 가능한 상품인지 확인
+        Product info = productService.getCustomerProductInfo(map);
 
-		if (info == null) {
-			response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-			return "error/404";
-		}
+        if (info == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            return "error/404";
+        }
 
-		String productIdString = String.valueOf(productId);
+        String productIdString = String.valueOf(productId);
 
-		ArrayList<String> viewList = (ArrayList<String>) session.getAttribute("viewList");
+        ArrayList<String> viewList = (ArrayList<String>) session.getAttribute("viewList");
 
-		if (viewList == null) {
-			viewList = new ArrayList<String>();
-		}
+        if (viewList == null) {
+            viewList = new ArrayList<String>();
+        }
 
-		if (!viewList.contains(productIdString)) {
-			productService.updateProductViewCount(map);
-			viewList.add(productIdString);
-		}
+        if (!viewList.contains(productIdString)) {
+            productService.updateProductViewCount(map);
+            viewList.add(productIdString);
+        }
 
-		session.setAttribute("viewList", viewList);
+        session.setAttribute("viewList", viewList);
 
-		model.addAttribute("productId", productIdString);
+        model.addAttribute("productId", productIdString);
 
-		return "product/view";
-	}
+        return "product/view";
+    }
 
+    // 메인카테고리, 서브카테고리, 메인카테고리에 해당하는 상품리스트 조회
+    @RequestMapping(value = "/product/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String list(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-	// 메인카테고리, 서브카테고리, 메인카테고리에 해당하는 상품리스트 조회
-	@RequestMapping(value = "/product/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public String list(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        List<Category> mainCategoryList = categoryService.getMainCategoryList(map);
+        List<Category> subCategoryList = categoryService.getSubCategoryList(map);
+        List<Product> productList = productService.getProductListByMainCategory(map);
 
-		List<Category> mainCategoryList = categoryService.getMainCategoryList(map);
-		List<Category> subCategoryList = categoryService.getSubCategoryList(map);
-		List<Product> productList = productService.getProductListByMainCategory(map);
+        resultMap.put("mainCategoryList", mainCategoryList);
+        resultMap.put("subCategoryList", subCategoryList);
+        resultMap.put("productList", productList);
 
-		resultMap.put("mainCategoryList", mainCategoryList);
-		resultMap.put("subCategoryList", subCategoryList);
-		resultMap.put("productList", productList);
+        return new Gson().toJson(resultMap);
+    }
 
-		return new Gson().toJson(resultMap);
-	}
+    // 전체 상품 목록 조회 (최신순, 페이징)
+    @RequestMapping(value = "/product/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String all(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-	// 전체 상품 목록 조회 (최신순, 페이징)
-	@RequestMapping(value = "/product/all.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public String all(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        resultMap.put("productList", productService.getProductListAll(map));
+        resultMap.put("totalCount", productService.getProductCountAll(map));
 
-		resultMap.put("productList", productService.getProductListAll(map));
-		resultMap.put("totalCount", productService.getProductCountAll(map));
+        return new Gson().toJson(resultMap);
+    }
 
-		return new Gson().toJson(resultMap);
-	}
+    // 세부 카테고리에 해당하는 상품 목록 조회, 페이징을 위해 상품 수 조회
+    @RequestMapping(value = "/product/subList.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String subList(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-	// 세부 카테고리에 해당하는 상품 목록 조회, 페이징을 위해 상품 수 조회
-	@RequestMapping(value = "/product/subList.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public String subList(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        List<Product> productList = productService.getProductListBySubCategory(map);
+        int totalCount = productService.getProductCountBySubCategory(map);
 
-		List<Product> productList = productService.getProductListBySubCategory(map);
-		int totalCount = productService.getProductCountBySubCategory(map);
+        resultMap.put("productList", productList);
+        resultMap.put("totalCount", totalCount);
 
-		resultMap.put("productList", productList);
-		resultMap.put("totalCount", totalCount);
+        return new Gson().toJson(resultMap);
+    }
 
-		return new Gson().toJson(resultMap);
-	}
+    // 상품 상세 정보 조회 (고객용)
+    // 상품 상세 정보 조회 (고객용)
+    @RequestMapping(value = "/product/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String view(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
 
-	// 상품 상세 정보 조회 (고객용)
-	@RequestMapping(value = "/product/view.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public String view(Model model, @RequestParam HashMap<String, Object> map) throws Exception {
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        Product info = productService.getCustomerProductInfo(map);
 
-		Product info = productService.getCustomerProductInfo(map);
+        resultMap.put("info", info);
 
-		resultMap.put("info", info);
+        // 고객에게 노출 가능한 상품일 때만 추가 옵션을 함께 내려줌
+        if (info != null) {
 
-		return new Gson().toJson(resultMap);
-	}
+            // 상품에 등록된 추가 옵션 그룹 (쇼핑백, 선물 포장, 메시지 카드 등)
+            resultMap.put("productExtraList", productService.getProductExtraList(map));
 
-	// 상품 추가, 이미지 업로드
-	@RequestMapping(value = "/product/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public String add(Model model, @RequestParam HashMap<String, Object> map,
-			@RequestParam(value = "productImageList", required = false) MultipartFile[] productImageList,
-			@RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage) throws Exception {
+            // 추가 옵션 그룹에 속한 선택 항목
+            resultMap.put("productExtraOptionList", productService.getProductExtraOptionList(map));
+        }
 
-		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        return new Gson().toJson(resultMap);
+    }
 
-		// 상품 등록 및 이미지 업로드 처리
-		int result = productService.addProduct(map, thumbnailImage, productImageList);
+    // 상품 추가, 이미지 업로드
+    @RequestMapping(value = "/product/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String add(Model model, @RequestParam HashMap<String, Object> map,
+            @RequestParam(value = "productImageList", required = false) MultipartFile[] productImageList,
+            @RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage) throws Exception {
 
-		resultMap.put("result", result);
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-		return new Gson().toJson(resultMap);
-	}
+        // 상품 등록 및 이미지 업로드 처리
+        int result = productService.addProduct(map, thumbnailImage, productImageList);
 
-	// 상품 수정, 이미지 교체
-	@RequestMapping(value = "/product/edit.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
-	@ResponseBody
-	public String editDox(Model model, @RequestParam HashMap<String, Object> map,
-			@RequestParam(value = "productImageList", required = false) MultipartFile[] productImageList,
-			@RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage) throws Exception {
+        resultMap.put("result", result);
 
-		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+        return new Gson().toJson(resultMap);
+    }
 
-		int result = productService.editProduct(map, thumbnailImage, productImageList);
+    // 상품 수정, 이미지 교체
+    @RequestMapping(value = "/product/edit.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
+    @ResponseBody
+    public String editDox(Model model, @RequestParam HashMap<String, Object> map,
+            @RequestParam(value = "productImageList", required = false) MultipartFile[] productImageList,
+            @RequestParam(value = "thumbnailImage", required = false) MultipartFile thumbnailImage) throws Exception {
 
-		resultMap.put("result", result);
+        HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-		return new Gson().toJson(resultMap);
-	}
+        int result = productService.editProduct(map, thumbnailImage, productImageList);
 
-	// 관리자 콘솔 - 상품(단품) 조회
-	@ResponseBody
-	@RequestMapping(value = "/admin/product/list.dox", method = RequestMethod.POST)
-	public HashMap<String, Object> adminProductList(@RequestParam HashMap<String, Object> map) {
+        resultMap.put("result", result);
 
-		HashMap<String, Object> result = new HashMap<>();
+        return new Gson().toJson(resultMap);
+    }
 
-		int page = Integer.parseInt(map.get("page").toString());
-		int pageSize = Integer.parseInt(map.get("pageSize").toString());
+    // 관리자 콘솔 - 상품(단품) 조회
+    @ResponseBody
+    @RequestMapping(value = "/admin/product/list.dox", method = RequestMethod.POST)
+    public HashMap<String, Object> adminProductList(@RequestParam HashMap<String, Object> map) {
 
-		map.put("pageSize", pageSize);
-		map.put("offset", (page - 1) * pageSize);
+        HashMap<String, Object> result = new HashMap<>();
 
-		result.put("productList", productService.getAdminProductList(map));
-		result.put("totalCount", productService.getAdminProductCount(map));
+        int page = Integer.parseInt(map.get("page").toString());
+        int pageSize = Integer.parseInt(map.get("pageSize").toString());
 
-		return result;
-	}
+        map.put("pageSize", pageSize);
+        map.put("offset", (page - 1) * pageSize);
 
-	// 관리자 패키지 - 구성 상품 선택용 조회
-	@ResponseBody
-	@RequestMapping(value = "/admin/product/package-option/list.dox", method = RequestMethod.POST)
-	public HashMap<String, Object> packageOptionProductList(@RequestParam HashMap<String, Object> map) {
+        result.put("productList", productService.getAdminProductList(map));
+        result.put("totalCount", productService.getAdminProductCount(map));
 
-		HashMap<String, Object> result = new HashMap<>();
+        return result;
+    }
 
-		int page = Integer.parseInt(map.getOrDefault("page", "1").toString());
-		int pageSize = Integer.parseInt(map.getOrDefault("pageSize", "10").toString());
+    // 관리자 패키지 - 구성 상품 선택용 조회
+    @ResponseBody
+    @RequestMapping(value = "/admin/product/package-option/list.dox", method = RequestMethod.POST)
+    public HashMap<String, Object> packageOptionProductList(@RequestParam HashMap<String, Object> map) {
 
-		if (page < 1) {
-			page = 1;
-		}
+        HashMap<String, Object> result = new HashMap<>();
 
-		if (pageSize < 1) {
-			pageSize = 10;
-		}
+        int page = Integer.parseInt(map.getOrDefault("page", "1").toString());
+        int pageSize = Integer.parseInt(map.getOrDefault("pageSize", "10").toString());
 
-		map.put("pageSize", pageSize);
-		map.put("offset", (page - 1) * pageSize);
+        if (page < 1) {
+            page = 1;
+        }
 
-		result.put("productList", productService.getPackageProductList(map));
-		result.put("totalCount", productService.getPackageProductCount(map));
+        if (pageSize < 1) {
+            pageSize = 10;
+        }
 
-		return result;
-	}
+        map.put("pageSize", pageSize);
+        map.put("offset", (page - 1) * pageSize);
 
-	// 관리자 콘솔 - 상품 카테고리 조회
-	@ResponseBody
-	@RequestMapping(value = "/admin/product/category/list.dox", method = RequestMethod.POST)
-	public HashMap<String, Object> adminProductCategoryList(@RequestParam HashMap<String, Object> map) {
+        result.put("productList", productService.getPackageProductList(map));
+        result.put("totalCount", productService.getPackageProductCount(map));
 
-		HashMap<String, Object> result = new HashMap<>();
+        return result;
+    }
 
-		// 대분류 조회
-		if ("1".equals(String.valueOf(map.get("categoryDepth")))) {
-			result.put("categoryList", categoryService.getMainCategoryList(map));
-		}
-		// 소분류 조회
-		else if ("2".equals(String.valueOf(map.get("categoryDepth")))) {
-			result.put("categoryList", categoryService.getSubCategoryList(map));
-		}
+    // 관리자 콘솔 - 상품 카테고리 조회
+    @ResponseBody
+    @RequestMapping(value = "/admin/product/category/list.dox", method = RequestMethod.POST)
+    public HashMap<String, Object> adminProductCategoryList(@RequestParam HashMap<String, Object> map) {
 
-		return result;
-	}
+        HashMap<String, Object> result = new HashMap<>();
 
-	// 관리자 콘솔 - 상품(단품) 삭제
-	@ResponseBody
-	@RequestMapping(value = "/admin/product/remove.dox", method = RequestMethod.POST)
-	public HashMap<String, Object> adminProductRemove(@RequestParam HashMap<String, Object> map) {
+        // 대분류 조회
+        if ("1".equals(String.valueOf(map.get("categoryDepth")))) {
+            result.put("categoryList", categoryService.getMainCategoryList(map));
+        }
+        // 소분류 조회
+        else if ("2".equals(String.valueOf(map.get("categoryDepth")))) {
+            result.put("categoryList", categoryService.getSubCategoryList(map));
+        }
 
-		HashMap<String, Object> result = new HashMap<>();
+        return result;
+    }
 
-		Object productIdObject = map.get("productId");
+    // 관리자 콘솔 - 상품(단품) 삭제
+    @ResponseBody
+    @RequestMapping(value = "/admin/product/remove.dox", method = RequestMethod.POST)
+    public HashMap<String, Object> adminProductRemove(@RequestParam HashMap<String, Object> map) {
 
-		if (productIdObject == null) {
-			result.put("result", "fail");
-			result.put("msg", "상품 정보가 없습니다.");
-			return result;
-		}
+        HashMap<String, Object> result = new HashMap<>();
 
-		// 상품 ID 숫자 및 양수 검증
-		try {
-			long productId = Long.parseLong(productIdObject.toString());
+        Object productIdObject = map.get("productId");
 
-			if (productId <= 0) {
-				result.put("result", "fail");
-				result.put("msg", "올바르지 않은 상품 번호입니다.");
-				return result;
-			}
+        if (productIdObject == null) {
+            result.put("result", "fail");
+            result.put("msg", "상품 정보가 없습니다.");
+            return result;
+        }
 
-			map.put("productId", productId);
+        // 상품 ID 숫자 및 양수 검증
+        try {
+            long productId = Long.parseLong(productIdObject.toString());
 
-		} catch (NumberFormatException e) {
-			result.put("result", "fail");
-			result.put("msg", "올바르지 않은 상품 번호입니다.");
-			return result;
-		}
+            if (productId <= 0) {
+                result.put("result", "fail");
+                result.put("msg", "올바르지 않은 상품 번호입니다.");
+                return result;
+            }
 
-		// 논리 삭제
-		map.put("productStatus", "DELETE");
+            map.put("productId", productId);
 
-		int count = productService.editProductStatus(map);
+        } catch (NumberFormatException e) {
+            result.put("result", "fail");
+            result.put("msg", "올바르지 않은 상품 번호입니다.");
+            return result;
+        }
 
-		if (count > 0) {
-			result.put("result", "success");
-			result.put("msg", "상품이 삭제되었습니다.");
-		} else {
-			result.put("result", "fail");
-			result.put("msg", "상품 삭제에 실패했습니다. 이미 삭제되었거나 상품 정보가 없습니다.");
-		}
+        // 논리 삭제
+        map.put("productStatus", "DELETE");
 
-		return result;
-	}
+        int count = productService.editProductStatus(map);
 
-	// 관리자 상품 상세 정보 및 추가 옵션 조회
-	@ResponseBody
-	@RequestMapping(value = "/admin/product/view.dox", method = RequestMethod.POST)
-	public HashMap<String, Object> adminProductView(@RequestParam HashMap<String, Object> map) {
+        if (count > 0) {
+            result.put("result", "success");
+            result.put("msg", "상품이 삭제되었습니다.");
+        } else {
+            result.put("result", "fail");
+            result.put("msg", "상품 삭제에 실패했습니다. 이미 삭제되었거나 상품 정보가 없습니다.");
+        }
 
-	    HashMap<String, Object> result = new HashMap<>();
+        return result;
+    }
 
-	    // 기존 상품 정보 조회
-	    Product info = productService.getProductInfo(map);
+    // 관리자 상품 상세 정보 및 추가 옵션 조회
+    @ResponseBody
+    @RequestMapping(value = "/admin/product/view.dox", method = RequestMethod.POST)
+    public HashMap<String, Object> adminProductView(@RequestParam HashMap<String, Object> map) {
 
-	    result.put("info", info);
+        HashMap<String, Object> result = new HashMap<>();
 
-	    // 상품에 등록된 추가 옵션 그룹 조회
-	    result.put("productExtraList", productService.getProductExtraList(map));
+        // 기존 상품 정보 조회
+        Product info = productService.getProductInfo(map);
 
-	    // 추가 옵션 그룹에 속한 선택 항목 조회
-	    result.put("productExtraOptionList", productService.getProductExtraOptionList(map));
+        result.put("info", info);
 
-	    return result;
-	}
+        // 상품에 등록된 추가 옵션 그룹 조회
+        result.put("productExtraList", productService.getProductExtraList(map));
+
+        // 추가 옵션 그룹에 속한 선택 항목 조회
+        result.put("productExtraOptionList", productService.getProductExtraOptionList(map));
+
+        return result;
+    }
 }
