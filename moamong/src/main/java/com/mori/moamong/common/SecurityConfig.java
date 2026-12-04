@@ -44,15 +44,20 @@ public class SecurityConfig {
 				.oauth2Login(oauth2 -> oauth2.loginPage("/member/login.do")
 						.userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
 						.defaultSuccessUrl("/", true).failureHandler((request, response, exception) -> {
-							if (exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauthEx
-									&& "inactive_member".equals(oauthEx.getError().getErrorCode())) {
+							String errorCode = "";
+							if (exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauthEx) {
+								errorCode = oauthEx.getError().getErrorCode();
+							}
+							if ("inactive_member".equals(errorCode)) {
 								response.sendRedirect("/member/login.do?dormant=social");
+							} else if ("suspended_member".equals(errorCode)) {
+								response.sendRedirect("/member/login.do?error=suspended");
+							} else if ("withdrawn_member".equals(errorCode)) {
+								response.sendRedirect("/member/login.do?error=withdrawn");
 							} else {
 								response.sendRedirect("/member/login.do?error=true");
-								}
 							}
-						)
-				);
+						}));
 
 		return http.build();
 	}
