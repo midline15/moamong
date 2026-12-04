@@ -15,7 +15,7 @@
 		<main class="error-container">
 
 			<div class="error-logo">
-				MOAMONG
+				<img src="${pageContext.request.contextPath}/resources/upload/common/moamongEn.png" alt="로고 이미지">
 			</div>
 
 			<div class="error-content">

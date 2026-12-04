@@ -9,7 +9,7 @@
 		<title>상품(패키지) 관리</title>
 
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
-		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/giftpackage/list.css">
+		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminList.css">
 
 		<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 		<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -25,29 +25,28 @@
 
 					<main class="adm-main">
 
-						<div id="app" class="admin-package">
+						<div id="app" class="admin-package admin-list">
 
-							<div class="page-title">
-								<h2>상품(패키지) 관리</h2>
-							</div>
+							<h2>상품(패키지) 관리</h2>
 
-							<!-- 검색 영역 -->
+							<!-- 검색 조건 -->
 							<div class="search-area">
 
-								<select v-model="searchStatus">
+								<select v-model="search.packageStatus">
 									<option value="">전체 상태</option>
 									<option value="SELLING">판매중</option>
 									<option value="SOLD_OUT">품절</option>
 									<option value="HIDDEN">숨김</option>
 								</select>
 
-								<select v-model="searchType">
+								<select v-model="search.searchType">
 									<option value="all">전체</option>
 									<option value="packageName">패키지명</option>
-									<option value="packageId">패키지 번호</option>
+									<option value="packageId">패키지 ID</option>
 								</select>
 
-								<input type="text" v-model="keyword" placeholder="검색어를 입력하세요." @keyup.enter="fnSearch">
+								<input type="text" v-model="search.keyword" placeholder="검색어를 입력해 주세요."
+									@keyup.enter="fnSearch">
 
 								<button type="button" class="btn btn-search" @click="fnSearch">
 									검색
@@ -59,106 +58,133 @@
 
 							</div>
 
-							<!-- 목록 헤더 -->
+							<!-- 목록 상단 -->
 							<div class="list-header">
 
-								<span>총 {{ totalCount }}건</span>
+								<div class="list-count">
+									전체 패키지
+									<strong>{{ fnNumber(totalCount) }}</strong>개
+								</div>
 
 								<button type="button" class="btn btn-add" @click="fnMoveAdd">
-									패키지 등록
+									+ 패키지 등록
 								</button>
 
 							</div>
 
 							<!-- 패키지 목록 -->
-							<table class="package-table">
+							<div class="table-container">
+								<table class="package-table">
 
-								<thead>
-									<tr>
-										<th>번호</th>
-										<th>이미지</th>
-										<th>패키지명</th>
-										<th>등급</th>
-										<th>가격</th>
-										<th>판매량</th>
-										<th>상태</th>
-										<th>등록일</th>
-										<th>관리</th>
-									</tr>
-								</thead>
+									<colgroup>
+										<col style="width: 90px;">
+										<col style="width: 90px;">
+										<col>
+										<col style="width: 110px;">
+										<col style="width: 120px;">
+										<col style="width: 90px;">
+										<col style="width: 100px;">
+										<col style="width: 130px;">
+										<col style="width: 90px;">
+									</colgroup>
 
-								<tbody>
+									<thead>
+										<tr>
+											<th>패키지 ID</th>
+											<th>이미지</th>
+											<th>패키지명</th>
+											<th>등급</th>
+											<th>판매 가격</th>
+											<th>판매량</th>
+											<th>판매 상태</th>
+											<th>등록일</th>
+											<th>관리</th>
+										</tr>
+									</thead>
 
-									<tr v-for="item in packageList" :key="item.packageId">
+									<tbody>
 
-										<td>{{ item.packageId }}</td>
+										<tr v-for="item in packageList" :key="item.packageId">
 
-										<td>
-											<img v-if="item.thumbnailUrl" :src="item.thumbnailUrl" class="thumbnail"
-												alt="패키지 이미지">
+											<td>{{ item.packageId }}</td>
 
-											<div v-else class="no-image">
-												이미지 없음
-											</div>
-										</td>
+											<td>
+												<img v-if="item.thumbnailUrl" :src="item.thumbnailUrl"
+													class="thumbnail" alt="패키지 이미지">
 
-										<td class="package-name">
-											{{ item.packageName }}
-										</td>
+												<span v-else class="no-image">
+													이미지 없음
+												</span>
+											</td>
 
-										<td>{{ item.packageGrade }}</td>
+											<td class="package-name">
+												{{ item.packageName }}
+											</td>
 
-										<td>
-											{{ fnFormatNumber(item.packagePrice) }}원
-										</td>
+											<td>
+												{{ item.packageGrade || '-' }}
+											</td>
 
-										<td>
-											{{ fnFormatNumber(item.totalSales) }}개
-										</td>
+											<td>
+												{{ fnNumber(item.packagePrice) }}원
+											</td>
 
-										<td>
-											<span class="status" :class="fnStatusClass(item.packageStatus)">
-												{{ fnStatusName(item.packageStatus) }}
-											</span>
-										</td>
+											<td>
+												{{ fnNumber(item.totalSales) }}
+											</td>
 
-										<td>{{ item.createdAt }}</td>
+											<td>
+												<span class="status" :class="fnStatusClass(item.packageStatus)">
+													{{ fnStatusText(item.packageStatus) }}
+												</span>
+											</td>
 
-										<td>
-											<button type="button" class="btn btn-edit"
-												@click="fnMoveEdit(item.packageId)">
-												수정
-											</button>
-										</td>
+											<td>
+												{{ item.createdAt }}
+											</td>
 
-									</tr>
+											<td>
+												<button type="button" class="btn btn-edit"
+													@click="fnMoveEdit(item.packageId)">
+													수정
+												</button>
+											</td>
 
-									<tr v-if="packageList.length === 0">
-										<td colspan="9" class="empty-list">
-											조회된 패키지가 없습니다.
-										</td>
-									</tr>
+										</tr>
 
-								</tbody>
+										<tr v-if="packageList.length === 0">
+											<td colspan="9" class="empty-list">
+												조회된 패키지가 없습니다.
+											</td>
+										</tr>
 
-							</table>
+									</tbody>
+
+								</table>
+							</div>
 
 							<!-- 페이지네이션 -->
-							<div class="pagination" v-if="totalPage > 0">
+							<div class="pagination">
 
-								<button type="button" :disabled="currentPage === 1"
-									@click="fnMovePage(currentPage - 1)">
+								<button type="button" @click="fnMovePage(1)" :disabled="page === 1">
+									처음
+								</button>
+
+								<button type="button" @click="fnMovePage(page - 1)" :disabled="page === 1">
 									이전
 								</button>
 
-								<button type="button" v-for="page in pageList" :key="page"
-									:class="{ active: currentPage === page }" @click="fnMovePage(page)">
-									{{ page }}
+								<button type="button" v-for="num in pageList" :key="num"
+									:class="{ active: page === num }" @click="fnMovePage(num)">
+									{{ num }}
 								</button>
 
-								<button type="button" :disabled="currentPage === totalPage"
-									@click="fnMovePage(currentPage + 1)">
+								<button type="button" @click="fnMovePage(page + 1)" :disabled="page >= totalPage">
 									다음
+								</button>
+
+								<button type="button" @click="fnMovePage(totalPage)" :disabled="page >= totalPage">
+									마지막
 								</button>
 
 							</div>
@@ -178,108 +204,110 @@
 					data() {
 						return {
 
+							// 패키지 목록
 							packageList: [],
 
-							searchStatus: "",
-							searchType: "all",
-							keyword: "",
+							// 검색 조건
+							search: {
+								packageStatus: "",
+								searchType: "all",
+								keyword: ""
+							},
 
-							currentPage: 1,
+							// 현재 페이지
+							page: 1,
+
+							// 페이지당 개수
 							pageSize: 10,
 
-							totalCount: 0,
-							totalPage: 0
+							// 전체 개수
+							totalCount: 0
 
 						};
 					},
 
 					computed: {
 
+						// 전체 페이지 수
+						totalPage() {
+							return Math.max(1, Math.ceil(this.totalCount / this.pageSize));
+						},
+
+						// 페이지 번호 목록
 						pageList() {
 
-							const pages = [];
-
-							const start = Math.floor((this.currentPage - 1) / 5) * 5 + 1;
-							const end = Math.min(start + 4, this.totalPage);
+							let start = Math.floor((this.page - 1) / 5) * 5 + 1;
+							let end = Math.min(start + 4, this.totalPage);
+							let list = [];
 
 							for (let i = start; i <= end; i++) {
-								pages.push(i);
+								list.push(i);
 							}
 
-							return pages;
+							return list;
 						}
 
 					},
 
 					methods: {
 
-						// 패키지 목록 조회
-						fnGetList() {
-
-							const self = this;
-
-							$.ajax({
-
-								url: contextPath + "/admin/package/list.dox",
-								type: "POST",
-								dataType: "json",
-
-								data: {
-
-									packageStatus: self.searchStatus,
-									searchType: self.searchType,
-									keyword: self.keyword.trim(),
-
-									page: self.currentPage,
-									pageSize: self.pageSize
-
-								},
-
-								success(res) {
-
-									self.packageList = res.packageList || [];
-									self.totalCount = Number(res.totalCount || 0);
-
-									self.totalPage = Math.ceil(
-										self.totalCount / self.pageSize
-									);
-
-									// 검색 결과가 줄어 현재 페이지가 범위를 벗어난 경우
-									if (self.totalPage > 0 && self.currentPage > self.totalPage) {
-										self.currentPage = self.totalPage;
-										self.fnGetList();
-									}
-
-								},
-
-								error(err) {
-									console.error("패키지 목록 조회 실패", err);
-									alert("패키지 목록을 불러오지 못했습니다.");
-								}
-
-							});
-
+						// 숫자 천 단위 콤마
+						fnNumber(value) {
+							return Number(value || 0).toLocaleString();
 						},
 
-						// 검색
+						// 판매 상태 한글 표시
+						fnStatusText(status) {
+
+							const names = {
+								SELLING: "판매중",
+								SOLD_OUT: "품절",
+								HIDDEN: "숨김",
+								DELETE: "삭제"
+							};
+
+							return names[status] || "-";
+						},
+
+						// 판매 상태 CSS 클래스
+						fnStatusClass(status) {
+
+							const classes = {
+								SELLING: "status-selling",
+								SOLD_OUT: "status-soldout",
+								HIDDEN: "status-hidden",
+								DELETE: "status-delete"
+							};
+
+							return classes[status] || "";
+						},
+
+						// 검색 실행
 						fnSearch() {
-
-							this.currentPage = 1;
-							this.fnGetList();
-
+							this.page = 1;
+							this.fnGetPackageList();
 						},
 
 						// 검색 초기화
 						fnReset() {
 
-							this.searchStatus = "";
-							this.searchType = "all";
-							this.keyword = "";
+							this.search.packageStatus = "";
+							this.search.searchType = "all";
+							this.search.keyword = "";
 
-							this.currentPage = 1;
+							this.page = 1;
 
-							this.fnGetList();
+							this.fnGetPackageList();
+						},
 
+						// 패키지 등록 페이지 이동
+						fnMoveAdd() {
+							location.href = contextPath + "/admin/package/add.do";
+						},
+
+						// 패키지 수정 페이지 이동
+						fnMoveEdit(packageId) {
+							location.href = contextPath + "/admin/package/edit.do?packageId=" + packageId;
 						},
 
 						// 페이지 이동
@@ -289,71 +317,62 @@
 								return;
 							}
 
-							this.currentPage = page;
-							this.fnGetList();
-
+							this.page = page;
+							this.fnGetPackageList();
 						},
 
-						// 패키지 등록 페이지
-						fnMoveAdd() {
+						// 패키지 목록 조회
+						fnGetPackageList() {
 
-							location.href = contextPath + "/admin/package/add.do";
+							let self = this;
 
-						},
+							$.ajax({
 
-						// 패키지 수정 페이지
-						fnMoveEdit(packageId) {
+								url: contextPath + "/admin/package/list.dox",
+								type: "POST",
+								dataType: "json",
 
-							location.href =
-								contextPath + "/admin/package/edit.do?packageId=" + packageId;
+								data: {
+									packageStatus: self.search.packageStatus,
+									searchType: self.search.searchType,
+									keyword: self.search.keyword.trim(),
+									page: self.page,
+									pageSize: self.pageSize
+								},
 
-						},
+								success: function (data) {
 
-						// 숫자 형식
-						fnFormatNumber(value) {
+									self.packageList = Array.isArray(data.packageList)
+										? data.packageList
+										: [];
 
-							return Number(value || 0).toLocaleString();
+									self.totalCount = Number(data.totalCount || 0);
 
-						},
+									// 현재 페이지 보정
+									if (self.totalCount > 0 && self.page > self.totalPage) {
+										self.page = self.totalPage;
+										self.fnGetPackageList();
+									}
 
-						// 패키지 상태명
-						fnStatusName(status) {
+								},
 
-							const names = {
+								error: function () {
 
-								SELLING: "판매중",
-								SOLD_OUT: "품절",
-								HIDDEN: "숨김",
-								DELETE: "삭제"
+									self.packageList = [];
+									self.totalCount = 0;
 
-							};
+									alert("패키지 목록을 불러오는 중 오류가 발생했습니다.");
 
-							return names[status] || status;
+								}
 
-						},
-
-						// 패키지 상태 CSS
-						fnStatusClass(status) {
-
-							const classes = {
-
-								SELLING: "status-selling",
-								SOLD_OUT: "status-soldout",
-								HIDDEN: "status-hidden",
-								DELETE: "status-delete"
-
-							};
-
-							return classes[status] || "";
+							});
 
 						}
 
 					},
 
 					mounted() {
-
-						this.fnGetList();
-
+						this.fnGetPackageList();
 					}
 
 				});

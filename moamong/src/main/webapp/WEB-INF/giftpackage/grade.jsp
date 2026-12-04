@@ -41,18 +41,15 @@
                     <div class="package-item" v-for="item in packageList" :key="item.packageId"
                         @click="fnPackageView(item.packageId)">
 
-						<div class="package-thumbnail"
-						     :class="{ 'sold-out': item.packageStatus === 'SOLD_OUT' }">
+                        <div class="package-thumbnail" :class="{ 'sold-out': item.packageStatus === 'SOLD_OUT' }">
 
-						    <img class="package-thumbnail-image"
-						         :src="item.thumbnailUrl || '${pageContext.request.contextPath}/resources/upload/common/no-image.png'"
-						         :alt="item.packageName">
+                            <img class="package-thumbnail-image"
+                                :src="item.thumbnailUrl || '${pageContext.request.contextPath}/resources/upload/common/no-image.png'"
+                                :alt="item.packageName">
 
-						    <img v-if="item.packageStatus === 'SOLD_OUT'"
-						         class="sold-out-image"
-						         src="${pageContext.request.contextPath}/resources/upload/common/soldout.png"
-						         alt="품절">
-						</div>
+                            <img v-if="item.packageStatus === 'SOLD_OUT'" class="sold-out-image"
+                                src="${pageContext.request.contextPath}/resources/upload/common/soldout.png" alt="품절">
+                        </div>
 
                         <div class="package-info">
                             <p>{{ item.packageName }}</p>
@@ -65,26 +62,25 @@
                 <!-- 페이지네이션 -->
                 <div class="pagination" v-if="maxPage > 0">
 
-                    <button @click="fnChangePage(1)" :disabled="page == 1">
-                        처음
+                    <button @click="fnChangePage(1)" :disabled="page == 1" aria-label="처음">
+                        «
                     </button>
 
-                    <button @click="fnChangePage(page - 1)" :disabled="page == 1">
-                        이전
+                    <button @click="fnChangePage(page - 1)" :disabled="page == 1" aria-label="이전">
+                        ‹
                     </button>
 
                     <button v-for="n in maxPage" :key="n" :class="{ active: page == n }" @click="fnChangePage(n)">
                         {{ n }}
                     </button>
 
-                    <button @click="fnChangePage(page + 1)" :disabled="page == maxPage">
-                        다음
+                    <button @click="fnChangePage(page + 1)" :disabled="page == maxPage" aria-label="다음">
+                        ›
                     </button>
 
-                    <button @click="fnChangePage(maxPage)" :disabled="page == maxPage">
-                        마지막
+                    <button @click="fnChangePage(maxPage)" :disabled="page == maxPage" aria-label="마지막">
+                        »
                     </button>
-
                 </div>
 
             </div>
@@ -145,6 +141,13 @@
                     this.offset = (page - 1) * this.limit;
 
                     this.fnList();
+
+                    // 화면 상단 이동
+                    const target = document.querySelector(".grade-title");
+
+                    if (target) {
+                        target.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }
                 },
 
                 // 패키지 상세 조회

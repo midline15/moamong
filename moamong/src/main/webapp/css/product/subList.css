@@ -14,14 +14,14 @@
 	--mm-muted: #6b645a;
 }
 
-* {
+.product-container,
+.product-container * {
 	box-sizing: border-box;
 }
 
-body {
-	margin: 0;
+.product-container {
 	color: var(--mm-ink);
-	font-family: Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+	font-family: inherit;
 }
 
 /* 전체 영역 */
@@ -304,4 +304,51 @@ body {
 	.page-btn {
 		transition: none;
 	}
+}
+
+/* 상품명 2줄까지만 + 설명 영역 높이 통일 */
+.product-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-clamp: 2;
+}
+
+.product-description {
+    min-height: calc(13px * 1.7 * 2 + 22px);
+    line-clamp: 2;
+}
+
+/* 정렬 버튼이 좁은 화면에서 삐져나오지 않게 */
+.product-header {
+    flex-wrap: wrap;
+}
+
+.sort-area {
+    max-width: 100%;
+}
+
+/* 터치 화면에서 탭한 뒤 hover 효과가 남아있는 현상 방지 */
+@media (hover: none) {
+    .product-card:hover {
+        transform: none;
+        box-shadow: none;
+        border-color: var(--mm-line-soft);
+    }
+
+    .product-card:hover .product-thumbnail-image {
+        transform: none;
+    }
+}
+
+/* 키보드 포커스 표시 */
+.sort-btn:focus-visible,
+.page-btn:focus-visible {
+    outline: 2px solid var(--mm-gold-deep);
+    outline-offset: 2px;
+}
+
+.product-header {
+    scroll-margin-top: 24px;
 }
