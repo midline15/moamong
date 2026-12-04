@@ -350,6 +350,91 @@
 			</choose>
 		</if>
 	</select>
+	
+	
+	<!-- 단품 추가 옵션 그룹 조회 -->
+	<select id="selectProductExtraList"
+		parameterType="hashmap"
+		resultType="com.mori.moamong.dto.ProductExtra">
+		SELECT
+			product_extra_id AS productExtraId,
+			product_id AS productId,
+			extra_type AS extraType,
+			extra_name AS extraName,
+			is_required AS isRequired,
+			display_order AS displayOrder
+		FROM PRODUCT_EXTRA
+		WHERE product_id = #{productId}
+		ORDER BY display_order ASC, product_extra_id ASC
+	</select>
 
+	<!-- 단품 추가 옵션 선택 항목 조회 -->
+	<select id="selectProductExtraOptionList"
+		parameterType="hashmap"
+		resultType="com.mori.moamong.dto.ProductExtraOption">
+		SELECT
+			peo.product_extra_option_id AS productExtraOptionId,
+			peo.product_extra_id AS productExtraId,
+			peo.option_name AS optionName,
+			peo.additional_price AS additionalPrice,
+			peo.display_order AS displayOrder
+		FROM PRODUCT_EXTRA_OPTION peo
+		JOIN PRODUCT_EXTRA pe
+			ON peo.product_extra_id = pe.product_extra_id
+		WHERE pe.product_id = #{productId}
+		ORDER BY pe.display_order ASC, peo.display_order ASC
+	</select>
+
+	<!-- 단품 추가 옵션 그룹 등록 -->
+	<insert id="insertProductExtra"
+		parameterType="hashmap"
+		useGeneratedKeys="true"
+		keyProperty="productExtraId">
+		INSERT INTO PRODUCT_EXTRA (
+			product_id,
+			extra_type,
+			extra_name,
+			is_required,
+			display_order
+		) VALUES (
+			#{productId},
+			#{extraType},
+			#{extraName},
+			#{isRequired},
+			#{displayOrder}
+		)
+	</insert>
+
+	<!-- 단품 추가 옵션 선택 항목 등록 -->
+	<insert id="insertProductExtraOption" parameterType="hashmap">
+		INSERT INTO PRODUCT_EXTRA_OPTION (
+			product_extra_id,
+			option_name,
+			additional_price,
+			display_order
+		) VALUES (
+			#{productExtraId},
+			#{optionName},
+			#{additionalPrice},
+			#{displayOrder}
+		)
+	</insert>
+
+	<!-- 상품에 연결된 추가 옵션 선택 항목 삭제 -->
+	<delete id="deleteProductExtraOption" parameterType="hashmap">
+		DELETE peo
+		FROM PRODUCT_EXTRA_OPTION peo
+		JOIN PRODUCT_EXTRA pe
+			ON peo.product_extra_id = pe.product_extra_id
+		WHERE pe.product_id = #{productId}
+	</delete>
+
+	<!-- 상품에 연결된 추가 옵션 그룹 삭제 -->
+	<delete id="deleteProductExtra" parameterType="hashmap">
+		DELETE FROM PRODUCT_EXTRA
+		WHERE product_id = #{productId}
+	</delete>
+
+	
 
 </mapper>
