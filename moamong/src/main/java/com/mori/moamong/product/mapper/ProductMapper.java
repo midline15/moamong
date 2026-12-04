@@ -7,6 +7,8 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 
 import com.mori.moamong.dto.Product;
+import com.mori.moamong.dto.ProductExtra;
+import com.mori.moamong.dto.ProductExtraOption;
 import com.mori.moamong.dto.ProductImage;
 
 @Mapper
@@ -68,4 +70,17 @@ public interface ProductMapper {
 
     // 패키지 구성 상품 선택용 전체 개수
     int selectPackageProductCount(HashMap<String, Object> map);
+    
+    
+    // 단품 추가 옵션 조회
+    List<ProductExtra> selectProductExtraList(HashMap<String, Object> map);
+    List<ProductExtraOption> selectProductExtraOptionList(HashMap<String, Object> map);
+
+    // 단품 추가 옵션 등록
+    int insertProductExtra(HashMap<String, Object> map);
+    int insertProductExtraOption(HashMap<String, Object> map);
+
+    // 단품 추가 옵션 삭제
+    int deleteProductExtraOption(HashMap<String, Object> map);
+    int deleteProductExtra(HashMap<String, Object> map);
 }

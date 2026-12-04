@@ -30,843 +30,903 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class GiftPackageService {
 
-    private final GiftPackageMapper giftPackageMapper;
-    private final CloudinaryService cloudinaryService;
-
-    private final Gson gson = new Gson();
-
-    // 전체 패키지 목록 조회
-    public List<GiftPackage> getPackageListAll(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageListAll(map);
-    }
-
-    // 패키지 목록 조회
-    public List<GiftPackage> getPackageList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageList(map);
-    }
-
-    // 등급별 패키지 목록 조회
-    public List<GiftPackage> getPackageListByGrade(HashMap<String, Object> map) {
-
-        int page = 1;
-        int limit = 9;
-
-        if (map.get("page") != null) {
-            page = toInt(map.get("page"));
-        }
-
-        int offset = (page - 1) * limit;
-
-        map.put("limit", limit);
-        map.put("offset", offset);
-
-        return giftPackageMapper.selectPackageListByGrade(map);
-    }
+	private final GiftPackageMapper giftPackageMapper;
+	private final CloudinaryService cloudinaryService;
 
-    // 등급별 패키지 개수 조회
-    public int getPackageCountByGrade(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageCountByGrade(map);
-    }
-
-    // 패키지 상세 조회 및 조회수 증가
-    @Transactional
-    public GiftPackage getPackageInfo(HashMap<String, Object> map) {
-        giftPackageMapper.updatePackageViewCount(map);
-        return giftPackageMapper.selectPackageInfo(map);
-    }
+	private final Gson gson = new Gson();
 
-    // 관리자 패키지 상세 조회
-    public GiftPackage getAdminPackageInfo(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageInfo(map);
-    }
-
-    // 구성 상품 조회
-    public List<GiftPackageItem> getPackageItemList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageItemList(map);
-    }
+	// 일반 패키지 조회
+	public List<GiftPackage> getPackageListAll(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageListAll(map);
+	}
 
-    // 관리자 구성 상품 조회
-    public List<GiftPackageItem> getAdminPackageItemList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectAdminPackageItemList(map);
-    }
+	public List<GiftPackage> getPackageList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageList(map);
+	}
 
-    // 구성 상품 교체 옵션 조회
-    public List<GiftPackageItemOption> getPackageItemOptionList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageItemOptionList(map);
-    }
+	// 등급별 패키지 조회
+	public List<GiftPackage> getPackageListByGrade(HashMap<String, Object> map) {
 
-    // 추가 옵션 그룹 조회
-    public List<GiftPackageExtra> getPackageExtraList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageExtraList(map);
-    }
+		int page = 1;
+		int limit = 9;
 
-    // 추가 옵션 항목 조회
-    public List<GiftPackageExtraOption> getPackageExtraOptionList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageExtraOptionList(map);
-    }
+		if (map.get("page") != null) {
+			page = toInt(map.get("page"));
+		}
 
-    // 추천 대상 조회
-    public List<HashMap<String, Object>> getPackageTargetList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageTargetList(map);
-    }
+		int offset = (page - 1) * limit;
 
-    // 선물 목적 조회
-    public List<HashMap<String, Object>> getPackagePurposeList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackagePurposeList(map);
-    }
+		map.put("limit", limit);
+		map.put("offset", offset);
 
-    // 패키지 이미지 조회
-    public List<PackageImage> getPackageImageList(HashMap<String, Object> map) {
-        return giftPackageMapper.selectPackageImageList(map);
-    }
+		return giftPackageMapper.selectPackageListByGrade(map);
+	}
 
-    // =========================================================
-    // 관리자 패키지 조회
-    // =========================================================
+	public int getPackageCountByGrade(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageCountByGrade(map);
+	}
 
-    // 관리자 패키지 목록
-    public List<HashMap<String, Object>> getAdminPackageList(HashMap<String, Object> map) {
+	// 패키지 상세 조회 및 조회수 증가
+	@Transactional
+	public GiftPackage getPackageInfo(HashMap<String, Object> map) {
+		giftPackageMapper.updatePackageViewCount(map);
+		return giftPackageMapper.selectPackageInfo(map);
+	}
 
-        int page = 1;
-        int pageSize = 10;
+	// 관리자 패키지 상세 조회
+	public GiftPackage getAdminPackageInfo(HashMap<String, Object> map) {
 
-        if (map.get("page") != null) {
-            page = toInt(map.get("page"));
-        }
+		// 구성 상품 상태 동기화
+		giftPackageMapper.updatePackageStatusByProduct();
 
-        if (map.get("pageSize") != null) {
-            pageSize = toInt(map.get("pageSize"));
-        }
+		return giftPackageMapper.selectPackageInfo(map);
+	}
 
-        map.put("pageSize", pageSize);
-        map.put("offset", (page - 1) * pageSize);
+	// 구성 상품 조회
+	public List<GiftPackageItem> getPackageItemList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageItemList(map);
+	}
 
-        // 구성 상품 상태에 따라 패키지 상태 동기화
-        giftPackageMapper.updatePackageStatusByProduct();
+	public List<GiftPackageItem> getAdminPackageItemList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectAdminPackageItemList(map);
+	}
 
-        return giftPackageMapper.selectAdminPackageList(map);
-    }
+	// 패키지 옵션 조회
+	public List<GiftPackageItemOption> getPackageItemOptionList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageItemOptionList(map);
+	}
 
-    // 관리자 패키지 전체 개수
-    public int getAdminPackageCount(HashMap<String, Object> map) {
-        return giftPackageMapper.selectAdminPackageCount(map);
-    }
+	public List<GiftPackageExtra> getPackageExtraList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageExtraList(map);
+	}
 
-    // =========================================================
-    // 패키지 등록
-    // =========================================================
+	public List<GiftPackageExtraOption> getPackageExtraOptionList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageExtraOptionList(map);
+	}
 
-    @Transactional(rollbackFor = Exception.class)
-    public int addPackage(HashMap<String, Object> map, MultipartFile thumbnailImage, MultipartFile[] packageImageList) {
+	// 패키지 추천 정보 조회
+	public List<HashMap<String, Object>> getPackageTargetList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageTargetList(map);
+	}
 
-        List<HashMap<String, Object>> uploadedImageList = new ArrayList<>();
-        boolean synchronizationRegistered = false;
+	public List<HashMap<String, Object>> getPackagePurposeList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackagePurposeList(map);
+	}
 
-        try {
-            List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
-            List<String> targetList = parseStringList(map.get("packageTargetList"));
-            List<String> purposeList = parseStringList(map.get("packagePurposeList"));
-            List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
+	// 패키지 이미지 조회
+	public List<PackageImage> getPackageImageList(HashMap<String, Object> map) {
+		return giftPackageMapper.selectPackageImageList(map);
+	}
 
-            String packageName = map.get("packageName") == null ? "" : map.get("packageName").toString().trim();
+	// =========================================================
+	// 관리자 패키지 조회
+	// =========================================================
 
-            int packagePrice = toInt(map.get("packagePrice"));
+	// 관리자 패키지 목록
+	public List<HashMap<String, Object>> getAdminPackageList(HashMap<String, Object> map) {
 
-            if (packageName.isEmpty()) {
-                throw new RuntimeException("패키지명을 입력하세요.");
-            }
+		int page = 1;
+		int pageSize = 10;
 
-            if (packagePrice < 0) {
-                throw new RuntimeException("패키지 가격을 확인하세요.");
-            }
+		if (map.get("page") != null) {
+			page = toInt(map.get("page"));
+		}
 
-            if (itemList.isEmpty()) {
-                throw new RuntimeException("패키지 구성 상품을 추가하세요.");
-            }
+		if (map.get("pageSize") != null) {
+			pageSize = toInt(map.get("pageSize"));
+		}
 
-            // 등록할 기본 구성 상품 판매 상태 및 재고 확인
-            validateAvailablePackageProducts(itemList);
+		map.put("pageSize", pageSize);
+		map.put("offset", (page - 1) * pageSize);
 
-            // 구성 상품 및 교체 옵션 검증
-            for (HashMap<String, Object> item : itemList) {
+		// 구성 상품 상태 동기화
+		giftPackageMapper.updatePackageStatusByProduct();
 
-                int quantity = toInt(item.get("quantity"));
+		return giftPackageMapper.selectAdminPackageList(map);
+	}
 
-                if (item.get("productId") == null || quantity < 1) {
-                    throw new RuntimeException("구성 상품 정보를 확인하세요.");
-                }
+	public int getAdminPackageCount(HashMap<String, Object> map) {
+		return giftPackageMapper.selectAdminPackageCount(map);
+	}
 
-                validatePackageItemOptionList(item);
-            }
+	// =========================================================
+	// 패키지 등록
+	// =========================================================
 
-            // 패키지 이미지 파일 정보 구성
-            List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(thumbnailImage,
-                    packageImageList);
+	@Transactional(rollbackFor = Exception.class)
+	public int addPackage(HashMap<String, Object> map, MultipartFile thumbnailImage, MultipartFile[] packageImageList) {
 
-            // Cloudinary 이미지 업로드
-            uploadedImageList = cloudinaryService.uploadImages(fileList, "giftpackage");
+		List<HashMap<String, Object>> uploadedImageList = new ArrayList<>();
+		boolean synchronizationRegistered = false;
 
-            // DB 롤백 시 신규 이미지 삭제 예약
-            cloudinaryService.registerUploadedImageRollback(uploadedImageList);
-            synchronizationRegistered = true;
+		try {
+			List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
+			List<String> targetList = parseStringList(map.get("packageTargetList"));
+			List<String> purposeList = parseStringList(map.get("packagePurposeList"));
+			List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
 
-            map.put("packageName", packageName);
+			String packageName = map.get("packageName") == null ? "" : map.get("packageName").toString().trim();
 
-            int result = giftPackageMapper.insertPackage(map);
+			int packagePrice = toInt(map.get("packagePrice"));
 
-            if (result <= 0) {
-                throw new RuntimeException("패키지 등록에 실패했습니다.");
-            }
+			if (packageName.isEmpty()) {
+				throw new RuntimeException("패키지명을 입력하세요.");
+			}
 
-            Object packageId = map.get("packageId");
+			if (packagePrice < 0) {
+				throw new RuntimeException("패키지 가격을 확인하세요.");
+			}
 
-            if (packageId == null) {
-                throw new RuntimeException("패키지 번호를 가져오지 못했습니다.");
-            }
+			if (itemList.isEmpty()) {
+				throw new RuntimeException("패키지 구성 상품을 추가하세요.");
+			}
 
-            // 구성 상품 등록
-            for (int i = 0; i < itemList.size(); i++) {
+			// 판매 상태 검증
+			String packageStatus = map.get("packageStatus") == null ? "SELLING"
+					: String.valueOf(map.get("packageStatus")).trim().toUpperCase();
 
-                HashMap<String, Object> item = itemList.get(i);
+			if (!"SELLING".equals(packageStatus) && !"HIDDEN".equals(packageStatus)) {
+				throw new RuntimeException("패키지 판매 상태가 올바르지 않습니다.");
+			}
 
-                item.put("packageId", packageId);
-                item.put("itemOrder", i + 1);
-                item.put("itemRole", item.getOrDefault("itemRole", "MAIN"));
+			// 판매중 등록 시 기본 상품 및 변경 상품 검증
+			if ("SELLING".equals(packageStatus)) {
+				validateAvailablePackageProducts(itemList);
+			}
 
-                int itemResult = giftPackageMapper.insertPackageItem(item);
+			map.put("packageName", packageName);
+			map.put("packageStatus", packageStatus);
 
-                if (itemResult <= 0) {
-                    throw new RuntimeException("구성 상품 등록에 실패했습니다.");
-                }
+			// 구성 상품 및 교체 옵션 검증
+			for (HashMap<String, Object> item : itemList) {
 
-                Object packageItemId = item.get("packageItemId");
+				int quantity = toInt(item.get("quantity"));
 
-                if (packageItemId == null) {
-                    throw new RuntimeException("구성 상품 번호를 가져오지 못했습니다.");
-                }
+				if (item.get("productId") == null || quantity < 1) {
+					throw new RuntimeException("구성 상품 정보를 확인하세요.");
+				}
 
-                insertPackageItemOptionList(packageItemId, item);
-            }
+				validatePackageItemOptionList(item);
+			}
 
-            // 추천 대상 등록
-            for (String target : targetList) {
+			// 이미지 업로드
+			List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(thumbnailImage,
+					packageImageList);
 
-                HashMap<String, Object> targetMap = new HashMap<>();
+			uploadedImageList = cloudinaryService.uploadImages(fileList, "giftpackage");
 
-                targetMap.put("packageId", packageId);
-                targetMap.put("targetType", target);
+			cloudinaryService.registerUploadedImageRollback(uploadedImageList);
+			synchronizationRegistered = true;
 
-                giftPackageMapper.insertPackageTarget(targetMap);
-            }
+			// 패키지 등록
+			int result = giftPackageMapper.insertPackage(map);
 
-            // 선물 목적 등록
-            for (String purpose : purposeList) {
+			if (result <= 0) {
+				throw new RuntimeException("패키지 등록에 실패했습니다.");
+			}
 
-                HashMap<String, Object> purposeMap = new HashMap<>();
+			Object packageId = map.get("packageId");
 
-                purposeMap.put("packageId", packageId);
-                purposeMap.put("purposeType", purpose);
+			if (packageId == null) {
+				throw new RuntimeException("패키지 번호를 가져오지 못했습니다.");
+			}
 
-                giftPackageMapper.insertPackagePurpose(purposeMap);
-            }
+			// 구성 상품 등록
+			for (int i = 0; i < itemList.size(); i++) {
 
-            // 추가 옵션 등록
-            insertExtraList(packageId, extraList);
+				HashMap<String, Object> item = itemList.get(i);
 
-            // 패키지 이미지 DB 등록
-            for (HashMap<String, Object> image : uploadedImageList) {
+				item.put("packageId", packageId);
+				item.put("itemOrder", i + 1);
+				item.put("itemRole", item.getOrDefault("itemRole", "MAIN"));
 
-                image.put("packageId", packageId);
+				int itemResult = giftPackageMapper.insertPackageItem(item);
 
-                int imageResult = giftPackageMapper.insertPackageImage(image);
+				if (itemResult <= 0) {
+					throw new RuntimeException("구성 상품 등록에 실패했습니다.");
+				}
 
-                if (imageResult <= 0) {
-                    throw new RuntimeException("패키지 이미지 등록에 실패했습니다.");
-                }
-            }
+				Object packageItemId = item.get("packageItemId");
 
-            // 구성 상품 상태에 따라 패키지 상태 동기화
-            giftPackageMapper.updatePackageStatusByProduct();
+				if (packageItemId == null) {
+					throw new RuntimeException("구성 상품 번호를 가져오지 못했습니다.");
+				}
 
-            return result;
+				insertPackageItemOptionList(packageItemId, item);
+			}
 
-        } catch (Exception e) {
+			// 추천 대상 등록
+			for (String target : targetList) {
 
-            if (!synchronizationRegistered) {
-                cloudinaryService.deleteUploadedImages(uploadedImageList);
-            }
+				HashMap<String, Object> targetMap = new HashMap<>();
 
-            throw new RuntimeException(e.getMessage(), e);
-        }
-    }
+				targetMap.put("packageId", packageId);
+				targetMap.put("targetType", target);
 
-    // =========================================================
-    // 패키지 수정
-    // =========================================================
+				giftPackageMapper.insertPackageTarget(targetMap);
+			}
 
-    @Transactional(rollbackFor = Exception.class)
-    public int editPackage(HashMap<String, Object> map, MultipartFile thumbnailImage,
-            MultipartFile[] packageImageList) {
+			// 선물 목적 등록
+			for (String purpose : purposeList) {
 
-        List<HashMap<String, Object>> uploadedImageList = new ArrayList<>();
-        List<PackageImage> deleteImageList = new ArrayList<>();
+				HashMap<String, Object> purposeMap = new HashMap<>();
 
-        boolean synchronizationRegistered = false;
+				purposeMap.put("packageId", packageId);
+				purposeMap.put("purposeType", purpose);
 
-        try {
-            Object packageId = map.get("packageId");
+				giftPackageMapper.insertPackagePurpose(purposeMap);
+			}
 
-            if (packageId == null || String.valueOf(packageId).isBlank()) {
-                throw new RuntimeException("패키지 번호가 없습니다.");
-            }
+			// 추가 옵션 등록
+			insertExtraList(packageId, extraList);
 
-            // 기존 이미지 및 관리자용 구성 상품 조회
-            List<PackageImage> oldImageList = giftPackageMapper.selectPackageImageList(map);
+			// 패키지 이미지 DB 등록
+			for (HashMap<String, Object> image : uploadedImageList) {
 
-            if (oldImageList == null) {
-                oldImageList = new ArrayList<>();
-            }
+				image.put("packageId", packageId);
 
-            // 수정 시 기존 구성 상품을 모두 확인할 수 있도록 관리자 조회 사용
-            List<GiftPackageItem> oldItemList = giftPackageMapper.selectAdminPackageItemList(map);
+				int imageResult = giftPackageMapper.insertPackageImage(image);
 
-            if (oldItemList == null) {
-                oldItemList = new ArrayList<>();
-            }
+				if (imageResult <= 0) {
+					throw new RuntimeException("패키지 이미지 등록에 실패했습니다.");
+				}
+			}
 
-            Set<String> oldItemIdSet = new HashSet<>();
+			// 구성 상품 상태 동기화
+			giftPackageMapper.updatePackageStatusByProduct();
 
-            for (GiftPackageItem item : oldItemList) {
+			return result;
 
-                if (item.getPackageItemId() != null) {
-                    oldItemIdSet.add(String.valueOf(item.getPackageItemId()));
-                }
-            }
+		} catch (Exception e) {
 
-            List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
-            List<String> targetList = parseStringList(map.get("packageTargetList"));
-            List<String> purposeList = parseStringList(map.get("packagePurposeList"));
-            List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
+			if (!synchronizationRegistered) {
+				cloudinaryService.deleteUploadedImages(uploadedImageList);
+			}
 
-            if (itemList.isEmpty()) {
-                throw new RuntimeException("패키지 구성 상품을 추가하세요.");
-            }
+			throw new RuntimeException(e.getMessage(), e);
+		}
+	}
 
-            int packagePrice = toInt(map.get("packagePrice"));
+	// =========================================================
+	// 패키지 수정
+	// =========================================================
 
-            if (packagePrice < 0) {
-                throw new RuntimeException("패키지 가격을 확인하세요.");
-            }
+	@Transactional(rollbackFor = Exception.class)
+	public int editPackage(HashMap<String, Object> map, MultipartFile thumbnailImage,
+			MultipartFile[] packageImageList) {
 
-            // 수정 요청으로 전달된 구성 상품 판매 상태 및 재고 확인
-            validateAvailablePackageProducts(itemList);
+		List<HashMap<String, Object>> uploadedImageList = new ArrayList<>();
+		List<PackageImage> deleteImageList = new ArrayList<>();
 
-            // 구성 상품 및 교체 옵션 검증
-            for (HashMap<String, Object> item : itemList) {
+		boolean synchronizationRegistered = false;
 
-                int quantity = toInt(item.get("quantity"));
+		try {
+			Object packageId = map.get("packageId");
 
-                if (item.get("productId") == null || quantity < 1) {
-                    throw new RuntimeException("구성 상품 정보를 확인하세요.");
-                }
+			if (packageId == null || String.valueOf(packageId).isBlank()) {
+				throw new RuntimeException("패키지 번호가 없습니다.");
+			}
 
-                validatePackageItemOptionList(item);
-            }
+			// 구성 상품 상태 동기화
+			giftPackageMapper.updatePackageStatusByProduct();
 
-            // 상세 이미지 순서 정보 필수 확인
-            if (map.get("packageImageOrderList") == null) {
-                throw new RuntimeException("상세 이미지 순서 정보가 없습니다.");
-            }
+			// 기존 패키지 상태 확인
+			GiftPackage currentPackage = giftPackageMapper.selectPackageInfo(map);
 
-            List<HashMap<String, Object>> imageOrderList = parseList(map.get("packageImageOrderList"));
+			if (currentPackage == null) {
+				throw new RuntimeException("패키지 정보를 찾을 수 없습니다.");
+			}
 
-            // 패키지 이미지 파일 정보 구성
-            List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(thumbnailImage,
-                    packageImageList);
+			String currentStatus = currentPackage.getPackageStatus();
 
-            // 신규 이미지 업로드
-            uploadedImageList = cloudinaryService.uploadImages(fileList, "giftpackage");
+			String requestedStatus = map.get("packageStatus") == null
+					|| String.valueOf(map.get("packageStatus")).isBlank() ? currentStatus
+							: String.valueOf(map.get("packageStatus")).trim().toUpperCase();
 
-            // DB 롤백 시 신규 이미지 삭제 예약
-            cloudinaryService.registerUploadedImageRollback(uploadedImageList);
-            synchronizationRegistered = true;
+			if (!"SELLING".equals(requestedStatus) && !"HIDDEN".equals(requestedStatus)
+					&& !"SOLD_OUT".equals(requestedStatus)) {
+				throw new RuntimeException("패키지 판매 상태가 올바르지 않습니다.");
+			}
 
-            List<HashMap<String, Object>> newThumbnailList = new ArrayList<>();
-            List<HashMap<String, Object>> newDetailList = new ArrayList<>();
+			// SOLD_OUT은 자동 동기화 상태
+			if ("SOLD_OUT".equals(requestedStatus)) {
+				requestedStatus = currentStatus;
+			}
 
-            for (HashMap<String, Object> image : uploadedImageList) {
+			// 자동 품절 상태에서는 직접 판매중 전환 불가
+			if ("SOLD_OUT".equals(currentStatus) && "SELLING".equals(requestedStatus)) {
+				throw new RuntimeException("자동 품절된 패키지는 바로 판매중으로 변경할 수 없습니다. 숨김 처리만 가능합니다.");
+			}
 
-                if ("THUMBNAIL".equals(image.get("imageType"))) {
-                    newThumbnailList.add(image);
+			// 기존 이미지 및 구성 상품 조회
+			List<PackageImage> oldImageList = giftPackageMapper.selectPackageImageList(map);
 
-                } else if ("DETAIL".equals(image.get("imageType"))) {
-                    newDetailList.add(image);
-                }
-            }
+			if (oldImageList == null) {
+				oldImageList = new ArrayList<>();
+			}
 
-            // 기존 이미지 ID 조회
-            HashMap<String, PackageImage> oldImageMap = new HashMap<>();
+			List<GiftPackageItem> oldItemList = giftPackageMapper.selectAdminPackageItemList(map);
 
-            for (PackageImage image : oldImageList) {
-                oldImageMap.put(String.valueOf(image.getImageId()), image);
-            }
+			if (oldItemList == null) {
+				oldItemList = new ArrayList<>();
+			}
 
-            int result = giftPackageMapper.updatePackage(map);
+			Set<String> oldItemIdSet = new HashSet<>();
 
-            if (result <= 0) {
-                throw new RuntimeException("패키지 정보 수정에 실패했습니다.");
-            }
+			for (GiftPackageItem item : oldItemList) {
 
-            // 구성 상품 수정 및 등록
-            Set<String> newItemIdSet = new HashSet<>();
+				if (item.getPackageItemId() != null) {
+					oldItemIdSet.add(String.valueOf(item.getPackageItemId()));
+				}
+			}
 
-            for (int i = 0; i < itemList.size(); i++) {
+			List<HashMap<String, Object>> itemList = parseList(map.get("packageItemList"));
+			List<String> targetList = parseStringList(map.get("packageTargetList"));
+			List<String> purposeList = parseStringList(map.get("packagePurposeList"));
+			List<HashMap<String, Object>> extraList = parseList(map.get("packageExtraList"));
 
-                HashMap<String, Object> item = itemList.get(i);
+			if (itemList.isEmpty()) {
+				throw new RuntimeException("패키지 구성 상품을 추가하세요.");
+			}
 
-                item.put("packageId", packageId);
-                item.put("itemOrder", i + 1);
-                item.put("itemRole", item.getOrDefault("itemRole", "MAIN"));
+			int packagePrice = toInt(map.get("packagePrice"));
 
-                Object packageItemId = item.get("packageItemId");
+			if (packagePrice < 0) {
+				throw new RuntimeException("패키지 가격을 확인하세요.");
+			}
 
-                if (packageItemId != null && !String.valueOf(packageItemId).isBlank()
-                        && oldItemIdSet.contains(String.valueOf(packageItemId))) {
+			// 판매중 수정 시 기본 상품 및 변경 상품 검증
+			if ("SELLING".equals(requestedStatus)) {
+				validateAvailablePackageProducts(itemList);
+			}
 
-                    newItemIdSet.add(String.valueOf(packageItemId));
+			map.put("packageStatus", requestedStatus);
 
-                    int updateResult = giftPackageMapper.updatePackageItem(item);
+			// 구성 상품 및 교체 옵션 검증
+			for (HashMap<String, Object> item : itemList) {
 
-                    if (updateResult <= 0) {
-                        throw new RuntimeException("구성 상품 수정에 실패했습니다.");
-                    }
+				int quantity = toInt(item.get("quantity"));
 
-                } else {
+				if (item.get("productId") == null || quantity < 1) {
+					throw new RuntimeException("구성 상품 정보를 확인하세요.");
+				}
 
-                    int insertResult = giftPackageMapper.insertPackageItem(item);
+				validatePackageItemOptionList(item);
+			}
 
-                    if (insertResult <= 0) {
-                        throw new RuntimeException("구성 상품 등록에 실패했습니다.");
-                    }
+			// 상세 이미지 순서 확인
+			if (map.get("packageImageOrderList") == null) {
+				throw new RuntimeException("상세 이미지 순서 정보가 없습니다.");
+			}
 
-                    packageItemId = item.get("packageItemId");
+			List<HashMap<String, Object>> imageOrderList = parseList(map.get("packageImageOrderList"));
 
-                    if (packageItemId == null) {
-                        throw new RuntimeException("구성 상품 번호를 가져오지 못했습니다.");
-                    }
-                }
+			// 신규 이미지 업로드
+			List<HashMap<String, Object>> fileList = cloudinaryService.createImageFileList(thumbnailImage,
+					packageImageList);
 
-                // 기존 교체 옵션 삭제 후 새 옵션 등록
-                HashMap<String, Object> optionDeleteMap = new HashMap<>();
+			uploadedImageList = cloudinaryService.uploadImages(fileList, "giftpackage");
 
-                optionDeleteMap.put("packageId", packageId);
-                optionDeleteMap.put("packageItemId", packageItemId);
+			cloudinaryService.registerUploadedImageRollback(uploadedImageList);
+			synchronizationRegistered = true;
 
-                giftPackageMapper.deletePackageItemOptionById(optionDeleteMap);
+			List<HashMap<String, Object>> newThumbnailList = new ArrayList<>();
+			List<HashMap<String, Object>> newDetailList = new ArrayList<>();
 
-                insertPackageItemOptionList(packageItemId, item);
-            }
+			for (HashMap<String, Object> image : uploadedImageList) {
 
-            // 삭제된 구성 상품 처리
-            for (String oldItemId : oldItemIdSet) {
+				if ("THUMBNAIL".equals(image.get("imageType"))) {
+					newThumbnailList.add(image);
 
-                if (!newItemIdSet.contains(oldItemId)) {
+				} else if ("DETAIL".equals(image.get("imageType"))) {
+					newDetailList.add(image);
+				}
+			}
 
-                    HashMap<String, Object> deleteMap = new HashMap<>();
+			// 기존 이미지 정보 정리
+			HashMap<String, PackageImage> oldImageMap = new HashMap<>();
 
-                    deleteMap.put("packageId", packageId);
-                    deleteMap.put("packageItemId", oldItemId);
+			for (PackageImage image : oldImageList) {
+				oldImageMap.put(String.valueOf(image.getImageId()), image);
+			}
 
-                    giftPackageMapper.deletePackageItemOptionById(deleteMap);
-                    giftPackageMapper.deletePackageItemById(deleteMap);
-                }
-            }
+			// 패키지 정보 수정
+			int result = giftPackageMapper.updatePackage(map);
 
-            // 추천 대상 수정
-            giftPackageMapper.deletePackageTarget(map);
+			if (result <= 0) {
+				throw new RuntimeException("패키지 정보 수정에 실패했습니다.");
+			}
 
-            for (String target : targetList) {
+			// 구성 상품 수정 및 등록
+			Set<String> newItemIdSet = new HashSet<>();
 
-                HashMap<String, Object> targetMap = new HashMap<>();
+			for (int i = 0; i < itemList.size(); i++) {
 
-                targetMap.put("packageId", packageId);
-                targetMap.put("targetType", target);
+				HashMap<String, Object> item = itemList.get(i);
 
-                giftPackageMapper.insertPackageTarget(targetMap);
-            }
+				item.put("packageId", packageId);
+				item.put("itemOrder", i + 1);
+				item.put("itemRole", item.getOrDefault("itemRole", "MAIN"));
 
-            // 선물 목적 수정
-            giftPackageMapper.deletePackagePurpose(map);
+				Object packageItemId = item.get("packageItemId");
 
-            for (String purpose : purposeList) {
+				if (packageItemId != null && !String.valueOf(packageItemId).isBlank()
+						&& oldItemIdSet.contains(String.valueOf(packageItemId))) {
 
-                HashMap<String, Object> purposeMap = new HashMap<>();
+					newItemIdSet.add(String.valueOf(packageItemId));
 
-                purposeMap.put("packageId", packageId);
-                purposeMap.put("purposeType", purpose);
+					int updateResult = giftPackageMapper.updatePackageItem(item);
 
-                giftPackageMapper.insertPackagePurpose(purposeMap);
-            }
+					if (updateResult <= 0) {
+						throw new RuntimeException("구성 상품 수정에 실패했습니다.");
+					}
 
-            // 추가 옵션 수정
-            giftPackageMapper.deletePackageExtraOption(map);
-            giftPackageMapper.deletePackageExtra(map);
+				} else {
 
-            insertExtraList(packageId, extraList);
+					int insertResult = giftPackageMapper.insertPackageItem(item);
 
-            // =================================================
-            // 이미지 순서 및 유지 처리
-            // =================================================
+					if (insertResult <= 0) {
+						throw new RuntimeException("구성 상품 등록에 실패했습니다.");
+					}
 
-            Set<String> keepImageIdSet = new HashSet<>();
-            Set<Integer> usedFileIndexSet = new HashSet<>();
+					packageItemId = item.get("packageItemId");
 
-            int displayOrder = 1;
+					if (packageItemId == null) {
+						throw new RuntimeException("구성 상품 번호를 가져오지 못했습니다.");
+					}
+				}
 
-            for (HashMap<String, Object> order : imageOrderList) {
+				// 기존 교체 옵션 삭제 후 재등록
+				HashMap<String, Object> optionDeleteMap = new HashMap<>();
 
-                String type = String.valueOf(order.get("type"));
+				optionDeleteMap.put("packageId", packageId);
+				optionDeleteMap.put("packageItemId", packageItemId);
 
-                if ("EXISTING".equals(type)) {
+				giftPackageMapper.deletePackageItemOptionById(optionDeleteMap);
 
-                    String imageId = String.valueOf(toInt(order.get("imageId")));
+				insertPackageItemOptionList(packageItemId, item);
+			}
 
-                    PackageImage oldImage = oldImageMap.get(imageId);
+			// 삭제된 구성 상품 처리
+			for (String oldItemId : oldItemIdSet) {
 
-                    if (oldImage == null || !"DETAIL".equals(oldImage.getImageType())) {
-                        throw new RuntimeException("이미지 정보가 올바르지 않습니다.");
-                    }
+				if (!newItemIdSet.contains(oldItemId)) {
 
-                    if (!keepImageIdSet.add(imageId)) {
-                        throw new RuntimeException("중복된 이미지 정보가 있습니다.");
-                    }
+					HashMap<String, Object> deleteMap = new HashMap<>();
 
-                    HashMap<String, Object> orderMap = new HashMap<>();
+					deleteMap.put("packageId", packageId);
+					deleteMap.put("packageItemId", oldItemId);
 
-                    orderMap.put("packageId", packageId);
-                    orderMap.put("imageId", oldImage.getImageId());
-                    orderMap.put("displayOrder", displayOrder++);
+					giftPackageMapper.deletePackageItemOptionById(deleteMap);
+					giftPackageMapper.deletePackageItemById(deleteMap);
+				}
+			}
 
-                    giftPackageMapper.updatePackageImageOrder(orderMap);
+			// 추천 대상 수정
+			giftPackageMapper.deletePackageTarget(map);
 
-                } else if ("NEW".equals(type)) {
+			for (String target : targetList) {
 
-                    int fileIndex = toInt(order.get("fileIndex"));
+				HashMap<String, Object> targetMap = new HashMap<>();
 
-                    if (fileIndex < 0 || fileIndex >= newDetailList.size()) {
-                        throw new RuntimeException("새 이미지 순서 정보가 올바르지 않습니다.");
-                    }
+				targetMap.put("packageId", packageId);
+				targetMap.put("targetType", target);
 
-                    if (!usedFileIndexSet.add(fileIndex)) {
-                        throw new RuntimeException("중복된 신규 이미지 정보가 있습니다.");
-                    }
+				giftPackageMapper.insertPackageTarget(targetMap);
+			}
 
-                    HashMap<String, Object> newImage = newDetailList.get(fileIndex);
+			// 선물 목적 수정
+			giftPackageMapper.deletePackagePurpose(map);
 
-                    newImage.put("packageId", packageId);
-                    newImage.put("displayOrder", displayOrder++);
+			for (String purpose : purposeList) {
 
-                    int insertResult = giftPackageMapper.insertPackageImage(newImage);
+				HashMap<String, Object> purposeMap = new HashMap<>();
 
-                    if (insertResult <= 0) {
-                        throw new RuntimeException("상세 이미지 등록에 실패했습니다.");
-                    }
+				purposeMap.put("packageId", packageId);
+				purposeMap.put("purposeType", purpose);
 
-                } else {
-                    throw new RuntimeException("이미지 순서 정보가 올바르지 않습니다.");
-                }
-            }
+				giftPackageMapper.insertPackagePurpose(purposeMap);
+			}
 
-            // 업로드한 상세 이미지가 모두 순서 목록에 포함됐는지 확인
-            if (usedFileIndexSet.size() != newDetailList.size()) {
-                throw new RuntimeException("상세 이미지 순서 정보가 일치하지 않습니다.");
-            }
+			// 추가 옵션 수정
+			giftPackageMapper.deletePackageExtraOption(map);
+			giftPackageMapper.deletePackageExtra(map);
 
-            // 유지되지 않은 기존 상세 이미지만 삭제
-            for (PackageImage oldImage : oldImageList) {
+			insertExtraList(packageId, extraList);
 
-                if ("DETAIL".equals(oldImage.getImageType())) {
+			// 이미지 순서 및 유지 처리
+			Set<String> keepImageIdSet = new HashSet<>();
+			Set<Integer> usedFileIndexSet = new HashSet<>();
 
-                    String imageId = String.valueOf(oldImage.getImageId());
+			int displayOrder = 1;
 
-                    if (!keepImageIdSet.contains(imageId)) {
+			for (HashMap<String, Object> order : imageOrderList) {
 
-                        HashMap<String, Object> deleteMap = new HashMap<>();
+				String type = String.valueOf(order.get("type"));
 
-                        deleteMap.put("packageId", packageId);
-                        deleteMap.put("imageId", oldImage.getImageId());
+				if ("EXISTING".equals(type)) {
 
-                        int deleteResult = giftPackageMapper.deletePackageImageById(deleteMap);
+					String imageId = String.valueOf(toInt(order.get("imageId")));
 
-                        if (deleteResult > 0) {
-                            deleteImageList.add(oldImage);
-                        }
-                    }
-                }
-            }
+					PackageImage oldImage = oldImageMap.get(imageId);
 
-            // 썸네일 교체 또는 삭제
-            boolean thumbnailRemoved = Boolean.parseBoolean(String.valueOf(map.get("thumbnailRemoved")));
+					if (oldImage == null || !"DETAIL".equals(oldImage.getImageType())) {
+						throw new RuntimeException("이미지 정보가 올바르지 않습니다.");
+					}
 
-            if ((thumbnailImage != null && !thumbnailImage.isEmpty()) || thumbnailRemoved) {
+					if (!keepImageIdSet.add(imageId)) {
+						throw new RuntimeException("중복된 이미지 정보가 있습니다.");
+					}
 
-                for (PackageImage oldImage : oldImageList) {
+					HashMap<String, Object> orderMap = new HashMap<>();
 
-                    if ("THUMBNAIL".equals(oldImage.getImageType())) {
+					orderMap.put("packageId", packageId);
+					orderMap.put("imageId", oldImage.getImageId());
+					orderMap.put("displayOrder", displayOrder++);
 
-                        HashMap<String, Object> deleteMap = new HashMap<>();
+					giftPackageMapper.updatePackageImageOrder(orderMap);
 
-                        deleteMap.put("packageId", packageId);
-                        deleteMap.put("imageId", oldImage.getImageId());
+				} else if ("NEW".equals(type)) {
 
-                        int deleteResult = giftPackageMapper.deletePackageImageById(deleteMap);
+					int fileIndex = toInt(order.get("fileIndex"));
 
-                        if (deleteResult > 0) {
-                            deleteImageList.add(oldImage);
-                        }
-                    }
-                }
+					if (fileIndex < 0 || fileIndex >= newDetailList.size()) {
+						throw new RuntimeException("새 이미지 순서 정보가 올바르지 않습니다.");
+					}
 
-                // 새 썸네일 등록
-                for (HashMap<String, Object> image : newThumbnailList) {
+					if (!usedFileIndexSet.add(fileIndex)) {
+						throw new RuntimeException("중복된 신규 이미지 정보가 있습니다.");
+					}
 
-                    image.put("packageId", packageId);
-                    image.put("displayOrder", 0);
+					HashMap<String, Object> newImage = newDetailList.get(fileIndex);
 
-                    int insertResult = giftPackageMapper.insertPackageImage(image);
+					newImage.put("packageId", packageId);
+					newImage.put("displayOrder", displayOrder++);
 
-                    if (insertResult <= 0) {
-                        throw new RuntimeException("썸네일 등록에 실패했습니다.");
-                    }
-                }
-            }
+					int insertResult = giftPackageMapper.insertPackageImage(newImage);
 
-            // 수정한 구성 상품 상태에 따라 패키지 상태 동기화
-            giftPackageMapper.updatePackageStatusByProduct();
+					if (insertResult <= 0) {
+						throw new RuntimeException("상세 이미지 등록에 실패했습니다.");
+					}
 
-            // DB 커밋 성공 후 기존 Cloudinary 이미지 삭제
-            cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
+				} else {
+					throw new RuntimeException("이미지 순서 정보가 올바르지 않습니다.");
+				}
+			}
 
-            return result;
+			// 신규 상세 이미지 순서 확인
+			if (usedFileIndexSet.size() != newDetailList.size()) {
+				throw new RuntimeException("상세 이미지 순서 정보가 일치하지 않습니다.");
+			}
 
-        } catch (Exception e) {
+			// 유지되지 않은 기존 상세 이미지 삭제
+			for (PackageImage oldImage : oldImageList) {
 
-            if (!synchronizationRegistered) {
-                cloudinaryService.deleteUploadedImages(uploadedImageList);
-            }
+				if ("DETAIL".equals(oldImage.getImageType())) {
 
-            throw new RuntimeException(e.getMessage(), e);
-        }
-    }
+					String imageId = String.valueOf(oldImage.getImageId());
 
-    // =========================================================
-    // 패키지 삭제
-    // =========================================================
+					if (!keepImageIdSet.contains(imageId)) {
 
-    // 패키지 논리 삭제
-    @Transactional
-    public int removePackage(HashMap<String, Object> map) {
+						HashMap<String, Object> deleteMap = new HashMap<>();
 
-        if (map.get("packageId") == null) {
-            throw new RuntimeException("패키지 번호가 없습니다.");
-        }
+						deleteMap.put("packageId", packageId);
+						deleteMap.put("imageId", oldImage.getImageId());
 
-        return giftPackageMapper.deletePackage(map);
-    }
+						int deleteResult = giftPackageMapper.deletePackageImageById(deleteMap);
 
-    // =========================================================
-    // 구성 상품 검증
-    // =========================================================
+						if (deleteResult > 0) {
+							deleteImageList.add(oldImage);
+						}
+					}
+				}
+			}
 
-    // 등록 또는 수정할 기본 구성 상품 판매 상태 및 재고 확인
-    private void validateAvailablePackageProducts(List<HashMap<String, Object>> itemList) {
+			// 썸네일 교체 또는 삭제
+			boolean thumbnailRemoved = Boolean.parseBoolean(String.valueOf(map.get("thumbnailRemoved")));
 
-        Set<Long> productIdSet = new HashSet<>();
+			if ((thumbnailImage != null && !thumbnailImage.isEmpty()) || thumbnailRemoved) {
 
-        for (HashMap<String, Object> item : itemList) {
+				for (PackageImage oldImage : oldImageList) {
 
-            String itemRole = String.valueOf(item.getOrDefault("itemRole", "MAIN")).trim().toUpperCase();
+					if ("THUMBNAIL".equals(oldImage.getImageType())) {
 
-            if (!"MAIN".equals(itemRole) && !"SUB".equals(itemRole)) {
-                throw new RuntimeException("기본 구성 상품 유형을 확인하세요.");
-            }
+						HashMap<String, Object> deleteMap = new HashMap<>();
 
-            Object productId = item.get("productId");
+						deleteMap.put("packageId", packageId);
+						deleteMap.put("imageId", oldImage.getImageId());
 
-            if (productId == null || String.valueOf(productId).isBlank()) {
-                throw new RuntimeException("구성 상품 정보를 확인하세요.");
-            }
+						int deleteResult = giftPackageMapper.deletePackageImageById(deleteMap);
 
-            try {
-                productIdSet.add(new BigDecimal(String.valueOf(productId)).longValueExact());
-            } catch (Exception e) {
-                throw new RuntimeException("구성 상품 번호가 올바르지 않습니다.");
-            }
-        }
+						if (deleteResult > 0) {
+							deleteImageList.add(oldImage);
+						}
+					}
+				}
 
-        if (productIdSet.isEmpty()) {
-            throw new RuntimeException("패키지 기본 구성 상품을 추가하세요.");
-        }
+				// 신규 썸네일 등록
+				for (HashMap<String, Object> image : newThumbnailList) {
 
-        HashMap<String, Object> validationMap = new HashMap<>();
+					image.put("packageId", packageId);
+					image.put("displayOrder", 0);
 
-        validationMap.put("productIdList", new ArrayList<>(productIdSet));
+					int insertResult = giftPackageMapper.insertPackageImage(image);
 
-        int unavailableCount = giftPackageMapper.selectUnavailablePackageProductCount(validationMap);
+					if (insertResult <= 0) {
+						throw new RuntimeException("썸네일 등록에 실패했습니다.");
+					}
+				}
+			}
 
-        if (unavailableCount > 0) {
-            throw new RuntimeException("판매 중이 아니거나 재고가 없는 단품이 포함되어 있습니다. " + "판매 중이며 재고가 있는 상품만 패키지에 등록할 수 있습니다.");
-        }
-    }
+			// 구성 상품 상태 동기화
+			giftPackageMapper.updatePackageStatusByProduct();
 
-    // 구성 상품 교체 옵션 유효성 검사
-    private void validatePackageItemOptionList(HashMap<String, Object> item) {
+			// 커밋 성공 후 기존 이미지 삭제
+			cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
 
-        List<HashMap<String, Object>> optionList = parseList(item.get("optionList"));
+			return result;
 
-        for (HashMap<String, Object> option : optionList) {
+		} catch (Exception e) {
 
-            Object optionProductId = option.get("optionProductId");
+			if (!synchronizationRegistered) {
+				cloudinaryService.deleteUploadedImages(uploadedImageList);
+			}
 
-            if (optionProductId == null) {
-                optionProductId = option.get("productId");
-            }
+			throw new RuntimeException(e.getMessage(), e);
+		}
+	}
 
-            if (optionProductId == null || String.valueOf(optionProductId).isBlank()) {
-                throw new RuntimeException("교체 상품 정보를 확인하세요.");
-            }
+	// =========================================================
+	// 패키지 삭제
+	// =========================================================
 
-            Object additionalPrice = option.get("additionalPrice");
+	// 패키지 논리 삭제
+	@Transactional
+	public int removePackage(HashMap<String, Object> map) {
 
-            if (additionalPrice == null || String.valueOf(additionalPrice).isBlank()) {
-                throw new RuntimeException("교체 상품 추가 금액을 확인하세요.");
-            }
-        }
-    }
+		if (map.get("packageId") == null) {
+			throw new RuntimeException("패키지 번호가 없습니다.");
+		}
 
-    // 구성 상품 교체 옵션 등록
-    private void insertPackageItemOptionList(Object packageItemId, HashMap<String, Object> item) {
+		return giftPackageMapper.deletePackage(map);
+	}
 
-        List<HashMap<String, Object>> optionList = parseList(item.get("optionList"));
+	// =========================================================
+	// 구성 상품 검증
+	// =========================================================
 
-        for (HashMap<String, Object> option : optionList) {
+	// 기본 구성 상품 및 변경 상품 판매 상태와 재고 확인
+	private void validateAvailablePackageProducts(List<HashMap<String, Object>> itemList) {
 
-            Object optionProductId = option.get("optionProductId");
+		Set<Long> productIdSet = new HashSet<>();
 
-            if (optionProductId == null) {
-                optionProductId = option.get("productId");
-            }
+		for (HashMap<String, Object> item : itemList) {
 
-            Object additionalPrice = option.get("additionalPrice");
+			String itemRole = String.valueOf(item.getOrDefault("itemRole", "MAIN")).trim().toUpperCase();
 
-            HashMap<String, Object> optionMap = new HashMap<>();
+			if (!"MAIN".equals(itemRole) && !"SUB".equals(itemRole)) {
+				throw new RuntimeException("기본 구성 상품 유형을 확인하세요.");
+			}
 
-            optionMap.put("packageItemId", packageItemId);
-            optionMap.put("optionProductId", optionProductId);
-            optionMap.put("additionalPrice",
-                    additionalPrice == null || String.valueOf(additionalPrice).isBlank() ? 0 : toInt(additionalPrice));
+			// 기본 구성 상품 ID
+			Object productId = item.get("productId");
 
-            int result = giftPackageMapper.insertPackageItemOption(optionMap);
+			if (productId == null || String.valueOf(productId).isBlank()) {
+				throw new RuntimeException("구성 상품 정보를 확인하세요.");
+			}
 
-            if (result <= 0) {
-                throw new RuntimeException("구성 상품 교체 옵션 등록에 실패했습니다.");
-            }
-        }
-    }
+			try {
+				productIdSet.add(new BigDecimal(String.valueOf(productId)).longValueExact());
+			} catch (Exception e) {
+				throw new RuntimeException("구성 상품 번호가 올바르지 않습니다.");
+			}
 
-    // =========================================================
-    // 추가 옵션 등록
-    // =========================================================
+			// 변경 가능 상품 ID
+			List<HashMap<String, Object>> optionList = parseList(item.get("optionList"));
 
-    // 추가 옵션 그룹 및 항목 등록
-    private void insertExtraList(Object packageId, List<HashMap<String, Object>> extraList) {
+			for (HashMap<String, Object> option : optionList) {
 
-        for (int i = 0; i < extraList.size(); i++) {
+				Object optionProductId = option.get("optionProductId");
 
-            HashMap<String, Object> extra = extraList.get(i);
+				if (optionProductId == null) {
+					optionProductId = option.get("productId");
+				}
 
-            extra.put("packageId", packageId);
-            extra.put("displayOrder", i + 1);
+				if (optionProductId == null || String.valueOf(optionProductId).isBlank()) {
+					throw new RuntimeException("교체 상품 정보를 확인하세요.");
+				}
 
-            int result = giftPackageMapper.insertPackageExtra(extra);
+				try {
+					productIdSet.add(new BigDecimal(String.valueOf(optionProductId)).longValueExact());
+				} catch (Exception e) {
+					throw new RuntimeException("교체 상품 번호가 올바르지 않습니다.");
+				}
+			}
+		}
 
-            if (result <= 0) {
-                throw new RuntimeException("추가 옵션 그룹 등록에 실패했습니다.");
-            }
+		if (productIdSet.isEmpty()) {
+			throw new RuntimeException("패키지 구성 상품을 추가하세요.");
+		}
 
-            Object packageExtraId = extra.get("packageExtraId");
+		HashMap<String, Object> validationMap = new HashMap<>();
 
-            if (packageExtraId == null) {
-                throw new RuntimeException("추가 옵션 그룹 번호를 가져오지 못했습니다.");
-            }
+		validationMap.put("productIdList", new ArrayList<>(productIdSet));
 
-            List<HashMap<String, Object>> optionList = parseList(extra.get("optionList"));
+		int unavailableCount = giftPackageMapper.selectUnavailablePackageProductCount(validationMap);
 
-            for (int j = 0; j < optionList.size(); j++) {
+		if (unavailableCount > 0) {
+			throw new RuntimeException("기본 구성 상품 또는 교체 상품 중 판매 중이 아니거나 재고가 없는 상품이 있습니다. " + "모든 상품의 판매 상태와 재고를 확인하세요.");
+		}
+	}
 
-                HashMap<String, Object> option = optionList.get(j);
+	// 구성 상품 교체 옵션 검증
+	private void validatePackageItemOptionList(HashMap<String, Object> item) {
 
-                option.put("packageExtraId", packageExtraId);
-                option.put("displayOrder", j + 1);
+		List<HashMap<String, Object>> optionList = parseList(item.get("optionList"));
 
-                int optionResult = giftPackageMapper.insertPackageExtraOption(option);
+		for (HashMap<String, Object> option : optionList) {
 
-                if (optionResult <= 0) {
-                    throw new RuntimeException("추가 옵션 선택 항목 등록에 실패했습니다.");
-                }
-            }
-        }
-    }
+			Object optionProductId = option.get("optionProductId");
 
-    // =========================================================
-    // 공통 변환 메서드
-    // =========================================================
+			if (optionProductId == null) {
+				optionProductId = option.get("productId");
+			}
 
-    // JSON 객체 목록 변환
-    private List<HashMap<String, Object>> parseList(Object value) {
+			if (optionProductId == null || String.valueOf(optionProductId).isBlank()) {
+				throw new RuntimeException("교체 상품 정보를 확인하세요.");
+			}
 
-        if (value == null || String.valueOf(value).isBlank()) {
-            return new ArrayList<>();
-        }
+			Object additionalPrice = option.get("additionalPrice");
 
-        if (value instanceof List<?>) {
+			if (additionalPrice == null || String.valueOf(additionalPrice).isBlank()) {
+				throw new RuntimeException("교체 상품 추가 금액을 확인하세요.");
+			}
+		}
+	}
 
-            List<HashMap<String, Object>> result = new ArrayList<>();
+	// 구성 상품 교체 옵션 등록
+	private void insertPackageItemOptionList(Object packageItemId, HashMap<String, Object> item) {
 
-            for (Object item : (List<?>) value) {
+		List<HashMap<String, Object>> optionList = parseList(item.get("optionList"));
 
-                if (item instanceof Map<?, ?>) {
+		for (HashMap<String, Object> option : optionList) {
 
-                    HashMap<String, Object> converted = new HashMap<>();
+			Object optionProductId = option.get("optionProductId");
 
-                    for (Map.Entry<?, ?> entry : ((Map<?, ?>) item).entrySet()) {
-                        converted.put(String.valueOf(entry.getKey()), entry.getValue());
-                    }
+			if (optionProductId == null) {
+				optionProductId = option.get("productId");
+			}
 
-                    result.add(converted);
-                }
-            }
+			Object additionalPrice = option.get("additionalPrice");
 
-            return result;
-        }
+			HashMap<String, Object> optionMap = new HashMap<>();
 
-        return gson.fromJson(String.valueOf(value), new TypeToken<List<HashMap<String, Object>>>() {
-        }.getType());
-    }
+			optionMap.put("packageItemId", packageItemId);
+			optionMap.put("optionProductId", optionProductId);
+			optionMap.put("additionalPrice",
+					additionalPrice == null || String.valueOf(additionalPrice).isBlank() ? 0 : toInt(additionalPrice));
 
-    // JSON 문자열 목록 변환
-    private List<String> parseStringList(Object value) {
+			int result = giftPackageMapper.insertPackageItemOption(optionMap);
 
-        if (value == null || String.valueOf(value).isBlank()) {
-            return new ArrayList<>();
-        }
+			if (result <= 0) {
+				throw new RuntimeException("구성 상품 교체 옵션 등록에 실패했습니다.");
+			}
+		}
+	}
 
-        return gson.fromJson(String.valueOf(value), new TypeToken<List<String>>() {
-        }.getType());
-    }
+	// =========================================================
+	// 추가 옵션 등록
+	// =========================================================
 
-    // 정수 변환
-    private int toInt(Object value) {
-        return new BigDecimal(String.valueOf(value)).intValueExact();
-    }
+	// 추가 옵션 그룹 및 항목 등록
+	private void insertExtraList(Object packageId, List<HashMap<String, Object>> extraList) {
+
+		for (int i = 0; i < extraList.size(); i++) {
+
+			HashMap<String, Object> extra = extraList.get(i);
+
+			extra.put("packageId", packageId);
+			extra.put("displayOrder", i + 1);
+
+			int result = giftPackageMapper.insertPackageExtra(extra);
+
+			if (result <= 0) {
+				throw new RuntimeException("추가 옵션 그룹 등록에 실패했습니다.");
+			}
+
+			Object packageExtraId = extra.get("packageExtraId");
+
+			if (packageExtraId == null) {
+				throw new RuntimeException("추가 옵션 그룹 번호를 가져오지 못했습니다.");
+			}
+
+			List<HashMap<String, Object>> optionList = parseList(extra.get("optionList"));
+
+			for (int j = 0; j < optionList.size(); j++) {
+
+				HashMap<String, Object> option = optionList.get(j);
+
+				option.put("packageExtraId", packageExtraId);
+				option.put("displayOrder", j + 1);
+
+				int optionResult = giftPackageMapper.insertPackageExtraOption(option);
+
+				if (optionResult <= 0) {
+					throw new RuntimeException("추가 옵션 선택 항목 등록에 실패했습니다.");
+				}
+			}
+		}
+	}
+
+	// =========================================================
+	// 공통 변환
+	// =========================================================
+
+	// JSON 객체 목록 변환
+	private List<HashMap<String, Object>> parseList(Object value) {
+
+		if (value == null || String.valueOf(value).isBlank()) {
+			return new ArrayList<>();
+		}
+
+		if (value instanceof List<?>) {
+
+			List<HashMap<String, Object>> result = new ArrayList<>();
+
+			for (Object item : (List<?>) value) {
+
+				if (item instanceof Map<?, ?>) {
+
+					HashMap<String, Object> converted = new HashMap<>();
+
+					for (Map.Entry<?, ?> entry : ((Map<?, ?>) item).entrySet()) {
+						converted.put(String.valueOf(entry.getKey()), entry.getValue());
+					}
+
+					result.add(converted);
+				}
+			}
+
+			return result;
+		}
+
+		return gson.fromJson(String.valueOf(value), new TypeToken<List<HashMap<String, Object>>>() {
+		}.getType());
+	}
+
+	// JSON 문자열 목록 변환
+	private List<String> parseStringList(Object value) {
+
+		if (value == null || String.valueOf(value).isBlank()) {
+			return new ArrayList<>();
+		}
+
+		return gson.fromJson(String.valueOf(value), new TypeToken<List<String>>() {
+		}.getType());
+	}
+
+	// 정수 변환
+	private int toInt(Object value) {
+		return new BigDecimal(String.valueOf(value)).intValueExact();
+	}
 }

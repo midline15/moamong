@@ -59,9 +59,9 @@
 }
 
 .admin-product .form-group label {
+	color: #444;
 	font-size: 14px;
 	font-weight: 600;
-	color: #444;
 }
 
 .admin-product input[type="text"],
@@ -109,8 +109,6 @@
 	font-size: 13px;
 }
 
-/* 이미지 목록 */
-
 .admin-product .image-item {
 	display: inline-flex;
 	flex-direction: column;
@@ -154,11 +152,33 @@
 }
 
 .admin-product .image-item .image-upload label {
-	font-size: 12px;
 	color: #666;
+	font-size: 12px;
 }
 
-/* 버튼 공통 */
+.admin-product .thumbnail-upload {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.admin-product .thumbnail-item {
+	display: flex !important;
+	flex-direction: column;
+	align-items: stretch;
+	width: 190px;
+	margin: 0;
+	cursor: default;
+}
+
+.admin-product .thumbnail-empty {
+	margin: 0;
+	color: #888;
+	font-size: 13px;
+}
+
+/* 버튼 */
 
 .admin-product button {
 	min-height: 36px;
@@ -179,10 +199,16 @@
 	background: #ddd;
 }
 
-/* 하단 버튼 */
+.admin-product .form-buttons {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: 20px;
+}
 
 .admin-product .form-actions {
 	display: flex;
+	align-items: center;
 	justify-content: flex-end;
 	gap: 10px;
 	margin-top: 30px;
@@ -206,6 +232,141 @@
 
 .admin-product .btn-submit:hover {
 	background: #555;
+}
+
+/* 삭제 버튼 */
+
+.form-remove {
+	margin: 0;
+}
+
+.form-remove .btn-cancel {
+	padding: 10px 22px;
+	border: 1px solid #dc3545;
+	border-radius: 6px;
+	background: #dc3545;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.form-remove .btn-cancel:hover {
+	border-color: #bb2d3b;
+	background: #bb2d3b;
+}
+
+.form-remove .btn-cancel:active {
+	background: #a52834;
+}
+
+/* 단품 추가 옵션 */
+
+.admin-product .product-extra-section {
+	width: 100%;
+}
+
+.admin-product .product-extra-header,
+.admin-product .extra-option-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.admin-product .product-extra-header {
+	margin-bottom: 20px;
+}
+
+.admin-product .product-extra-header h3 {
+	margin: 0;
+}
+
+.admin-product .product-extra-group {
+	width: 100%;
+	margin-bottom: 16px;
+	padding: 22px;
+	border: 1px solid #dfe3e8;
+	border-radius: 10px;
+	box-sizing: border-box;
+}
+
+.admin-product .extra-field-row {
+	display: grid;
+	grid-template-columns: 135px minmax(0, 650px);
+	align-items: center;
+	gap: 15px;
+	margin-bottom: 18px;
+}
+
+.admin-product .extra-field-row label {
+	font-size: 14px;
+}
+
+.admin-product .extra-field-row input,
+.admin-product .extra-field-row select {
+	width: 100%;
+	height: 40px;
+	min-height: 40px;
+	padding: 0 12px;
+}
+
+.admin-product .extra-option-header {
+	margin: 8px 0 18px;
+}
+
+.admin-product .extra-option-list {
+	padding: 0;
+	background: transparent;
+	border: 0;
+}
+
+.admin-product .extra-option-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+
+.admin-product .extra-option-row:last-child {
+	margin-bottom: 0;
+}
+
+.admin-product .extra-option-row input {
+	width: 300px;
+	max-width: 35%;
+	height: 38px;
+	min-height: 38px;
+	padding: 0 12px;
+}
+
+.admin-product .extra-btn {
+	min-height: 38px;
+	padding: 0 16px;
+	border: 0;
+	border-radius: 5px;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.admin-product .extra-btn-dark {
+	background: #333;
+	color: #fff;
+}
+
+.admin-product .extra-btn-dark:hover {
+	background: #555;
+}
+
+.admin-product .extra-btn-light {
+	background: #f0f0f0;
+	color: #333;
+}
+
+.admin-product .extra-btn-light:hover {
+	background: #ddd;
+}
+
+.admin-product .extra-group-delete {
+	margin-top: 10px;
 }
 
 /* 반응형 */
@@ -233,87 +394,26 @@
 	}
 }
 
+@media (max-width: 700px) {
+	.admin-product .extra-field-row {
+		grid-template-columns: 1fr;
+		gap: 8px;
+	}
+
+	.admin-product .extra-option-row {
+		flex-wrap: wrap;
+	}
+
+	.admin-product .extra-option-row input {
+		width: 100%;
+		max-width: none;
+		flex: 1 1 100%;
+	}
+}
+
 @media (max-width: 480px) {
 	.admin-product .image-item {
 		width: 100%;
 		margin-right: 0;
 	}
 }
-
-.form-remove .btn-cancel {
-	background-color: #dc3545;
-	color: #fff;
-	border: 1px solid #dc3545;
-	padding: 10px 22px;
-	border-radius: 6px;
-	font-size: 14px;
-	font-weight: 600;
-	cursor: pointer;
-	transition: background-color 0.2s ease;
-}
-
-.form-remove .btn-cancel:hover {
-	background-color: #bb2d3b;
-	border-color: #bb2d3b;
-}
-
-.form-remove .btn-cancel:active {
-	background-color: #a52834;
-}
-
-
-.form-buttons {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-top: 20px;
-}
-
-.form-remove {
-	margin: 0;
-}
-
-.form-actions {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-}
-
-.form-remove .btn-cancel {
-	background-color: #dc3545;
-	color: #fff;
-	border: 1px solid #dc3545;
-	padding: 10px 22px;
-	border-radius: 6px;
-	cursor: pointer;
-}
-
-.form-remove .btn-cancel:hover {
-	background-color: #bb2d3b;
-}
-
-/* 썸네일 영역 */
-.admin-product .thumbnail-upload {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 12px;
-}
-
-/* 썸네일 미리보기 */
-.admin-product .thumbnail-item {
-	display: flex !important;
-	flex-direction: column;
-	align-items: stretch;
-	width: 190px;
-	margin: 0;
-	cursor: default;
-}
-
-/* 썸네일 빈 상태 */
-.admin-product .thumbnail-empty {
-	margin: 0;
-	color: #888;
-	font-size: 13px;
-}
-
