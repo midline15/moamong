@@ -465,3 +465,12 @@
     }
 
 }
+
+
+    /* 날짜 조회 버튼 글자 줄바꿈 방지 */
+    .date-search button {
+        min-width: 65px;
+        width: auto;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }

@@ -83,10 +83,15 @@
         SELECT
             hours_id AS hoursId,
             day_of_week AS dayOfWeek,
-            start_time AS startTime,
-            end_time AS endTime,
+
+            -- TIME 값을 24시간 형식 문자열로 변환
+            DATE_FORMAT(start_time, '%H:%i') AS startTime,
+            DATE_FORMAT(end_time, '%H:%i') AS endTime,
+
             is_closed AS isClosed
+
         FROM CUSTOMER_SERVICE_HOURS
+
         ORDER BY FIELD(
             day_of_week,
             'MON', 'TUE', 'WED', 'THU',

@@ -37,7 +37,7 @@
 }
 
 #hoursTable tbody tr:last-child td {
-    border-bottom: 0;
+    border-bottom: 1px solid #eee;
 }
 
 /* 운영 상태 색상 (뱃지 스타일) */
@@ -62,3 +62,41 @@
     background: #ffe5e5;
     color: #dc2626;
 }
+
+
+/* ==========================================
+   고객센터 운영 시간 선택 영역
+   ========================================== */
+
+#hoursPolicy .hours-time-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    margin: 0;
+}
+
+#hoursPolicy .hours-time-row select {
+    width: 75px;
+    min-width: 75px;
+    max-width: 75px;
+    box-sizing: border-box;
+    text-align: center;
+    padding: 8px 5px;
+}
+
+#hoursPolicy .hours-time-row span {
+    font-size: 14px;
+    color: #444;
+    white-space: nowrap;
+}
+
+/* 운영 요일 / 휴무 여부 선택창 너비 */
+#hoursPolicy #serviceDay,
+#hoursPolicy #isClosed {
+    width: 120px;
+    min-width: 120px;
+    max-width: 120px;
+    box-sizing: border-box;
+}
+

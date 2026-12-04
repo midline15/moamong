@@ -448,6 +448,7 @@
                         let monthSales = result.thisMonthSales || {};
                         let lastMonthSales = result.lastMonthSales || {};
 
+                        
                         // 누적 매출 데이터
                         let totalSales = result.totalSales || {};
 

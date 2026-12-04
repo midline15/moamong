@@ -321,16 +321,21 @@
 	<!-- 관리자 패키지 목록 -->
 	<select id="selectAdminPackageList"
 		parameterType="hashmap"
-		resultType="hashmap"> SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME
+		resultType="hashmap"> 
+        SELECT P.PACKAGE_ID AS packageId, P.PACKAGE_NAME
 		AS packageName, P.PACKAGE_GRADE AS packageGrade, P.PACKAGE_PRICE AS
 		packagePrice, P.PACKAGE_STATUS AS packageStatus, P.VIEW_COUNT AS
 		viewCount, P.CREATED_AT AS createdAt, ( SELECT PI.IMAGE_URL FROM
 		PACKAGE_IMAGE PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID AND PI.IMAGE_TYPE =
 		'THUMBNAIL' ORDER BY PI.DISPLAY_ORDER ASC, PI.IMAGE_ID ASC LIMIT 1 ) AS
-		thumbnailUrl, ( SELECT IFNULL(SUM(OI.QUANTITY), 0) FROM ORDER_ITEM OI
+		thumbnailUrl, 
+        ( SELECT IFNULL(SUM(OI.QUANTITY), 0) FROM ORDER_ITEM OI
 		INNER JOIN ORDERS O ON O.ORDER_ID = OI.ORDER_ID WHERE OI.PACKAGE_ID =
 		P.PACKAGE_ID AND O.ORDER_STATUS NOT IN ('CANCELED', 'RETURNED') ) AS
-		totalSales FROM PACKAGE P WHERE P.PACKAGE_STATUS != 'DELETE' AND (
+		totalSales 
+        FROM PACKAGE P 
+        WHERE P.PACKAGE_STATUS != 'DELETE' 
+        AND (
 		SELECT COUNT(*) FROM PACKAGE_ITEM PI WHERE PI.PACKAGE_ID = P.PACKAGE_ID
 		) = 4 <if test="packageStatus != null and packageStatus != ''">
 			AND P.PACKAGE_STATUS = #{packageStatus}
