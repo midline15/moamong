@@ -12,4 +12,9 @@ public class GiftPackageItemOption {
     private String productName;
     private int productPrice;
     private String thumbnailUrl;
+    
+    // 상품 판매 상태 및 재고
+    private String productStatus;
+
+    private Integer stockQuantity;
 }

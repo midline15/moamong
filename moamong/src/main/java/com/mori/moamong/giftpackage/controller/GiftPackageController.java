@@ -127,7 +127,7 @@ public class GiftPackageController {
 		HashMap<String, Object> resultMap = new HashMap<>();
 
 		resultMap.put("packageList", giftPackageService.getPackageListAll(map));
-        resultMap.put("totalCount", giftPackageService.getPackageCountAll(map));
+		resultMap.put("totalCount", giftPackageService.getPackageCountAll(map));
 
 		return gson.toJson(resultMap);
 	}
@@ -215,7 +215,9 @@ public class GiftPackageController {
 		// 관리자 전용 상품 상태 및 재고 포함 조회
 		result.put("packageItemList", giftPackageService.getAdminPackageItemList(map));
 
-		result.put("packageItemOptionList", giftPackageService.getPackageItemOptionList(map));
+		// 관리자 전용 교체 옵션 상태 및 재고 포함 조회
+		result.put("packageItemOptionList", giftPackageService.getAdminPackageItemOptionList(map));
+
 		result.put("packageExtraList", giftPackageService.getPackageExtraList(map));
 		result.put("packageExtraOptionList", giftPackageService.getPackageExtraOptionList(map));
 		result.put("packageTargetList", giftPackageService.getPackageTargetList(map));
@@ -272,5 +274,5 @@ public class GiftPackageController {
 
 		return gson.toJson(result);
 	}
-    
+
 }

@@ -731,5 +731,37 @@
 		WHERE PACKAGE_ID = #{packageId}
 		AND PACKAGE_STATUS != 'DELETE'
 	</update>
+	
+	
+	<!-- 관리자 패키지 구성 상품 교체 옵션 조회 -->
+<select id="selectAdminPackageItemOptionList"
+    parameterType="hashmap"
+    resultType="com.mori.moamong.dto.GiftPackageItemOption">
+
+    SELECT
+        PIO.PACKAGE_ITEM_OPTION_ID AS packageItemOptionId,
+        PIO.PACKAGE_ITEM_ID AS packageItemId,
+        PIO.OPTION_PRODUCT_ID AS optionProductId,
+        PIO.ADDITIONAL_PRICE AS additionalPrice,
+        P.PRODUCT_NAME AS productName,
+        P.PRICE AS productPrice,
+        P.PRODUCT_STATUS AS productStatus,
+        P.STOCK_QUANTITY AS stockQuantity,
+        (
+            SELECT IMAGE_URL
+            FROM PRODUCT_IMAGE
+            WHERE PRODUCT_ID = P.PRODUCT_ID
+            ORDER BY DISPLAY_ORDER ASC, IMAGE_ID ASC
+            LIMIT 1
+        ) AS thumbnailUrl
+    FROM PACKAGE_ITEM_OPTION PIO
+    JOIN PACKAGE_ITEM PI
+        ON PIO.PACKAGE_ITEM_ID = PI.PACKAGE_ITEM_ID
+    LEFT JOIN PRODUCT P
+        ON PIO.OPTION_PRODUCT_ID = P.PRODUCT_ID
+    WHERE PI.PACKAGE_ID = #{packageId}
+    ORDER BY PI.ITEM_ORDER ASC, PIO.PACKAGE_ITEM_OPTION_ID ASC
+
+</select>
 
 </mapper>

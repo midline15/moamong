@@ -8,7 +8,6 @@
 		<title>상품(단품) 관리</title>
 
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
-		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminList.css">
 
 		<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 		<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
