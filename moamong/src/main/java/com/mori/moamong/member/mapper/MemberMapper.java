@@ -70,11 +70,11 @@ public interface MemberMapper {
     // 회원가입 시 전화번호 인증
     int updateMemberPhone(@Param("memberId") Long memberId, @Param("phone") String phone);
 
-    List<HashMap<String, Object>> selectMyCommunityPosts(Long memberId);
+    List<HashMap<String, Object>> selectMyCommunityPosts(@Param("memberId")Long memberId);
 
     int deleteMyCommunityPost(@Param("memberId") Long memberId, @Param("postId") Long postId);
 
-    List<HashMap<String, Object>> selectMyCommunityComments(Long memberId);
+    List<HashMap<String, Object>> selectMyCommunityComments(@Param("memberId")Long memberId);
 
     int deleteMyCommunityComment(@Param("memberId") Long memberId, @Param("commentId") Long commentId);
 
@@ -82,7 +82,7 @@ public interface MemberMapper {
     List<MembershipGrade> selectMembershipGradeList();
 
     // 로그인 회원의 멤버십 등급 조회
-    MembershipGrade selectMemberMembershipInfo(Long memberId);
+    MembershipGrade selectMemberMembershipInfo(@Param("memberId")Long memberId);
 
     // 회원 누적 실결제금액 변경
     int updateMembershipPurchaseAmount(
@@ -99,12 +99,12 @@ public interface MemberMapper {
             @Param("gradeId") Long gradeId);
 
     // 기존 등급 이력 종료일 갱신
-    int closeMembershipGradeHistory(Long memberId);
+    int closeMembershipGradeHistory(@Param("memberId")Long memberId);
 
     // 새로운 등급 변경 이력 등록
     int insertMembershipGradeHistory(HashMap<String, Object> map);
 
     // 멤버쉽 등록
-    int insertDefaultMembership(Long memberId);
+    int insertDefaultMembership(@Param("memberId")Long memberId);
 
 }

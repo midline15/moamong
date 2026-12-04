@@ -367,7 +367,7 @@ public class OrderService {
                 }
             }
 
-            if (!isDirect) {
+            if (!isDirect && !"TOSS".equals(paymentProvider)) {
                 orderMapper.deleteOrderedCartItems(memberId, cartItemIds);
             }
             res.put("result", "success");
@@ -482,12 +482,52 @@ public class OrderService {
         }
     }
 
+    // 토스 결제창 취소 시 임시 주문 실제 삭제
     @Transactional(rollbackFor = Exception.class)
-    public void cancelPendingTossOrder(Long memberId, String orderNumber, String reason) {
+    public void deletePendingTossOrder(Long memberId, String orderNumber) {
+
+        // 주문 조회 및 잠금
         HashMap<String, Object> order = orderMapper.selectOrderForToss(orderNumber, memberId);
-        if (order != null && "PAYMENT_PENDING".equals(order.get("orderStatus"))) {
-            cancelOrder(memberId, toLong(order.get("orderId")), reason, null);
+
+        if (order == null) {
+            return;
         }
+
+        if (!"PAYMENT_PENDING".equals(order.get("orderStatus"))) {
+            throw new IllegalStateException("결제 대기 상태의 주문만 삭제할 수 있습니다.");
+        }
+
+        Long orderId = toLong(order.get("orderId"));
+
+        // 결제 정보가 이미 생성된 주문은 삭제하지 않음
+        Payment payment = paymentMapper.selectPaymentByOrderIdForUpdate(orderId);
+
+        if (payment != null) {
+            throw new IllegalStateException("결제 정보가 존재하는 주문은 삭제할 수 없습니다.");
+        }
+
+        // 1. 상품 및 패키지 구성 상품 재고 복구
+        restoreStockByOrder(orderId);
+
+        // 2. 사용 쿠폰 복구
+        HashMap<String, Object> usedCoupon = orderMapper.selectOrderCouponByOrderId(orderId);
+
+        if (usedCoupon != null && usedCoupon.get("memberCouponId") != null) {
+            orderMapper.restoreMemberCoupon(
+                    toLong(usedCoupon.get("memberCouponId")));
+        }
+
+        // 4. 임시 포인트 이력 삭제
+        orderMapper.deleteOrderPointHistory(orderId);
+
+        // 5. 주문에 종속된 데이터 삭제
+        orderMapper.deleteOrderPackageExtrasByOrderId(orderId);
+        orderMapper.deleteOrderPackageItemsByOrderId(orderId);
+        orderMapper.deleteOrderCouponByOrderId(orderId);
+        orderMapper.deleteOrderItems(orderId);
+
+        // 6. 주문 삭제
+        orderMapper.deleteOrder(orderId);
     }
 
     private void applyPaidOrderEffects(Long memberId, Long orderId, String orderNumber, long membershipAmount) {

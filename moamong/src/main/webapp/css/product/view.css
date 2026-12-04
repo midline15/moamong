@@ -27,7 +27,7 @@
 }
 
 .product-container *,
-.membership-modal-overlay *,
+.membership-modal *,
 .purchase-section * {
     box-sizing: border-box;
 }
@@ -803,7 +803,7 @@ select {
    멤버십 적립률 안내 모달
 ============================== */
 
-.membership-modal-overlay {
+.membership-modal {
     position: fixed;
     inset: 0;
     z-index: 9999;
@@ -814,10 +814,12 @@ select {
     background: rgba(0, 0, 0, 0.45);
 }
 
-.membership-modal {
+.membership-modal-content {
     width: 100%;
     max-width: 420px;
+    max-height: 80vh;
     padding: 28px;
+    overflow-y: auto;
     border: 1px solid var(--mm-line);
     border-radius: 18px;
     background: #fff;
@@ -839,7 +841,7 @@ select {
     font-weight: 700;
 }
 
-.membership-modal-close {
+.membership-modal-header button {
     flex: 0 0 32px;
     width: 32px;
     height: 32px;
@@ -853,18 +855,18 @@ select {
     cursor: pointer;
 }
 
-.membership-modal-close:hover {
+.membership-modal-header button:hover {
     background: var(--mm-cream-2);
     color: var(--mm-ink);
 }
 
-.membership-grade-list {
+.membership-point-list {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.membership-grade-item {
+.membership-point-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -875,21 +877,52 @@ select {
     background: #fffdf9;
 }
 
-.membership-grade-name {
+.membership-point-item strong {
     color: var(--mm-gold-dark);
     font-weight: 700;
 }
 
-.membership-grade-rate {
+.membership-point-item span {
     color: var(--mm-heart);
     font-weight: 800;
 }
 
-.membership-modal-message {
+.membership-point-empty {
     padding: 25px 0;
     color: var(--mm-muted);
     font-size: 13px;
     text-align: center;
+}
+
+.membership-modal-notice {
+    margin: 18px 0 0;
+    color: var(--mm-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.membership-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.membership-modal-footer button {
+    min-width: 100px;
+    height: 42px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--mm-gold);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.membership-modal-footer button:hover {
+    background: var(--mm-gold-deep);
 }
 
 /* ==============================
@@ -1006,7 +1039,7 @@ select {
         font-size: 19px;
     }
 
-    .membership-modal {
+    .membership-modal-content {
         padding: 22px 18px;
     }
 
@@ -1015,6 +1048,10 @@ select {
     }
 }
 
+/* ==============================
+   모션 설정
+============================== */
+
 @media (prefers-reduced-motion: reduce) {
     .wish-btn,
     .cart-btn,
@@ -1022,7 +1059,8 @@ select {
     .detail-tabs button,
     .review-write-btn,
     .review-filter button,
-    .review-pagination button {
+    .review-pagination button,
+    .membership-modal-footer button {
         transition: none;
     }
 }

@@ -178,4 +178,17 @@ public interface OrderMapper {
     // 관리자 환불 목록 조회
     List<HashMap<String, Object>> selectAdminRefundList(Long orderId);
 
+    // ========================토스 임시 주문 삭제===========================
+    int deleteOrderPointHistory(Long orderId);
+
+    int deleteOrderPackageExtrasByOrderId(Long orderId);
+
+    int deleteOrderPackageItemsByOrderId(Long orderId);
+
+    int deleteOrderCouponByOrderId(Long orderId);
+
+    int deleteOrderItems(Long orderId);
+
+    int deleteOrder(Long orderId);
+    //=======================================================================
 }
