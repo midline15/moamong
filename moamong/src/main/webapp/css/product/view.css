@@ -1239,3 +1239,248 @@ select {
         font-size: 18px;
     }
 }
+
+/* 쿠폰/멤버십 모달은 .product-container 바깥에 있어서 box-sizing 이 안 먹었음
+   → 패딩 때문에 모달이 화면보다 넓어지던 문제(특히 모바일) 방지 */
+.coupon-modal,
+.coupon-modal *,
+.membership-modal,
+.membership-modal * {
+    box-sizing: border-box;
+}
+
+/* 모달이 열려 있는 동안 뒤 화면 스크롤 잠금 (JS 없이 CSS만) */
+body:has(.coupon-modal),
+body:has(.membership-modal) {
+    overflow: hidden;
+}
+
+@keyframes mmFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes mmPopIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* 쿠폰 모달 */
+.coupon-modal {
+    animation: mmFadeIn 0.18s ease-out;
+}
+
+.coupon-modal-content {
+    max-height: 80vh;
+    max-height: 80dvh;
+    overscroll-behavior: contain;
+    animation: mmPopIn 0.22s ease-out;
+}
+
+.coupon-item:not(.disabled):hover {
+    border-color: var(--mm-gold);
+}
+
+.coupon-item.disabled label,
+.coupon-item.disabled input[type="radio"] {
+    cursor: not-allowed;
+}
+
+/* 상품 설명에 넓은 표가 있을 때 잘리지 않고 가로 스크롤 */
+.description-content {
+    overflow-x: auto;
+}
+
+/* 하단 결제 박스: 배송비(좌) / 쿠폰 할인 + 총 금액(우) 정렬 */
+.purchase-total {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.purchase-total > div:first-child {
+    margin-right: auto;
+}
+
+.purchase-total > div:not(.total-price):not(:first-child) {
+    color: #F2B8C6;
+}
+
+.purchase-total > div:not(.total-price):not(:first-child) strong {
+    color: #F6CBD6;
+}
+
+.total-price span {
+    white-space: nowrap;
+}
+
+/* "쿠폰 보기" "포인트 안내" 눌러지는 글자 표시 */
+.info-line .info-guide:hover {
+    color: var(--mm-gold-deep);
+}
+
+/* 키보드 포커스 표시 */
+#app button:focus-visible,
+#app select:focus-visible,
+#app input:focus-visible,
+.coupon-modal button:focus-visible,
+.membership-modal button:focus-visible,
+.membership-modal-overlay button:focus-visible {
+    outline: 2px solid var(--mm-gold-deep);
+    outline-offset: 2px;
+}
+
+.quantity-control input:focus-visible {
+    outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .coupon-modal,
+    .coupon-modal-content,
+    .membership-modal,
+    .membership-modal-overlay,
+    .membership-modal-content {
+        animation: none;
+    }
+}
+
+/* ---- product/view 전용 ----
+   product/view.jsp 는 멤버십 모달 구조가 다름
+   (바깥 .membership-modal / 안쪽 .membership-modal-content)
+   그런데 CSS 는 .membership-modal 을 "카드"로 꾸며놔서
+   모달이 화면 위에 안 뜨고 페이지 맨 아래에 그냥 붙어 보였음 → 아래로 해결 */
+
+.membership-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: none;
+    padding: 20px;
+    border: 0;
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.45);
+    box-shadow: none;
+    animation: mmFadeIn 0.18s ease-out;
+}
+
+.membership-modal-content {
+    width: 100%;
+    max-width: 420px;
+    max-height: 80vh;
+    max-height: 80dvh;
+    padding: 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--mm-line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 18px 50px rgba(57, 53, 47, 0.18);
+    animation: mmPopIn 0.22s ease-out;
+}
+
+.membership-modal-header {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--mm-line);
+}
+
+.membership-modal-header button {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--mm-cream);
+    color: var(--mm-muted);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.membership-modal-header button:hover {
+    background: var(--mm-cream-2);
+    color: var(--mm-ink);
+}
+
+.membership-point-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.membership-point-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--mm-line);
+    border-radius: 12px;
+    background: #fffdf9;
+}
+
+.membership-point-item strong {
+    color: var(--mm-gold-dark);
+    font-weight: 700;
+}
+
+.membership-point-item span {
+    color: var(--mm-heart);
+    font-weight: 800;
+}
+
+.membership-point-empty {
+    padding: 30px 0;
+    color: var(--mm-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.membership-modal-notice {
+    margin: 18px 0 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--mm-cream);
+    color: var(--mm-muted);
+    font-size: 12.5px;
+    line-height: 1.7;
+}
+
+.membership-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--mm-line);
+}
+
+.membership-modal-footer button {
+    min-width: 120px;
+    height: 44px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--mm-gold);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.membership-modal-footer button:hover {
+    background: var(--mm-gold-deep);
+}
+
+@media (max-width: 600px) {
+    .membership-modal-content {
+        padding: 22px 18px;
+    }
+
+    .membership-modal-header h3 {
+        font-size: 18px;
+    }
+}

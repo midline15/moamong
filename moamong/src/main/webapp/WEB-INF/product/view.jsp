@@ -384,12 +384,6 @@
 
                         </div>
 
-                        <div class="membership-modal-footer">
-                            <button type="button" @click="fnMembershipModalClose">
-                                확인
-                            </button>
-                        </div>
-
                     </div>
 
                 </div>
@@ -513,7 +507,9 @@
                                         self.info = data.info || {};
 
                                         if (self.info.productStatus === "SOLD_OUT") {
-                                            alert("현재 품절된 상품입니다.");
+                                            setTimeout(function () {
+                                                alert("현재 품절된 상품입니다.");
+                                            }, 100);
                                         }
 
                                         let imageList = self.info.productImageList || [];

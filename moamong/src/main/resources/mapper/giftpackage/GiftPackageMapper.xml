@@ -69,6 +69,16 @@
         FROM PACKAGE P
       	WHERE P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
         ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 전체 패키지 개수 조회 -->
+    <select id="selectPackageCountAll"
+        parameterType="hashmap"
+        resultType="int">
+        SELECT COUNT(*)
+        FROM PACKAGE
+        WHERE PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
     </select>
 
 

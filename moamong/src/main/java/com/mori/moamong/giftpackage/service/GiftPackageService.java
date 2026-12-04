@@ -35,9 +35,39 @@ public class GiftPackageService {
 
     private final Gson gson = new Gson();
 
-    // 전체 패키지 목록 조회
+    
+    // 전체 패키지 목록 조회 (페이징)
     public List<GiftPackage> getPackageListAll(HashMap<String, Object> map) {
+
+        int limit = 12;
+        int offset = 0;
+
+        if (map.get("limit") != null) {
+            limit = toInt(map.get("limit"));
+        }
+
+        if (map.get("offset") != null) {
+            offset = toInt(map.get("offset"));
+        }
+
+        // 잘못된 값 방어
+        if (limit < 1 || limit > 100) {
+            limit = 12;
+        }
+
+        if (offset < 0) {
+            offset = 0;
+        }
+
+        map.put("limit", limit);
+        map.put("offset", offset);
+
         return giftPackageMapper.selectPackageListAll(map);
+    }
+
+    // 전체 패키지 개수 조회
+    public int getPackageCountAll(HashMap<String, Object> map) {
+        return giftPackageMapper.selectPackageCountAll(map);
     }
 
     // 패키지 목록 조회

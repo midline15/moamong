@@ -61,7 +61,7 @@
                             <!-- 글쓰기 -->
                             <div class="cm-write">
                                 <div class="cm-write-main">
-                                    
+
                                     <textarea ref="content" v-model="content" rows="2" maxlength="1000"
                                         :placeholder="isLogin ? '오늘은 어떤 소식을 올려볼까요?' : '로그인 후 글을 올릴 수 있어요.'"
                                         :disabled="!isLogin" @input="fnResize"></textarea>
@@ -208,18 +208,20 @@
                                         </ul>
                                     </div>
                                 </header>
+
                                 <!-- 관리자가 삭제 -->
                                 <p class="cm-blocked" v-if="p.postStatus == 'HIDDEN'"> 관리자에 의해 삭제된 게시글 입니다.</p>
+
                                 <template v-else>
-                                    <!-- 이미지 -->
+
+                                    <!-- 이미지 (수정 중에는 숨김) -->
                                     <div class="cm-images" :class="'n' + Math.min((p.imageList || []).length, 4)"
                                         v-if="!p.editing && p.imageList && p.imageList.length > 0">
                                         <img v-for="img in p.imageList" :key="img.imageUrl" :src="img.imageUrl"
                                             :alt="img.imageOriginName">
                                     </div>
 
-                                    <!-- 내용 (수정 중이면 입력창) -->
-                                    <!-- 내용 (수정 중이면 입력창) -->
+                                    <!-- 내용: 수정 중이면 입력창 -->
                                     <div class="cm-edit" v-if="p.editing">
                                         <textarea v-model="p.editText" rows="4" maxlength="1000"></textarea>
 
@@ -232,29 +234,43 @@
                                             </li>
                                         </ul>
 
-                                        <!-- 이미지 추가 -->
-                                        <div class="cm-write-tool">
-                                            <label class="cm-icon-btn">
+                                        <!-- 사진 추가 + 취소/저장 (한 줄) -->
+                                        <div class="cm-edit-foot">
+                                            <div class="cm-tools">
                                                 <input type="file" accept="image/*" multiple style="display:none"
                                                     @change="fnEditImageSelect(p, $event)">
-                                                사진 추가
-                                            </label>
-                                            <span class="cm-tool-hint">
-                                                {{ p.editImageList.length }}/4
-                                            </span>
-                                        </div>
+                                                <button type="button" class="cm-icon-btn" title="사진 추가"
+                                                    :disabled="p.editImageList.length + p.editUploadingCount >= 4"
+                                                    @click="$event.currentTarget.previousElementSibling.click()">
+                                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="1.6">
+                                                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                                                        <circle cx="9" cy="10" r="1.6"></circle>
+                                                        <path d="M3 17l5-4.5 4 3.5 3-2.5 6 5"></path>
+                                                    </svg>
+                                                </button>
+                                                <span class="cm-tool-hint">
+                                                    {{ p.editImageList.length + p.editUploadingCount }}/4
+                                                </span>
+                                            </div>
 
-                                        <div class="cm-edit-btns">
-                                            <button type="button" class="cm-cancel" @click="fnEditCancel(p)">취소</button>
-                                            <button type="button" class="cm-submit"
-                                                :disabled="p.saving || p.editUploadingCount > 0 || p.editText.trim() == ''"
-                                                @click="fnEditSave(p)">저장</button>
+                                            <div class="cm-edit-btns">
+                                                <button type="button" class="cm-cancel"
+                                                    @click="fnEditCancel(p)">취소</button>
+                                                <button type="button" class="cm-submit"
+                                                    :disabled="p.saving || p.editUploadingCount > 0 || p.editText.trim() == ''"
+                                                    @click="fnEditSave(p)">저장</button>
+                                            </div>
                                         </div>
                                     </div>
-                                    <!-- 변경 -->
+                                    <!-- ↑ 수정 입력창 div는 여기서 닫힘 -->
+
+                                    <!-- 수정 중이 아닐 때: 본문 (v-if 바로 다음 형제여야 v-else가 동작함) -->
                                     <p class="cm-text" :class="{ clamp: !p.expanded }" v-else>{{ p.postContent }}</p>
+
                                     <button type="button" class="cm-text-more" v-if="p.overflow && !p.editing"
                                         @click="fnToggleText(p, $event)">{{ p.expanded ? '접기' : '더보기' }}</button>
+
                                     <!-- 첨부된 구매 상품 -->
                                     <div class="cm-products" v-if="p.productList && p.productList.length > 0">
                                         <a class="cm-product" v-for="b in p.productList" :key="b.itemType + b.itemId"
@@ -272,16 +288,15 @@
                                             </svg>
                                         </a>
                                     </div>
-                                    <!-- 해시태그 -->
-                                    <div class="cm-tags" v-if="p.tagList && p.tagList.length > 0">
+
+                                    <!-- 해시태그 (수정 중에는 본문 안에 #태그가 들어 있으므로 숨김) -->
+                                    <div class="cm-tags" v-if="!p.editing && p.tagList && p.tagList.length > 0">
                                         <a href="javascript:;" v-for="t in p.tagList" :key="t" @click="fnTab(t)">{{
-                                            '#'
-                                            + t
-                                            }}</a>
+                                            '#' + t }}</a>
                                     </div>
 
-                                    <!-- 좋아요 / 댓글 -->
-                                    <footer class="cm-action">
+                                    <!-- 좋아요 / 댓글 (수정 중에는 숨김) -->
+                                    <footer class="cm-action" v-if="!p.editing">
                                         <button type="button" class="like" :class="{ on: p.liked == 1 }"
                                             @click="fnLike(p)">
                                             <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor"
@@ -302,8 +317,8 @@
                                         </button>
                                     </footer>
 
-                                    <!-- 댓글 영역 (아래로 펼쳐짐) -->
-                                    <div class="cm-comments" :class="{ open: p.open }">
+                                    <!-- 댓글 영역 (아래로 펼쳐짐, 수정 중에는 숨김) -->
+                                    <div class="cm-comments" :class="{ open: p.open }" v-if="!p.editing">
                                         <div class="cm-comments-inner">
 
                                             <div class="cm-c-state" v-if="p.cLoading">댓글을 불러오는 중...</div>
@@ -425,6 +440,7 @@
 
                                         </div>
                                     </div>
+
                                 </template>
                             </article>
 
@@ -546,6 +562,9 @@
                                     p.saving = false;       // 수정 저장 중
                                     p.expanded = false;      // 본문 펼쳐짐 여부
                                     p.overflow = false;      // 본문이 길어서 더보기 버튼이 필요한지
+                                    p.editImageList = [];        // 수정 중인 이미지 목록
+                                    p.editUploadingCount = 0;    // 수정 중 업로드 중인 파일 수
+                                    p.editUploadBatchId = 0;     // 수정 세션 구분용
                                 });
                                 self.postList = self.postList.concat(data.list);
                                 self.$nextTick(self.fnCheckClamp);   // 본문 길이 체크
