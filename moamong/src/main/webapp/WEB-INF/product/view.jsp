@@ -150,8 +150,8 @@
                             <div class="quantity-control">
                                 <button type="button" @click="fnQuantityChange(-1)">-</button>
 
-                                <input type="number" v-model.number="quantity" min="1" :max="Number(info.stockQuantity)"
-                                    @change="fnQuantityCheck">
+                                <input type="number" v-model.number="quantity" min="1" :max="maxQuantity"
+                                    @input="fnQuantityMax" @change="fnQuantityCheck">
 
                                 <button type="button" @click="fnQuantityChange(1)">+</button>
                             </div>
@@ -469,6 +469,13 @@
 
                         computed: {
 
+                            // 최대 구매 가능 수량 (재고와 99 중 작은 값)
+                            maxQuantity() {
+                                let stock = Number(this.info.stockQuantity) || 0;
+
+                                return Math.min(99, stock);
+                            },
+
                             // 현재 선택된 추가 옵션 목록 (선택 안 함 제외)
                             selectedExtraList() {
                                 let list = [];
@@ -685,35 +692,48 @@
                                 this.selectedImageUrl = imageUrl;
                             },
 
-                            // 수량 변경
+                            // 수량 변경 (+, - 버튼)
                             fnQuantityChange: function (amount) {
-                                let maxQuantity = Number(this.info.stockQuantity) || 0;
-                                let nextQuantity = this.quantity + amount;
+                                let nextQuantity = (Number(this.quantity) || 1) + amount;
 
                                 if (nextQuantity < 1) {
                                     return;
                                 }
 
-                                if (nextQuantity > maxQuantity) {
-                                    alert("재고 수량을 초과할 수 없습니다.");
+                                if (nextQuantity > this.maxQuantity) {
+                                    alert(this.maxQuantity < 99
+                                        ? "재고 수량을 초과할 수 없습니다."
+                                        : "최대 99개까지 구매할 수 있습니다.");
                                     return;
                                 }
 
                                 this.quantity = nextQuantity;
                             },
 
-                            // 수량 직접 입력 확인
+                            // 입력 중에는 상한 초과만 조용히 보정 (alert 없이)
+                            fnQuantityMax: function () {
+                                if (this.quantity > this.maxQuantity) {
+                                    this.quantity = this.maxQuantity;
+                                }
+                            },
+
+                            // 수량 직접 입력 확인 (입력 완료 시)
                             fnQuantityCheck: function () {
-                                let maxQuantity = Number(this.info.stockQuantity) || 0;
+                                let q = parseInt(this.quantity, 10);
 
-                                if (!this.quantity || this.quantity < 1) {
+                                if (isNaN(q) || q < 1) {
                                     this.quantity = 1;
+                                    return;
                                 }
 
-                                if (this.quantity > maxQuantity) {
-                                    alert("재고 수량을 초과할 수 없습니다.");
-                                    this.quantity = maxQuantity;
+                                if (q > this.maxQuantity) {
+                                    alert(this.maxQuantity < 99
+                                        ? "재고 수량을 초과할 수 없습니다."
+                                        : "최대 99개까지 구매할 수 있습니다.");
+                                    q = this.maxQuantity;
                                 }
+
+                                this.quantity = q;
                             },
 
                             // 찜하기 및 찜 해제
