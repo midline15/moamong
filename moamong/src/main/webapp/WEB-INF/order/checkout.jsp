@@ -321,7 +321,7 @@
                     totalAdditionalAmount: 0,
                     shippingFee: 0,
                     finalAmount: 0,
-                    giftCardMessage: "",
+						        giftCardMessage: "",
                     defaultThumb: "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='100' height='100'><rect width='100' height='100' fill='%23f1f3f5'/></svg>"
                 };
             },
@@ -669,16 +669,28 @@
                 });
                 
             }
-            
-        },
-        mounted() {
-            this.fnLoadCheckout();
-            const memoKey = "moamong_last_delivery_memo_" + "${sessionScope.sessionId}";
-            const savedMemo = localStorage.getItem(memoKey);
-            if (savedMemo) this.lastSavedMemo = savedMemo;
+
+        });
+
+        app.mount('#app');
+      
+        // 뒤로가기(BFCache 및 Form Restoration) 시 체크박스 잔존 강제 초기화
+        function resetCheckoutAgreements() {
+          document.querySelectorAll('#app input[type="checkbox"]').forEach(function(cb) {
+            cb.checked = false;
+          });
         }
-        
-    });
-    
-    app.mount('#app');
-</script>
+
+        window.addEventListener("pageshow", function(event) {
+          var navEntries = performance.getEntriesByType("navigation");
+          var isBackForward = (navEntries.length > 0 && navEntries[0].type === "back_forward");
+
+          if (event.persisted || isBackForward) {
+            resetCheckoutAgreements();
+            location.reload();
+          } else {
+            // 일반 진입 시에도 브라우저 폼 자동 복원 방지
+            setTimeout(resetCheckoutAgreements, 0);
+          }
+        });
+    </script>
