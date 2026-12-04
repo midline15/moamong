@@ -410,3 +410,42 @@
 		transition: none;
 	}
 }
+
+/* 품절 이미지: 다른 목록 파일과 동일하게 맞춤
+   (공통 CSS 에 img { max-width:100% } 가 있어도 크기가 안 틀어지게) */
+.product-thumbnail .sold-out-image {
+    display: block;
+    max-width: none;
+    object-fit: contain;
+}
+
+/* 상품명이 1줄이든 2줄이든 카드 글자 영역 높이 통일 */
+.product-info p {
+    min-height: 3em;
+    line-clamp: 2;
+}
+
+/* 터치 화면에서 탭한 뒤 hover 효과가 남아있는 현상 방지 */
+@media (hover: none) {
+    .product-item:hover {
+        transform: none;
+        box-shadow: none;
+        border-color: var(--mm-line-soft);
+    }
+
+    .product-item:hover .product-thumbnail-image {
+        transform: none;
+    }
+}
+
+/* 키보드 포커스 표시 */
+.main-category button:focus-visible,
+.more-button:focus-visible,
+.pagination button:focus-visible {
+    outline: 2px solid var(--mm-gold-deep);
+    outline-offset: 2px;
+}
+
+.main-category {
+    scroll-margin-top: 24px;
+}

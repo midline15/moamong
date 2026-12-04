@@ -8,7 +8,7 @@
 		<title>상품(단품) 관리</title>
 
 		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminLayout.css">
-		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/product/list.css">
+		<link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin/adminList.css">
 
 		<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 		<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -24,7 +24,7 @@
 
 					<main class="adm-main">
 
-						<div id="app" class="admin-product">
+						<div id="app" class="admin-product admin-list">
 
 							<h2>상품(단품) 관리</h2>
 
@@ -62,7 +62,7 @@
 
 								<div class="list-count">
 									전체 상품
-									<strong>{{ totalCount.toLocaleString() }}</strong>개
+									<strong>{{ fnNumber(totalCount) }}</strong>개
 								</div>
 
 								<button type="button" class="btn btn-add" @click="fnMoveAdd">
@@ -72,91 +72,107 @@
 							</div>
 
 							<!-- 상품 목록 -->
-							<table class="product-table">
+							<div class="table-container">
+								<table class="product-table">
 
-								<thead>
-									<tr>
-										<th style="width: 70px;">상품 ID</th>
-										<th style="width: 90px;">이미지</th>
-										<th>상품명</th>
-										<th style="width: 110px;">대분류</th>
-										<th style="width: 130px;">소분류</th>
-										<th style="width: 120px;">판매 가격</th>
-										<th style="width: 90px;">재고</th>
-										<th style="width: 90px;">판매량</th>					
-										<th style="width: 100px;">판매 상태</th>
-										<th style="width: 130px;">등록일</th>
-										<th style="width: 90px;">관리</th>
-									</tr>
-								</thead>
+									<colgroup>
+										<col style="width: 90px;">
+										<col style="width: 90px;">
+										<col>
+										<col style="width: 110px;">
+										<col style="width: 130px;">
+										<col style="width: 120px;">
+										<col style="width: 90px;">
+										<col style="width: 90px;">
+										<col style="width: 100px;">
+										<col style="width: 130px;">
+										<col style="width: 90px;">
+									</colgroup>
 
-								<tbody>
+									<thead>
+										<tr>
+											<th>상품 ID</th>
+											<th>이미지</th>
+											<th>상품명</th>
+											<th>대분류</th>
+											<th>소분류</th>
+											<th>판매 가격</th>
+											<th>재고</th>
+											<th>판매량</th>
+											<th>판매 상태</th>
+											<th>등록일</th>
+											<th>관리</th>
+										</tr>
+									</thead>
 
-									<tr v-for="product in productList" :key="product.productId">
+									<tbody>
 
-										<td>{{ product.productId }}</td>
+										<tr v-for="product in productList" :key="product.productId">
 
-										<td>
-											<img v-if="product.thumbnailUrl" :src="product.thumbnailUrl"
-												class="thumbnail">
+											<td>{{ product.productId }}</td>
 
-											<span v-else class="no-image">
-												이미지 없음
-											</span>
-										</td>
+											<td>
+												<img v-if="product.thumbnailUrl" :src="product.thumbnailUrl"
+													class="thumbnail" alt="상품 이미지">
 
-										<td class="product-name">
-											{{ product.productName }}
-										</td>
+												<span v-else class="no-image">
+													이미지 없음
+												</span>
+											</td>
 
-										<td>
-											{{ product.mainCategoryName || '-' }}
-										</td>
+											<td class="product-name">
+												{{ product.productName }}
+											</td>
 
-										<td>
-											{{ product.subCategoryName || '-' }}
-										</td>
+											<td>
+												{{ product.mainCategoryName || '-' }}
+											</td>
 
-										<td>
-											{{ Number(product.price || 0).toLocaleString() }}원
-										</td>
+											<td>
+												{{ product.subCategoryName || '-' }}
+											</td>
 
-										<td>
-											{{ Number(product.stockQuantity || 0).toLocaleString() }}
-										</td>
-										
-										<td>
-										    {{ Number(product.totalSales || 0).toLocaleString() }}
-										</td>
+											<td>
+												{{ fnNumber(product.price) }}원
+											</td>
 
-										<td>
-											<span class="status" :class="fnStatusClass(product.productStatus)">
-												{{ fnStatusText(product.productStatus) }}
-											</span>
-										</td>
+											<td>
+												{{ fnNumber(product.stockQuantity) }}
+											</td>
 
-										<td>
-											{{ product.createdAt }}
-										</td>
+											<td>
+												{{ fnNumber(product.totalSales) }}
+											</td>
 
-										<td>
-											<button type="button" class="btn-edit"
-												@click="fnMoveEdit(product.productId)">
-												수정
-											</button>
-										</td>
+											<td>
+												<span class="status" :class="fnStatusClass(product.productStatus)">
+													{{ fnStatusText(product.productStatus) }}
+												</span>
+											</td>
 
-									</tr>
+											<td>
+												{{ product.createdAt }}
+											</td>
 
-									<tr v-if="productList.length === 0">
-										<td colspan="11" class="empty-list">
-											조회된 상품이 없습니다.
-										</td>
-									</tr>
+											<td>
+												<button type="button" class="btn btn-edit"
+													@click="fnMoveEdit(product.productId)">
+													수정
+												</button>
+											</td>
 
-								</tbody>
+										</tr>
 
-							</table>
+										<tr v-if="productList.length === 0">
+											<td colspan="11" class="empty-list">
+												조회된 상품이 없습니다.
+											</td>
+										</tr>
+
+									</tbody>
+
+								</table>
+							</div>
 
 							<!-- 페이지네이션 -->
 							<div class="pagination">
@@ -192,6 +208,8 @@
 
 			<script>
 
+				const contextPath = "${pageContext.request.contextPath}";
+
 				const app = Vue.createApp({
 
 					data() {
@@ -210,10 +228,10 @@
 							// 현재 페이지
 							page: 1,
 
-							// 페이지당 상품 수
+							// 페이지당 개수
 							pageSize: 10,
 
-							// 전체 상품 개수
+							// 전체 개수
 							totalCount: 0
 
 						};
@@ -252,37 +270,27 @@
 						// 판매 상태 한글 표시
 						fnStatusText(status) {
 
-							if (status === "SELLING") {
-								return "판매중";
-							}
+							const names = {
+								SELLING: "판매중",
+								SOLD_OUT: "품절",
+								HIDDEN: "숨김",
+								DELETE: "삭제"
+							};
 
-							if (status === "SOLD_OUT") {
-								return "품절";
-							}
-
-							if (status === "HIDDEN") {
-								return "숨김";
-							}
-
-							return "-";
+							return names[status] || "-";
 						},
 
 						// 판매 상태 CSS 클래스
 						fnStatusClass(status) {
 
-							if (status === "SELLING") {
-								return "status-selling";
-							}
+							const classes = {
+								SELLING: "status-selling",
+								SOLD_OUT: "status-soldout",
+								HIDDEN: "status-hidden",
+								DELETE: "status-delete"
+							};
 
-							if (status === "SOLD_OUT") {
-								return "status-soldout";
-							}
-
-							if (status === "HIDDEN") {
-								return "status-hidden";
-							}
-
-							return "";
+							return classes[status] || "";
 						},
 
 						// 검색 실행
@@ -305,12 +313,12 @@
 
 						// 상품 등록 페이지 이동
 						fnMoveAdd() {
-							location.href = "${pageContext.request.contextPath}/admin/product/add.do";
+							location.href = contextPath + "/admin/product/add.do";
 						},
 
 						// 상품 수정 페이지 이동
 						fnMoveEdit(productId) {
-							location.href = "${pageContext.request.contextPath}/admin/product/edit.do?productId=" + productId;
+							location.href = contextPath + "/admin/product/edit.do?productId=" + productId;
 						},
 
 						// 페이지 이동
@@ -331,7 +339,7 @@
 
 							$.ajax({
 
-								url: "${pageContext.request.contextPath}/admin/product/list.dox",
+								url: contextPath + "/admin/product/list.dox",
 								type: "POST",
 								dataType: "json",
 
@@ -345,12 +353,10 @@
 
 								success: function (data) {
 
-									// 상품 목록
 									self.productList = Array.isArray(data.productList)
 										? data.productList
 										: [];
 
-									// 전체 상품 개수
 									self.totalCount = Number(data.totalCount || 0);
 
 									// 현재 페이지 보정
@@ -361,7 +367,7 @@
 
 								},
 
-								error: function (xhr, status, error) {
+								error: function () {
 
 									self.productList = [];
 									self.totalCount = 0;
@@ -377,10 +383,7 @@
 					},
 
 					mounted() {
-
-						// 최초 진입 시 상품 목록 조회
 						this.fnGetProductList();
-
 					}
 
 				});

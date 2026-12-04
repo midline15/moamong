@@ -1458,3 +1458,89 @@ body {
         align-self: stretch;
     }
 }
+
+/* =========================================================
+   페이지 제목 ~ 첫 번째 흰색 박스 위치 통일
+   (상품 / 패키지 / 주문 / 리뷰 / 쿠폰 / 이벤트 공통)
+   - 제목 높이: 24px x 1.5
+   - 제목 아래 간격: 25px
+========================================================= */
+
+/* 1) 페이지 안쪽 래퍼의 자체 여백 제거 */
+.adm-main .content-area,
+.adm-main .coupon-wrap,
+.adm-main .policy-container {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* 2) 제목이 래퍼 없이 바로 있는 경우: 아래 간격 25px */
+.adm-main .order-content > h2,
+.adm-main .admin-product > h2,
+.adm-main .admin-package > h2,
+.adm-main .event-wrap > h2 {
+    margin: 0 0 25px;
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--c-text);
+}
+
+/* 3) 제목이 래퍼(.page-header / .page-title) 안에 있는 경우
+      제목 자체 여백은 0, 래퍼가 아래 간격 25px을 담당 */
+.adm-main .page-header,
+.adm-main .page-title,
+.adm-main .event-header {
+    margin: 0 0 25px;
+}
+
+.adm-main .page-header h2,
+.adm-main .page-title h2,
+.adm-main .page-title h3,
+.adm-main .event-header h2 {
+    margin: 0;
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--c-text);
+}
+
+/* 쿠폰 부제목(p)은 제목과 살짝 띄움 */
+.adm-main .page-header p,
+.adm-main .page-title p {
+    margin: 6px 0 0;
+}
+
+/* 4) 제목 아래 첫 번째 흰색 박스(통계 카드 / 검색 박스) 위 간격 0,
+      박스 아래 간격 25px로 통일 */
+.adm-main .search-area,
+.adm-main .order-search,
+.adm-main .review-search,
+.adm-main .member-search,
+.adm-main .review-stats,
+.adm-main .order-stats,
+.adm-main .member-stats,
+.adm-main .summary,
+.adm-main .statistics-summary {
+    margin-top: 0;
+    margin-bottom: 25px;
+}
+
+/* 5) 쿠폰 검색 박스: 오른쪽 정렬 → 다른 페이지처럼 왼쪽 정렬 */
+.adm-main .search-area {
+    justify-content: flex-start;
+}
+
+.adm-main .search-area .search-box {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* 6) 리뷰 검색 박스 안쪽 제목(h3 "검색")의 윗여백 제거 */
+.adm-main .review-search h3 {
+    margin-top: 0;
+}

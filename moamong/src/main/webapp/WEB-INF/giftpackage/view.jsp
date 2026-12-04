@@ -46,11 +46,16 @@
                         <div class="product-gallery">
 
                             <div class="main-image">
-                                <img v-if="selectedImageUrl" :src="selectedImageUrl" :alt="info.packageName">
+                                <img v-if="selectedImageUrl" :src="selectedImageUrl" :alt="info.packageName"
+                                    :class="{ 'sold-out-product': info.packageStatus === 'SOLD_OUT' }">
 
                                 <div v-else class="empty-image">
                                     등록된 패키지 이미지가 없습니다.
                                 </div>
+
+                                <!-- 품절 이미지 -->
+                                <img v-if="info.packageStatus === 'SOLD_OUT'" class="sold-out-image"
+                                    src="/resources/upload/common/soldout.png" alt="품절">
                             </div>
 
                         </div>
@@ -320,13 +325,13 @@
                         <!-- 리뷰 -->
                         <%@ include file="/WEB-INF/review/review.jsp" %>
 
-                        <!-- 문의 -->
-                        <%@ include file="/WEB-INF/productInq/productInq.jsp" %>
+                            <!-- 문의 -->
+                            <%@ include file="/WEB-INF/productInq/productInq.jsp" %>
 
                     </section>
 
                 </main>
-                
+
                 <!-- 패키지 조회 전 -->
                 <div class="empty-message" v-else-if="isLoading">
                     패키지 정보를 불러오는 중입니다.
@@ -338,7 +343,7 @@
                 </div>
 
                 <!-- 쿠폰 선택 모달 -->
-                <div class="coupon-modal" v-if="isCouponModalOpen">
+                <div class="coupon-modal" v-if="isCouponModalOpen" @click.self="fnCouponModalClose">
 
                     <div class="coupon-modal-content">
 
@@ -698,6 +703,13 @@
                             self.selectedImageUrl = self.info.thumbnailUrl || "";
 
                             self.isLoading = false;
+
+                            // 품절 패키지 안내
+                            if (self.info.packageStatus === "SOLD_OUT") {
+                                setTimeout(function () {
+                                    alert("현재 품절된 패키지입니다.");
+                                }, 100);
+                            }
 
                             // 패키지 정보와 기본 옵션 설정이 끝난 후 쿠폰 조회
                             if (self.isLogin === "true") {

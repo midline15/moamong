@@ -108,4 +108,6 @@ public interface GiftPackageMapper {
     // 전체보기
     List<GiftPackage> selectPackageListAll(HashMap<String, Object> map);
 
+    int selectPackageCountAll(HashMap<String, Object> map);
+
 }
