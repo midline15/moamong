@@ -112,26 +112,6 @@ public class ProductController {
 		return "product/view";
 	}
 
-	// 관리자 상품 등록 페이지로 이동
-	@RequestMapping("/product/form.do")
-	public String form(@RequestParam(value = "productId", required = false) Long productId, Model model) {
-		model.addAttribute("productId", productId);
-		return "product/form";
-	}
-
-	// 관리자 상품 수정 페이지로 이동
-	// form.jsp 공용 사용
-	@RequestMapping("/product/edit.do")
-	public String edit(@RequestParam(value = "productId", required = false) Long productId, Model model) {
-
-		if (productId == null || productId <= 0) {
-			return "redirect:/admin/product/list.do";
-		}
-
-		model.addAttribute("productId", productId);
-
-		return "product/form";
-	}
 
 	// 메인카테고리, 서브카테고리, 메인카테고리에 해당하는 상품리스트 조회
 	@RequestMapping(value = "/product/list.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
@@ -341,17 +321,24 @@ public class ProductController {
 		return result;
 	}
 
-	// 관리자 상품 상세 정보 조회
+	// 관리자 상품 상세 정보 및 추가 옵션 조회
 	@ResponseBody
 	@RequestMapping(value = "/admin/product/view.dox", method = RequestMethod.POST)
 	public HashMap<String, Object> adminProductView(@RequestParam HashMap<String, Object> map) {
 
-		HashMap<String, Object> result = new HashMap<>();
+	    HashMap<String, Object> result = new HashMap<>();
 
-		Product info = productService.getProductInfo(map);
+	    // 기존 상품 정보 조회
+	    Product info = productService.getProductInfo(map);
 
-		result.put("info", info);
+	    result.put("info", info);
 
-		return result;
+	    // 상품에 등록된 추가 옵션 그룹 조회
+	    result.put("productExtraList", productService.getProductExtraList(map));
+
+	    // 추가 옵션 그룹에 속한 선택 항목 조회
+	    result.put("productExtraOptionList", productService.getProductExtraOptionList(map));
+
+	    return result;
 	}
 }
