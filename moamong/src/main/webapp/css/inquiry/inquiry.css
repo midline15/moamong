@@ -179,3 +179,26 @@
         height: 140px;
     }
 }
+
+/* =========================================
+   비밀글 체크박스 행
+========================================= */
+
+.cs-form-row .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--sub-text);
+    cursor: pointer;
+}
+
+.cs-form-row .check input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--point);
+    cursor: pointer;
+}

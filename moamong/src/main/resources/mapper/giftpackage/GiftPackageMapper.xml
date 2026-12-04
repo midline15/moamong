@@ -82,7 +82,7 @@
     </select>
 
 
-	<!-- 패키지 등급별 목록 조회 -->
+	<!-- 패키지 등급별 목록 조회 (대상 / 목적 카테고리 조건 포함) -->
 	<select id="selectPackageListByGrade"
 		resultType="com.mori.moamong.dto.GiftPackage">
 		SELECT
@@ -104,16 +104,48 @@
 		FROM PACKAGE P
 		WHERE P.PACKAGE_GRADE = #{packageGrade}
 		AND P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
-		ORDER BY P.CREATED_AT DESC
+		<if test="targetType != null and targetType != ''">
+			AND EXISTS (
+			SELECT 1
+			FROM PACKAGE_TARGET PT
+			WHERE PT.PACKAGE_ID = P.PACKAGE_ID
+			AND PT.TARGET_TYPE = #{targetType}
+			)
+		</if>
+		<if test="purposeType != null and purposeType != ''">
+			AND EXISTS (
+			SELECT 1
+			FROM PACKAGE_PURPOSE PP
+			WHERE PP.PACKAGE_ID = P.PACKAGE_ID
+			AND PP.PURPOSE_TYPE = #{purposeType}
+			)
+		</if>
+		ORDER BY P.CREATED_AT DESC, P.PACKAGE_ID DESC
 		LIMIT #{limit} OFFSET #{offset}
 	</select>
 
-	<!-- 패키지 등급별 전체 개수 조회 -->
+	<!-- 패키지 등급별 전체 개수 조회 (대상 / 목적 카테고리 조건 포함) -->
 	<select id="selectPackageCountByGrade" resultType="int">
 		SELECT COUNT(*)
-		FROM PACKAGE
-		WHERE PACKAGE_GRADE = #{packageGrade}
-		AND PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
+		FROM PACKAGE P
+		WHERE P.PACKAGE_GRADE = #{packageGrade}
+		AND P.PACKAGE_STATUS IN ('SELLING', 'SOLD_OUT')
+		<if test="targetType != null and targetType != ''">
+			AND EXISTS (
+			SELECT 1
+			FROM PACKAGE_TARGET PT
+			WHERE PT.PACKAGE_ID = P.PACKAGE_ID
+			AND PT.TARGET_TYPE = #{targetType}
+			)
+		</if>
+		<if test="purposeType != null and purposeType != ''">
+			AND EXISTS (
+			SELECT 1
+			FROM PACKAGE_PURPOSE PP
+			WHERE PP.PACKAGE_ID = P.PACKAGE_ID
+			AND PP.PURPOSE_TYPE = #{purposeType}
+			)
+		</if>
 	</select>
 
 	<!-- 패키지 상세 정보 조회 -->
