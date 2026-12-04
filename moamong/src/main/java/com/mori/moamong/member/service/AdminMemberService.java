@@ -4,6 +4,7 @@ package com.mori.moamong.member.service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Arrays;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,7 +66,6 @@ public class AdminMemberService {
 	}
 
 	// 회원 상세 정보 조회
-	// 회원 상세 조회
 	public HashMap<String, Object> getAdminDetail(HashMap<String, Object> map) {
 
 		HashMap<String, Object> resultMap = new HashMap<>();
@@ -327,16 +327,10 @@ public class AdminMemberService {
 				return resultMap;
 
 			}
-			
+
 			// 강제 탈퇴 이력 저장
-			insertMemberHistory(
-			    map,
-			    "WITHDRAW",
-			    "회원 상태",
-			    userInfo.getStatus(),
-			    "WITHDRAWN",
-			    map.get("reason").toString()
-			);
+			insertMemberHistory(map, "WITHDRAW", "회원 상태", userInfo.getStatus(), "WITHDRAWN",
+					map.get("reason").toString());
 
 			resultMap.put("result", "success");
 
@@ -362,30 +356,34 @@ public class AdminMemberService {
 		try {
 
 			// 필수값 확인
-			if (map.get("memberId") == null || map.get("memberName") == null || map.get("email") == null
-					|| map.get("phone") == null) {
+			if (map.get("memberId") == null || map.get("memberName") == null || map.get("email") == null) {
 
 				resultMap.put("result", "fail");
-				resultMap.put("message", "회원정보를 모두 입력하세요.");
+				resultMap.put("message", "회원정보를 입력하세요.");
 				return resultMap;
+
 			}
 
 			// 입력값 정리
 			map.put("memberName", map.get("memberName").toString().trim());
 			map.put("email", map.get("email").toString().trim());
-			map.put("phone", map.get("phone").toString().trim());
 
 			// 회원 존재 여부 확인
 			Member userInfo = adminmemberMapper.selectAdminDetail(map);
 
 			if (userInfo == null) {
+
 				resultMap.put("result", "fail");
 				resultMap.put("message", "회원을 찾을 수 없습니다.");
 				return resultMap;
+
 			}
 
+			// 소셜 회원 여부 확인
+			boolean isSocial = userInfo.getSocialType() != null && !userInfo.getSocialType().trim().isEmpty();
+
 			// 이름 변경 이력
-			if (!userInfo.getMemberName().equals(map.get("memberName").toString())) {
+			if (!Objects.equals(userInfo.getMemberName(), map.get("memberName").toString())) {
 
 				insertMemberHistory(map, "INFO", "회원 이름", userInfo.getMemberName(), map.get("memberName").toString(),
 						"회원 기본정보 수정");
@@ -393,17 +391,48 @@ public class AdminMemberService {
 			}
 
 			// 이메일 변경 이력
-			if (!userInfo.getEmail().equals(map.get("email").toString())) {
+			if (!Objects.equals(userInfo.getEmail(), map.get("email").toString())) {
 
 				insertMemberHistory(map, "INFO", "이메일", userInfo.getEmail(), map.get("email").toString(), "회원 기본정보 수정");
 
 			}
 
-			// 전화번호 변경 이력
-			if (!userInfo.getPhone().equals(map.get("phone").toString())) {
+			// 전화번호 수정
+			if (isSocial) {
 
-				insertMemberHistory(map, "INFO", "휴대폰 번호", userInfo.getPhone(), map.get("phone").toString(),
-						"회원 기본정보 수정");
+				// 소셜 회원은 기존 전화번호 유지
+				map.put("updatePhone", false);
+
+			} else {
+
+				// 일반 회원은 전화번호 필수
+				if (map.get("phone") == null) {
+
+					resultMap.put("result", "fail");
+					resultMap.put("message", "휴대폰 번호를 입력하세요.");
+					return resultMap;
+
+				}
+
+				String phone = map.get("phone").toString().trim();
+
+				if (phone.isEmpty()) {
+
+					resultMap.put("result", "fail");
+					resultMap.put("message", "휴대폰 번호를 입력하세요.");
+					return resultMap;
+
+				}
+
+				map.put("phone", phone);
+				map.put("updatePhone", true);
+
+				// 전화번호 변경 이력
+				if (!Objects.equals(userInfo.getPhone(), phone)) {
+
+					insertMemberHistory(map, "INFO", "휴대폰 번호", userInfo.getPhone(), phone, "회원 기본정보 수정");
+
+				}
 
 			}
 

@@ -109,5 +109,7 @@ public interface GiftPackageMapper {
     List<GiftPackage> selectPackageListAll(HashMap<String, Object> map);
 
     int selectPackageCountAll(HashMap<String, Object> map);
+    
+    List<GiftPackageItemOption> selectAdminPackageItemOptionList(HashMap<String, Object> map);
 
 }

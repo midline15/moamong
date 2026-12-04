@@ -33,9 +33,6 @@
 						<h3>회원 목록</h3>
 					</div>
 
-					<div class="breadcrumb">
-						회원 관리 / 회원 목록
-					</div>
 
 					<div class="content-area">
 
