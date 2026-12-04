@@ -88,6 +88,22 @@
                                             최근 요청사항 불러오기: "{{ lastSavedMemo }}"
                                         </button>
                                     </div>
+                                    <!-- 1-2. 선물 메시지 카드 문구 (시연용 UI) -->
+                                    <div class="shop-card">
+                                      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                        <h3 style="font-size:16px; font-weight:700; color:#765a36;">💌 선물 메시지 카드 문구 <span style="font-weight:400; font-size:12px; color:#85817b;">(선택)</span></h3>
+                                        <span style="font-size:11px; color:#b85c38;">* 결제 완료 후 문구 수정 불가 (취소 후 재주문 필요)</span>
+                                      </div>
+                                      <textarea class="shop-input"
+                                        v-model="giftCardMessage"
+                                        maxlength="100"
+                                        rows="2"
+                                        style="resize:none; line-height:1.5;"
+                                        placeholder="받는 분께 전할 따뜻한 메시지 카드 문구를 입력해주세요. (최대 100자, 기프트 박스에 동봉)"></textarea>
+                                      <div style="text-align:right; font-size:11px; color:#85817b; margin-top:4px;">
+                                        {{ (giftCardMessage || '').length }} / 100자
+                                      </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -305,6 +321,7 @@
                     totalAdditionalAmount: 0,
                     shippingFee: 0,
                     finalAmount: 0,
+						        giftCardMessage: "",
                     defaultThumb: "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='100' height='100'><rect width='100' height='100' fill='%23f1f3f5'/></svg>"
                 };
             },
@@ -664,4 +681,24 @@
         });
 
         app.mount('#app');
+      
+        // 뒤로가기(BFCache 및 Form Restoration) 시 체크박스 잔존 강제 초기화
+        function resetCheckoutAgreements() {
+          document.querySelectorAll('#app input[type="checkbox"]').forEach(function(cb) {
+            cb.checked = false;
+          });
+        }
+
+        window.addEventListener("pageshow", function(event) {
+          var navEntries = performance.getEntriesByType("navigation");
+          var isBackForward = (navEntries.length > 0 && navEntries[0].type === "back_forward");
+
+          if (event.persisted || isBackForward) {
+            resetCheckoutAgreements();
+            location.reload();
+          } else {
+            // 일반 진입 시에도 브라우저 폼 자동 복원 방지
+            setTimeout(resetCheckoutAgreements, 0);
+          }
+        });
     </script>
