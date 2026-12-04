@@ -955,14 +955,14 @@
 											})
 										}],
 
-										xaxis: {
-											categories: memberJoinList.map(function (item) {
-												return item.joinDate;
-											}),
-											labels: {
-												style: {colors: '#555D6D'}
-											}
-										},
+                                        xaxis: {
+                                            categories: memberJoinList.map(function (item) {
+                                                return String(item.joinDate || '').substring(0, 10);
+                                            }),
+                                            labels: {
+                                                style: {colors: '#555D6D'}
+                                            }
+                                        },
 
 										yaxis: {
 											min: 0,
