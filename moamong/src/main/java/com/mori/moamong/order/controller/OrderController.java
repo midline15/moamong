@@ -125,7 +125,9 @@ public class OrderController {
             HashMap<String, Object> result = orderService.createOrder(memberId, payload);
 
             // 주문 성공 시 바로 구매 세션 정보 삭제
-            if ("success".equals(result.get("result"))) {
+            // 토스는 실제 결제 확인이 끝난 뒤 삭제
+            if ("success".equals(result.get("result"))
+                    && !"TOSS".equalsIgnoreCase(String.valueOf(payload.get("paymentProvider")))) {
                 session.removeAttribute("directPurchase");
             }
 
