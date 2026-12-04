@@ -81,7 +81,8 @@ public class PaymentController {
             Payment payment = paymentService.confirmTossVirtualAccount(
                     paymentKey, orderId, amount, memberId);
 
-            System.out.println("토스 승인 성공: " + payment.getOrderId());
+            // 결제 확인 성공 후 바로 구매 세션 정보 삭제
+            session.removeAttribute("directPurchase");
 
             return "redirect:/order/detail.do?orderId=" + payment.getOrderId();
 
