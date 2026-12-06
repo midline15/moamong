@@ -68,22 +68,25 @@
                                     <!-- 작성 폼 -->
                                     <div class="cs-form">
 
+                                        <!-- 제목 -->
                                         <div class="cs-form-row">
                                             <label>제목</label>
-                                            <div class="cs-form-row">
-                                                <label>비밀글</label>
-                                                <label class="check">
-                                                    <input type="checkbox" v-model="isSecret"> 비밀글로 등록 (작성자와 관리자만 볼 수
-                                                    있어요)
-                                                </label>
-                                            </div>
                                             <input type="text" v-model="inqTitle" placeholder="제목을 입력하세요"
                                                 maxlength="100">
                                         </div>
 
+                                        <!-- 비밀글 -->
+                                        <div class="cs-form-row">
+                                            <label>비밀글</label>
+                                            <label class="check">
+                                                <input type="checkbox" v-model="isSecret">
+                                                비밀글로 등록 (작성자와 관리자만 볼 수 있어요)
+                                            </label>
+                                        </div>
+
+                                        <!-- 문의 내용 -->
                                         <div class="cs-form-row">
                                             <label>문의 내용</label>
-                                            <!-- 텍스트 에디터 영역 -->
                                             <div class="cs-editor"><textarea ref="editor"></textarea></div>
                                         </div>
 

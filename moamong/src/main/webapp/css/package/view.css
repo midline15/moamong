@@ -1524,3 +1524,96 @@ body:has(.membership-modal) {
 .selected-option-empty {
     color: #9a9285;
 }
+
+/* ==============================
+   패키지 구성 상품 카드 (리디자인)
+============================== */
+
+.pkg-item-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pkg-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--mm-line);
+    border-radius: 16px;
+    background: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pkg-item:hover {
+    border-color: var(--mm-gold);
+    box-shadow: 0 6px 16px rgba(118, 90, 54, 0.08);
+}
+
+/* 메인 상품: 전체 너비 배너 */
+.pkg-item.main {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    padding: 16px 20px;
+    border-color: #EFE4D0;
+    background: var(--mm-cream);
+}
+
+.pkg-item.main:hover {
+    box-shadow: none;
+}
+
+.pkg-item-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.pkg-item-badge {
+    flex: 0 0 auto;
+    padding: 2px 9px;
+    border: 1px solid #EFE4D0;
+    border-radius: 999px;
+    background: var(--mm-cream);
+    color: var(--mm-gold-deep);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pkg-item.main .pkg-item-badge {
+    border-color: var(--mm-gold);
+    background: var(--mm-gold);
+    color: #fff;
+}
+
+.pkg-item-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--mm-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pkg-item-fixed {
+    margin-left: auto;
+    flex: 0 0 auto;
+    color: #9a9285;
+    font-size: 12px;
+}
+
+.pkg-item select {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 13px;
+}

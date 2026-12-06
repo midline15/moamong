@@ -161,29 +161,40 @@
                         <div class="package-item-select">
                             <h3>패키지 구성 상품 선택</h3>
 
-                            <div v-for="item in packageItems" :key="item.packageItemId">
-                                <label>
-                                    {{ item.productName }}
-                                    <span v-if="item.itemRole === 'MAIN'">(메인 상품)</span>
-                                    <span v-else>(구성 상품)</span>
-                                </label>
+                            <ul class="pkg-item-list">
+                                <li class="pkg-item" v-for="item in packageItems" :key="item.packageItemId"
+                                    :class="{ main: item.itemRole === 'MAIN' }">
 
-                                <select v-model="selectedPackageItems[item.packageItemId]">
-                                    <option :value="item.productId">
-                                        {{ item.productName }} (기본)
-                                    </option>
+                                    <div class="pkg-item-head">
+                                        <span class="pkg-item-badge">
+                                            {{ item.itemRole === 'MAIN' ? '메인' : '구성' }}
+                                        </span>
+                                        <strong class="pkg-item-name" :title="item.productName">
+                                            {{ item.productName }}
+                                        </strong>
+                                        <span class="pkg-item-fixed" v-if="item.itemRole === 'MAIN'">기본 포함</span>
+                                    </div>
 
-                                    <option
-                                        v-for="option in packageItemOptions.filter(option => option.packageItemId === item.packageItemId)"
-                                        :key="option.packageItemOptionId" :value="option.optionProductId">
+                                    <select v-if="item.itemRole !== 'MAIN'"
+                                        v-model="selectedPackageItems[item.packageItemId]">
 
-                                        {{ option.productName }}
-                                        ({{ Number(option.additionalPrice) > 0 ? '+' : '' }}{{
-                                        Number(option.additionalPrice).toLocaleString() }}원)
+                                        <option :value="item.productId">
+                                            {{ item.productName }} (기본)
+                                        </option>
 
-                                    </option>
-                                </select>
-                            </div>
+                                        <option
+                                            v-for="option in packageItemOptions.filter(option => option.packageItemId === item.packageItemId)"
+                                            :key="option.packageItemOptionId" :value="option.optionProductId">
+
+                                            {{ option.productName }}
+                                            ({{ Number(option.additionalPrice) > 0 ? '+' : '' }}{{
+                                            Number(option.additionalPrice).toLocaleString() }}원)
+
+                                        </option>
+                                    </select>
+
+                                </li>
+                            </ul>
                         </div>
 
                         <!-- 구매 상품 -->
@@ -196,7 +207,8 @@
                             <div class="quantity-control">
                                 <button type="button" @click="fnQuantityChange(-1)">-</button>
 
-                                <input type="number" v-model.number="quantity" min="1" @change="fnQuantityCheck">
+                                <input type="number" v-model.number="quantity" min="1" max="99" @input="fnQuantityMax"
+                                    @change="fnQuantityCheck">
 
                                 <button type="button" @click="fnQuantityChange(1)">+</button>
                             </div>
@@ -793,12 +805,17 @@
                     });
                 },
 
-                // 수량 변경
+                // 수량 변경 (+, - 버튼)
                 fnQuantityChange: function (amount) {
 
-                    let nextQuantity = this.quantity + amount;
+                    let nextQuantity = (Number(this.quantity) || 1) + amount;
 
                     if (nextQuantity < 1) {
+                        return;
+                    }
+
+                    if (nextQuantity > 99) {
+                        alert("최대 99개까지 구매할 수 있습니다.");
                         return;
                     }
 
@@ -806,12 +823,31 @@
 
                 },
 
-                // 수량 직접 입력 확인
+                // 입력 중에는 99 초과만 조용히 보정 (alert 없이)
+                fnQuantityMax: function () {
+
+                    if (this.quantity > 99) {
+                        this.quantity = 99;
+                    }
+
+                },
+
+                // 수량 직접 입력 확인 (입력 완료 시)
                 fnQuantityCheck: function () {
 
-                    if (!this.quantity || this.quantity < 1) {
+                    let q = parseInt(this.quantity, 10);
+
+                    if (isNaN(q) || q < 1) {
                         this.quantity = 1;
+                        return;
                     }
+
+                    if (q > 99) {
+                        alert("최대 99개까지 구매할 수 있습니다.");
+                        q = 99;
+                    }
+
+                    this.quantity = q;
 
                 },
 
