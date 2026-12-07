@@ -35,11 +35,50 @@
 	box-shadow: 0 2px 8px rgba(60, 45, 25, 0.06);
 }
 
-.stats-title {
-	font-size: 14px;
-	color: #74685A;
-	margin-bottom: 12px;
+
+
+.stats-card {
+    position: relative;
 }
+
+.stats-title {
+    font-size: 14px;
+    color: #74685A;
+    margin-bottom: 12px;
+    padding-right: 35px;
+}
+
+/* 통계 아이콘 - 카드 오른쪽 상단 */
+.stats-icon {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    width: 25px;
+    height: 25px;
+    flex-shrink: 0;
+}
+
+/* 전체 리뷰 */
+.icon-review {
+    color: #A17C4E;
+}
+
+/* 평균 별점 */
+.icon-rating {
+    color: #D5A33E;
+}
+
+/* 숨김 리뷰 */
+.icon-hidden {
+    color: #A66B58;
+}
+
+/* 사진 리뷰 */
+.icon-photo {
+    color: #668A78;
+}
+
+
 
 .stats-value {
 	font-size: 15px;
@@ -571,4 +610,12 @@
     color: #9b784b;
     text-decoration: underline;
     cursor: pointer;
+}
+
+
+/* 삭제된 리뷰 상태 */
+.review-table .status-badge.deleted {
+    background-color: #F4DAD6 !important;
+    color: #A13F35 !important;
+   
 }
