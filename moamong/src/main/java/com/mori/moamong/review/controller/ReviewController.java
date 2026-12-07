@@ -136,7 +136,7 @@ public class ReviewController {
         return new Gson().toJson(resultMap);
     }
 
-    // 6. 신규 리뷰 등록
+ // 6. 신규 리뷰 등록
     @RequestMapping(value = "/review/add.dox", method = RequestMethod.POST, produces = "application/json;charset=UTF-8")
     @ResponseBody
     public String addReview(@RequestParam HashMap<String, Object> map,
@@ -146,6 +146,10 @@ public class ReviewController {
         try {
             fillMemberId(map, session);
             resultMap = reviewService.addReview(map, files);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 중복 클릭으로 두 번째 요청이 들어왔을 때
+            resultMap.put("result", "fail");
+            resultMap.put("message", "이미 리뷰가 등록된 상품입니다.");
         } catch (Exception e) {
             resultMap.put("result", "fail");
             resultMap.put("message", "리뷰 등록 중 오류가 발생했습니다.");
@@ -153,9 +157,6 @@ public class ReviewController {
         }
         return new Gson().toJson(resultMap);
     }
-    
-  
-
 
 
 

@@ -545,19 +545,25 @@ public class ReviewService {
         orderService.toggleOrderItemReviewed(
                 Long.parseLong(String.valueOf(map.get("orderItemId"))));
 
-        // 7. 리뷰 작성 포인트 500P 지급
-        pointService.addPointHistory(
-                memberId,
-                Long.parseLong(String.valueOf(orderItemInfo.get("orderId"))),
-                "EARN",
-                500,
-                "리뷰 작성 포인트");
+        // 7. 리뷰 작성 포인트 500P 지급 (동일 orderItemId당 최초 1회만 지급)
+        try {
+            pointService.addPointHistory(
+                    memberId,
+                    Long.parseLong(String.valueOf(orderItemInfo.get("orderId"))),
+                    Long.parseLong(String.valueOf(map.get("orderItemId"))),
+                    "EARN",
+                    500,
+                    "리뷰 작성 포인트");
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 동일 orderItemId로 이미 적립된 경우 -> 포인트 적립 및 알림만 건너뛰고 리뷰 등록은 정상 완료
+            System.out.println("중복 리뷰 포인트 지급 차단됨 - orderItemId: " + map.get("orderItemId"));
+        }
 
         resultMap.put("result", "success");
         resultMap.put("message", "리뷰가 등록되었습니다.");
 
         return resultMap;
-    }
+    } // <-- addReview 메서드를 닫는 중괄호가 꼭 있어야 합니다!
 
     // ==========================================
     // 관리자 리뷰

@@ -24,5 +24,8 @@ public interface PointMapper {
 
     // 주문 적립 포인트 회수 여부 확인
     int selectOrderEarnedPointCancelCount(HashMap<String, Object> map);
+    
+    // 중복 오더 아이템 포인트 지급 방지
+    Long lockMemberForPoint(Long memberId);
 
 }
