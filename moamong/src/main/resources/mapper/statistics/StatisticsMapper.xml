@@ -19,12 +19,12 @@
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
           AND final_amount IS NOT NULL
           AND ordered_at >= DATE_SUB(
-                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR),
-                INTERVAL 9 HOUR
+                DATE(UTC_TIMESTAMP() + NOW()),
+                NOW()
           )
           AND ordered_at &lt; DATE_SUB(
-                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR) + INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                DATE(UTC_TIMESTAMP() + NOW()) + INTERVAL 1 DAY,
+                NOW()
           )
     </select>
 
@@ -37,12 +37,12 @@
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
           AND final_amount IS NOT NULL
           AND ordered_at >= DATE_SUB(
-                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR) - INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                DATE(UTC_TIMESTAMP() + NOW()) - INTERVAL 1 DAY,
+                NOW()
           )
           AND ordered_at &lt; DATE_SUB(
-                DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR),
-                INTERVAL 9 HOUR
+                DATE(UTC_TIMESTAMP() + NOW()),
+                NOW()
           )
     </select>
 
@@ -56,17 +56,17 @@
           AND final_amount IS NOT NULL
           AND ordered_at >= DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND ordered_at &lt; DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ) + INTERVAL 1 MONTH,
-                INTERVAL 9 HOUR
+                NOW()
           )
     </select>
 
@@ -80,17 +80,17 @@
           AND final_amount IS NOT NULL
           AND ordered_at >= DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ) - INTERVAL 1 MONTH,
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND ordered_at &lt; DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
     </select>
 
@@ -124,17 +124,17 @@
           AND final_amount IS NOT NULL
           AND ordered_at >= DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND ordered_at &lt; DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ) + INTERVAL 1 MONTH,
-                INTERVAL 9 HOUR
+                NOW()
           )
     </select>
 
@@ -148,17 +148,17 @@
           AND final_amount IS NOT NULL
           AND ordered_at >= DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ) - INTERVAL 1 MONTH,
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND ordered_at &lt; DATE_SUB(
                 DATE_FORMAT(
-                    UTC_TIMESTAMP() + INTERVAL 9 HOUR,
+                    UTC_TIMESTAMP() + NOW(),
                     '%Y-%m-01'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
     </select>
 
@@ -179,14 +179,14 @@
                     CONCAT(#{startDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND ordered_at &lt; DATE_SUB(
                 STR_TO_DATE(
                     CONCAT(#{endDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ) + INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                NOW()
           )
         GROUP BY DATE_FORMAT(
             ordered_at,
@@ -215,14 +215,14 @@
                     CONCAT(#{startDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND o.ordered_at &lt; DATE_SUB(
                 STR_TO_DATE(
                     CONCAT(#{endDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ) + INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                NOW()
           )
         GROUP BY
             oi.product_id,
@@ -251,14 +251,14 @@
                     CONCAT(#{startDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND o.ordered_at &lt; DATE_SUB(
                 STR_TO_DATE(
                     CONCAT(#{endDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ) + INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                NOW()
           )
         GROUP BY
             oi.package_id,
@@ -291,14 +291,14 @@
                     CONCAT(#{startDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
           )
           AND o.ordered_at &lt; DATE_SUB(
                 STR_TO_DATE(
                     CONCAT(#{endDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ) + INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                NOW()
           )
         GROUP BY
             c.category_id,
@@ -383,7 +383,7 @@
                     CONCAT(#{startDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
             )
         </if>
 
@@ -393,7 +393,7 @@
                     CONCAT(#{endDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ) + INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                NOW()
             )
         </if>
 
@@ -416,7 +416,7 @@
                     CONCAT(#{startDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ),
-                INTERVAL 9 HOUR
+                NOW()
             )
         </if>
 
@@ -426,7 +426,7 @@
                     CONCAT(#{endDate}, ' 00:00:00'),
                     '%Y-%m-%d %H:%i:%s'
                 ) + INTERVAL 1 DAY,
-                INTERVAL 9 HOUR
+                NOW()
             )
         </if>
     </select>
@@ -441,12 +441,12 @@
         WHERE role = 'MEMBER'
           AND created_at IS NOT NULL
         <if test="startDate != null and startDate != ''">
-            AND created_at >= DATE_SUB(CONCAT(#{startDate}, ' 00:00:00'), INTERVAL 9 HOUR)
+            AND created_at >= DATE_SUB(CONCAT(#{startDate}, ' 00:00:00'), NOW())
         </if>
         <if test="endDate != null and endDate != ''">
             AND created_at &lt; DATE_SUB(
                 DATE_ADD(CONCAT(#{endDate}, ' 00:00:00'), INTERVAL 1 DAY),
-                INTERVAL 9 HOUR
+                NOW()
             )
         </if>
         GROUP BY DATE(created_at)
