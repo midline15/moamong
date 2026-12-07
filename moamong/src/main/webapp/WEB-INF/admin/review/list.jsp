@@ -182,27 +182,52 @@
 
 											<tr v-for="review in reviewList" :key="review.reviewId">
 
-												<!-- 상품 정보 -->
-												<td class="product-info">
+												
+                                            <!-- 상품 정보 -->
+                                            <td class="product-info">
 
-													<img v-if="review.productThumb" :src="review.productThumb"
-														alt="상품 이미지" class="product-thumb">
+                                                <a v-if="review.reviewType === 'PRODUCT'"
+                                                :href="'/product/view.do?productId=' + review.productId"
+                                                class="product-link">
 
-													<span v-else class="no-image">
-														이미지 없음
-													</span>
+                                                    <img v-if="review.productThumb"
+                                                        :src="review.productThumb"
+                                                        alt="상품 이미지"
+                                                        class="product-thumb">
 
-													<div>
-														<span class="product-type">
-															{{ review.reviewType === 'PRODUCT' ? '일반 상품' : '패키지' }}
-														</span>
+                                                    <span v-else class="no-image">
+                                                        이미지 없음
+                                                    </span>
 
-														<strong>
-															{{ review.productName || '-' }}
-														</strong>
-													</div>
+                                                    <div>
+                                                        <span class="product-type">일반 상품</span>
+                                                        <strong>{{ review.productName || '-' }}</strong>
+                                                    </div>
 
-												</td>
+                                                </a>
+
+                                                <a v-else
+                                                :href="'/package/view.do?packageId=' + review.packageId"
+                                                class="product-link">
+
+                                                    <img v-if="review.productThumb"
+                                                        :src="review.productThumb"
+                                                        alt="패키지 이미지"
+                                                        class="product-thumb">
+
+                                                    <span v-else class="no-image">
+                                                        이미지 없음
+                                                    </span>
+
+                                                    <div>
+                                                        <span class="product-type">패키지</span>
+                                                        <strong>{{ review.productName || '-' }}</strong>
+                                                    </div>
+
+                                                </a>
+
+                                            </td>
+
 
 												<!-- 작성자 -->
 												<td>
