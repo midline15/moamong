@@ -227,9 +227,9 @@ MOAMONG은 선물을 받는 사람과 전달 목적을 먼저 선택하도록 �
 |---|---|
 | 발표 자료 | [발표 PPT 링크] |
 | 기능 시연 | [전체 기능 시연 영상 링크] |
-| 회의록 | "https://drive.google.com/drive/folders/1n-jF3-y-9vTqrGSd9h-5x-JYX4S4gL5a?hl=ko" |
+| 회의록 | https://drive.google.com/drive/folders/1n-jF3-y-9vTqrGSd9h-5x-JYX4S4gL5a?hl=ko |
 | 메뉴 구조도 | [메뉴 구조도 링크] |
-| 화면 설계 | "https://www.figma.com/design/g3q8pAMdrwblTzgQQVOMqa/GIFT-ON-%EB%A9%94%EC%9D%B8-%ED%8E%98%EC%9D%B4%EC%A7%80?node-id=0-1&p=f&t=HGSeMXWbBuhFOIjB-0" |
+| 화면 설계 | https://www.figma.com/design/g3q8pAMdrwblTzgQQVOMqa/GIFT-ON-%EB%A9%94%EC%9D%B8-%ED%8E%98%EC%9D%B4%EC%A7%80?node-id=0-1&p=f&t=HGSeMXWbBuhFOIjB-0 |
 | DB 설계 | [ERD 이미지 또는 링크] |
 | DB 백업 | [DB 백업 파일 또는 링크] |
 
