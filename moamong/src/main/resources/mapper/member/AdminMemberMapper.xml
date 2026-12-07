@@ -4,50 +4,89 @@
 <mapper namespace="com.mori.moamong.member.mapper.AdminMemberMapper">
 
 	<!-- 회원 목록 조회 -->
-	<select id="selectAdminList" resultType="com.mori.moamong.dto.Member">
-		SELECT M.*, MG.grade_name AS memberGrade, COALESCE(O.total_payment, 0)
-		AS totalPayment FROM MEMBER M LEFT JOIN MEMBER_MEMBERSHIP MM ON
-		M.member_id = MM.member_id LEFT JOIN MEMBERSHIP_GRADE MG ON MM.grade_id
-		= MG.grade_id LEFT JOIN ( SELECT member_id, SUM(final_amount) AS
-		total_payment FROM ORDERS GROUP BY member_id ) O ON M.member_id =
-		O.member_id <where>
-			<!-- 이름, 아이디, 이메일 검색 -->
-			<if test="keyword != null and keyword != ''">
-				AND (
-				M.member_name LIKE CONCAT('%', #{keyword}, '%')
-				OR M.login_id LIKE CONCAT('%', #{keyword}, '%')
-				OR M.email LIKE CONCAT('%', #{keyword}, '%')
-				)
-			</if>
+<select id="selectAdminList" resultType="com.mori.moamong.dto.Member">
 
-			<!-- 회원 등급 검색 -->
-			<if test="searchGrade != null and searchGrade != ''">
-				AND MG.grade_name = #{searchGrade}
-			</if>
+    SELECT
+        M.*,
+        MG.grade_name AS memberGrade,
+        COALESCE(O.total_payment, 0) AS totalPayment,
+        COALESCE(PH.pointBalance, 0) AS pointBalance
 
-			<!-- 회원 상태 검색 -->
-			<if test="searchStatus != null and searchStatus != ''">
-				AND M.status = #{searchStatus}
-			</if>
+    FROM MEMBER M
 
-			<!-- 가입 기간 검색 -->
-			<if test="searchPeriod == 'today'">
-				AND M.created_at >= CURRENT_DATE
-				AND M.created_at &lt; CURRENT_DATE + INTERVAL 1 DAY
-			</if>
+    LEFT JOIN MEMBER_MEMBERSHIP MM
+        ON M.member_id = MM.member_id
 
-			<if test="searchPeriod == 'week'">
-				AND M.created_at >= CURRENT_DATE - INTERVAL 6 DAY
-				AND M.created_at &lt; CURRENT_DATE + INTERVAL 1 DAY
-			</if>
+    LEFT JOIN MEMBERSHIP_GRADE MG
+        ON MM.grade_id = MG.grade_id
 
-			<if test="searchPeriod == 'month'">
-				AND M.created_at >= CURRENT_DATE - INTERVAL 29 DAY
-				AND M.created_at &lt; CURRENT_DATE + INTERVAL 1 DAY
-			</if>
-		</where>
-		ORDER BY M.created_at DESC, M.member_id DESC LIMIT #{limit} OFFSET
-		#{offset} </select>
+    LEFT JOIN (
+        SELECT
+            member_id,
+            SUM(final_amount) AS total_payment
+        FROM ORDERS
+        GROUP BY member_id
+    ) O ON M.member_id = O.member_id
+
+    <!-- 회원별 최신 포인트 잔액 -->
+    LEFT JOIN (
+        SELECT
+            member_id,
+            balance_after AS pointBalance
+        FROM (
+            SELECT
+                member_id,
+                balance_after,
+                ROW_NUMBER() OVER (
+                    PARTITION BY member_id
+                    ORDER BY created_at DESC, point_history_id DESC
+                ) AS rn
+            FROM POINT_HISTORY
+        ) P
+        WHERE rn = 1
+    ) PH ON M.member_id = PH.member_id
+
+    <where>
+        <!-- 이름, 아이디, 이메일 검색 -->
+        <if test="keyword != null and keyword != ''">
+            AND (
+                M.member_name LIKE CONCAT('%', #{keyword}, '%')
+                OR M.login_id LIKE CONCAT('%', #{keyword}, '%')
+                OR M.email LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+
+        <!-- 회원 등급 검색 -->
+        <if test="searchGrade != null and searchGrade != ''">
+            AND MG.grade_name = #{searchGrade}
+        </if>
+
+        <!-- 회원 상태 검색 -->
+        <if test="searchStatus != null and searchStatus != ''">
+            AND M.status = #{searchStatus}
+        </if>
+
+        <!-- 가입 기간 검색 -->
+        <if test="searchPeriod == 'today'">
+            AND M.created_at >= CURRENT_DATE
+            AND M.created_at &lt; CURRENT_DATE + INTERVAL 1 DAY
+        </if>
+
+        <if test="searchPeriod == 'week'">
+            AND M.created_at >= CURRENT_DATE - INTERVAL 6 DAY
+            AND M.created_at &lt; CURRENT_DATE + INTERVAL 1 DAY
+        </if>
+
+        <if test="searchPeriod == 'month'">
+            AND M.created_at >= CURRENT_DATE - INTERVAL 29 DAY
+            AND M.created_at &lt; CURRENT_DATE + INTERVAL 1 DAY
+        </if>
+    </where>
+
+    ORDER BY M.created_at DESC, M.member_id DESC
+    LIMIT #{limit} OFFSET #{offset}
+
+</select>
 
 
 	<!-- 회원 수 조회 -->
