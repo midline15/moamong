@@ -3,76 +3,83 @@
 
 <mapper namespace="com.mori.moamong.review.mapper.ReviewMapper">
 
-	<!-- 나의 리뷰 목록 조회 -->
-	<select id="selectMyReviewList" parameterType="hashmap" resultType="com.mori.moamong.dto.Review">
-		SELECT
-			R.REVIEW_ID AS reviewId,
-			R.MEMBER_ID AS memberId,
-			R.PACKAGE_ID AS packageId,
-			R.PRODUCT_ID AS productId,
-			R.ORDER_ITEM_ID AS orderItemId,
-			R.RATING AS rating,
-			R.REVIEW_CONTENT AS reviewContent,
-			R.REVIEW_STATUS AS reviewStatus,
-			DATE_FORMAT(R.CREATED_AT, '%Y-%m-%d %H:%i') AS createdAt,
-			COALESCE(OI.item_name_snapshot, P.product_name, PK.package_name) AS productName,
-			CASE
-				WHEN R.PRODUCT_ID IS NOT NULL THEN (
-					SELECT PI.image_url FROM PRODUCT_IMAGE PI
-					WHERE PI.product_id = R.PRODUCT_ID AND PI.image_type = 'THUMBNAIL'
-					ORDER BY PI.display_order ASC, PI.image_id ASC LIMIT 1
-				)
-				ELSE (
-					SELECT PKI.image_url FROM PACKAGE_IMAGE PKI
-					WHERE PKI.package_id = R.PACKAGE_ID AND PKI.image_type = 'THUMBNAIL'
-					ORDER BY PKI.display_order ASC, PKI.image_id ASC LIMIT 1
-				)
-			END AS productThumb
-		FROM REVIEW R
-		LEFT JOIN ORDER_ITEM OI ON R.ORDER_ITEM_ID = OI.order_item_id
-		LEFT JOIN PRODUCT P ON R.PRODUCT_ID = P.product_id
-		LEFT JOIN PACKAGE PK ON R.PACKAGE_ID = PK.package_id
-		WHERE R.MEMBER_ID = #{memberId}
-		  AND R.REVIEW_STATUS = 'ACTIVE'
-		ORDER BY R.CREATED_AT DESC
-	</select>
+    <!-- 나의 리뷰 목록 조회 -->
+    <select id="selectMyReviewList" parameterType="hashmap" resultType="com.mori.moamong.dto.Review">
+        SELECT
+            R.REVIEW_ID AS reviewId,
+            R.MEMBER_ID AS memberId,
+            R.PACKAGE_ID AS packageId,
+            R.PRODUCT_ID AS productId,
+            R.ORDER_ITEM_ID AS orderItemId,
+            R.RATING AS rating,
+            R.REVIEW_CONTENT AS reviewContent,
+            R.REVIEW_STATUS AS reviewStatus,
+            DATE_FORMAT(R.CREATED_AT, '%Y-%m-%d %H:%i') AS createdAt,
+            COALESCE(OI.item_name_snapshot, P.product_name, PK.package_name) AS productName,
+            CASE
+                WHEN R.PRODUCT_ID IS NOT NULL THEN (
+                    SELECT PI.image_url
+                    FROM PRODUCT_IMAGE PI
+                    WHERE PI.product_id = R.PRODUCT_ID
+                      AND PI.image_type = 'THUMBNAIL'
+                    ORDER BY PI.display_order ASC, PI.image_id ASC
+                    LIMIT 1
+                )
+                ELSE (
+                    SELECT PKI.image_url
+                    FROM PACKAGE_IMAGE PKI
+                    WHERE PKI.package_id = R.PACKAGE_ID
+                      AND PKI.image_type = 'THUMBNAIL'
+                    ORDER BY PKI.display_order ASC, PKI.image_id ASC
+                    LIMIT 1
+                )
+            END AS productThumb
+        FROM REVIEW R
+        LEFT JOIN ORDER_ITEM OI ON R.ORDER_ITEM_ID = OI.order_item_id
+        LEFT JOIN PRODUCT P ON R.PRODUCT_ID = P.product_id
+        LEFT JOIN PACKAGE PK ON R.PACKAGE_ID = PK.package_id
+        WHERE R.MEMBER_ID = #{memberId}
+          AND R.REVIEW_STATUS = 'ACTIVE'
+        ORDER BY R.CREATED_AT DESC
+    </select>
 
 
+    <!-- 나의 리뷰 개수 조회 (삭제된 리뷰 제외) -->
+    <select id="selectMyReviewCount"
+        parameterType="hashmap"
+        resultType="int">
 
-	<!-- 나의 리뷰 개수 조회 (삭제된 리뷰 제외) -->
-	<select id="selectMyReviewCount"
-		parameterType="hashmap"
-		resultType="int">
-		SELECT COUNT(*)
-		FROM REVIEW
-		WHERE MEMBER_ID = #{memberId}
-		  AND REVIEW_STATUS = 'ACTIVE'
-	</select>
+        SELECT COUNT(*)
+        FROM REVIEW
+        WHERE MEMBER_ID = #{memberId}
+          AND REVIEW_STATUS = 'ACTIVE'
 
-
-	<!-- 특정 리뷰 조회 -->
-	<select id="selectReview"
-		parameterType="hashmap"
-		resultType="com.mori.moamong.dto.Review">
-
-		SELECT
-		REVIEW_ID,
-		MEMBER_ID,
-		PRODUCT_ID,
-		ORDER_ITEM_ID,
-		RATING,
-		REVIEW_CONTENT,
-		REVIEW_STATUS,
-		CREATED_AT,
-		UPDATED_AT
-		FROM REVIEW
-		WHERE REVIEW_ID = #{reviewId}
-		AND MEMBER_ID = #{memberId}
-
-	</select>
+    </select>
 
 
-		<!-- 리뷰 이미지 목록 조회 (단건 reviewId 및 다건 reviewIds 모두 지원) -->
+    <!-- 특정 리뷰 조회 -->
+    <select id="selectReview"
+        parameterType="hashmap"
+        resultType="com.mori.moamong.dto.Review">
+
+        SELECT
+            REVIEW_ID,
+            MEMBER_ID,
+            PRODUCT_ID,
+            ORDER_ITEM_ID,
+            RATING,
+            REVIEW_CONTENT,
+            REVIEW_STATUS,
+            CREATED_AT,
+            UPDATED_AT
+        FROM REVIEW
+        WHERE REVIEW_ID = #{reviewId}
+          AND MEMBER_ID = #{memberId}
+
+    </select>
+
+
+    <!-- 리뷰 이미지 목록 조회 (단건 reviewId 및 다건 reviewIds 모두 지원) -->
     <select id="selectReviewImageList"
         parameterType="hashmap"
         resultType="com.mori.moamong.dto.ReviewImage">
@@ -109,43 +116,40 @@
     </select>
 
 
+    <!-- 리뷰 내용 및 별점 수정 -->
+    <update id="updateReview"
+        parameterType="hashmap">
 
-	<!-- 리뷰 내용 및 별점 수정 -->
-	<update id="updateReview"
-		parameterType="hashmap">
+        UPDATE REVIEW
+        SET
+            RATING = #{rating},
+            REVIEW_CONTENT = #{reviewContent},
+            UPDATED_AT = NOW()
+        WHERE REVIEW_ID = #{reviewId}
+          AND MEMBER_ID = #{memberId}
 
-		UPDATE REVIEW
-		SET
-		RATING = #{rating},
-		REVIEW_CONTENT = #{reviewContent},
-		UPDATED_AT = NOW()
-		WHERE REVIEW_ID = #{reviewId}
-		AND MEMBER_ID = #{memberId}
-
-	</update>
-
-
-	<!-- 선택한 기존 이미지 삭제 -->
-	<delete id="deleteReviewImage"
-		parameterType="hashmap"> DELETE FROM REVIEW_IMAGE WHERE REVIEW_ID =
-		#{reviewId} AND IMAGE_ID IN <foreach collection="deleteImageList"
-			item="imageId"
-			open="("
-			separator=","
-			close=")">
-
-			#{imageId}
-
-		</foreach>
-
-	</delete>
+    </update>
 
 
-	<!-- 새로운 이미지 등록 -->
-	<insert id="insertReviewImage"
-		parameterType="hashmap">
+    <!-- 선택한 기존 이미지 삭제 -->
+    <delete id="deleteReviewImage"
+        parameterType="hashmap">
 
-		INSERT INTO REVIEW_IMAGE
+        DELETE FROM REVIEW_IMAGE
+        WHERE REVIEW_ID = #{reviewId}
+          AND IMAGE_ID IN
+        <foreach collection="deleteImageList" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+
+    </delete>
+
+
+    <!-- 새로운 이미지 등록 -->
+    <insert id="insertReviewImage"
+        parameterType="hashmap">
+
+        INSERT INTO REVIEW_IMAGE
         (
             REVIEW_ID,
             IMAGE_URL,
@@ -168,29 +172,33 @@
             #{displayOrder}
         )
 
-	</insert>
+    </insert>
 
 
-	<!-- 리뷰에 연결된 이미지 전체 삭제 -->
-	<delete id="deleteReviewImageAll"
-		parameterType="hashmap">
+    <!-- 리뷰에 연결된 이미지 전체 삭제 -->
+    <delete id="deleteReviewImageAll"
+        parameterType="hashmap">
 
-		DELETE FROM REVIEW_IMAGE
-		WHERE REVIEW_ID = #{reviewId}
+        DELETE FROM REVIEW_IMAGE
+        WHERE REVIEW_ID = #{reviewId}
 
-	</delete>
+    </delete>
 
 
-	<!-- 리뷰 논리 삭제 (본인 소유권 검증 포함) -->
+    <!-- 리뷰 논리 삭제 (본인 소유권 검증 포함) -->
     <update id="deleteReview"
         parameterType="hashmap">
+
         UPDATE REVIEW
-        SET REVIEW_STATUS = 'DELETE',
+        SET
+            REVIEW_STATUS = 'DELETE',
             UPDATED_AT = NOW()
         WHERE REVIEW_ID = #{reviewId}
           AND MEMBER_ID = #{memberId}
           AND REVIEW_STATUS = 'ACTIVE'
+
     </update>
+
 
     <!-- 상품 또는 패키지 리뷰 목록 조회 -->
     <select id="selectReviewList"
@@ -212,7 +220,6 @@
         FROM REVIEW
         INNER JOIN MEMBER
             ON REVIEW.MEMBER_ID = MEMBER.MEMBER_ID
-
         WHERE REVIEW_STATUS = 'ACTIVE'
 
         <choose>
@@ -229,6 +236,7 @@
         LIMIT #{limit} OFFSET #{offset}
 
     </select>
+
 
     <!-- 상품 또는 패키지 리뷰 전체 개수 조회 -->
     <select id="selectReviewCount"
@@ -250,8 +258,9 @@
         </choose>
 
     </select>
-    
-        <!-- 리뷰 작성 가능한 내 주문 상품 목록 조회 (미작성 건만) -->
+
+
+    <!-- 리뷰 작성 가능한 내 주문 상품 목록 조회 (미작성 건만) -->
     <select id="selectReviewableOrderItems" parameterType="hashmap" resultType="hashmap">
         SELECT
             OI.order_item_id AS orderItemId,
@@ -268,7 +277,7 @@
                     SELECT PI.image_url
                     FROM PRODUCT_IMAGE PI
                     WHERE PI.product_id = OI.product_id
-                    AND PI.image_type = 'THUMBNAIL'
+                      AND PI.image_type = 'THUMBNAIL'
                     ORDER BY PI.display_order ASC, PI.image_id ASC
                     LIMIT 1
                 )
@@ -276,7 +285,7 @@
                     SELECT PKI.image_url
                     FROM PACKAGE_IMAGE PKI
                     WHERE PKI.package_id = OI.package_id
-                    AND PKI.image_type = 'THUMBNAIL'
+                      AND PKI.image_type = 'THUMBNAIL'
                     ORDER BY PKI.display_order ASC, PKI.image_id ASC
                     LIMIT 1
                 )
@@ -284,24 +293,44 @@
         FROM ORDER_ITEM OI
         JOIN ORDERS O ON OI.order_id = O.order_id
         WHERE O.member_id = #{memberId}
-        AND O.order_status = 'DELIVERED'
-        AND OI.is_reviewed = 'N'
+          AND O.order_status = 'DELIVERED'
+          AND OI.is_reviewed = 'N'
         ORDER BY O.ordered_at DESC, OI.order_item_id DESC
     </select>
 
+
     <!-- 신규 리뷰 등록 -->
     <insert id="insertReview" parameterType="hashmap" useGeneratedKeys="true" keyProperty="reviewId">
+
         INSERT INTO REVIEW (
-            MEMBER_ID, PRODUCT_ID, PACKAGE_ID, ORDER_ITEM_ID,
-            RATING, REVIEW_CONTENT, REVIEW_STATUS, CREATED_AT, UPDATED_AT
-        ) VALUES (
-            #{memberId}, #{productId}, #{packageId}, #{orderItemId},
-            #{rating}, #{reviewContent}, 'ACTIVE', NOW(), NOW()
+            MEMBER_ID,
+            PRODUCT_ID,
+            PACKAGE_ID,
+            ORDER_ITEM_ID,
+            RATING,
+            REVIEW_CONTENT,
+            REVIEW_STATUS,
+            CREATED_AT,
+            UPDATED_AT
         )
+        VALUES (
+            #{memberId},
+            #{productId},
+            #{packageId},
+            #{orderItemId},
+            #{rating},
+            #{reviewContent},
+            'ACTIVE',
+            NOW(),
+            NOW()
+        )
+
     </insert>
+
 
     <!-- 리뷰 작성 전 해당 주문 상품이 본인 소유 + 배송완료 + 미작성 상태인지 검증 -->
     <select id="selectReviewableOrderItemOne" parameterType="hashmap" resultType="hashmap">
+
         SELECT
             OI.order_item_id AS orderItemId,
             OI.product_id AS productId,
@@ -313,9 +342,8 @@
           AND O.member_id = #{memberId}
           AND O.order_status = 'DELIVERED'
           AND OI.is_reviewed = 'N'
+
     </select>
-
-
 
 
     <!-- ========================================== -->
@@ -371,6 +399,8 @@
         LEFT JOIN PACKAGE PK ON R.PACKAGE_ID = PK.PACKAGE_ID
 
         <where>
+
+            <!-- 리뷰 상태: 기본 조회는 삭제 리뷰 제외 -->
             <choose>
                 <when test="reviewStatus != null and reviewStatus != ''">
                     AND R.REVIEW_STATUS = #{reviewStatus}
@@ -380,6 +410,7 @@
                 </otherwise>
             </choose>
 
+            <!-- 검색어 -->
             <if test="keyword != null and keyword != ''">
                 AND (
                     M.MEMBER_NAME LIKE CONCAT('%', #{keyword}, '%')
@@ -389,10 +420,12 @@
                 )
             </if>
 
+            <!-- 별점 -->
             <if test="rating != null and rating != ''">
                 AND R.RATING = #{rating}
             </if>
 
+            <!-- 상품 유형 -->
             <if test="reviewType != null and reviewType != ''">
                 <choose>
                     <when test="reviewType == 'PRODUCT'">
@@ -404,16 +437,37 @@
                 </choose>
             </if>
 
+            <!-- 작성 시작일 -->
             <if test="startDate != null and startDate != ''">
                 AND DATE(R.CREATED_AT) &gt;= #{startDate}
             </if>
 
+            <!-- 작성 종료일 -->
             <if test="endDate != null and endDate != ''">
                 AND DATE(R.CREATED_AT) &lt;= #{endDate}
             </if>
+
+            <!-- 사진 리뷰만 조회 -->
+            <if test='"Y".equals(photoOnly)'>
+                AND EXISTS (
+                    SELECT 1
+                    FROM REVIEW_IMAGE RI
+                    WHERE RI.REVIEW_ID = R.REVIEW_ID
+                )
+            </if>
+
         </where>
 
-        ORDER BY R.CREATED_AT DESC
+        <!-- 정렬 조건 -->
+        <choose>
+            <when test='"RATING".equals(sortType)'>
+                ORDER BY R.RATING DESC, R.CREATED_AT DESC
+            </when>
+            <otherwise>
+                ORDER BY R.CREATED_AT DESC
+            </otherwise>
+        </choose>
+
         LIMIT #{limit} OFFSET #{offset}
 
     </select>
@@ -432,6 +486,8 @@
         LEFT JOIN PACKAGE PK ON R.PACKAGE_ID = PK.PACKAGE_ID
 
         <where>
+
+            <!-- 리뷰 상태: 기본 조회는 삭제 리뷰 제외 -->
             <choose>
                 <when test="reviewStatus != null and reviewStatus != ''">
                     AND R.REVIEW_STATUS = #{reviewStatus}
@@ -441,6 +497,7 @@
                 </otherwise>
             </choose>
 
+            <!-- 검색어 -->
             <if test="keyword != null and keyword != ''">
                 AND (
                     M.MEMBER_NAME LIKE CONCAT('%', #{keyword}, '%')
@@ -450,10 +507,12 @@
                 )
             </if>
 
+            <!-- 별점 -->
             <if test="rating != null and rating != ''">
                 AND R.RATING = #{rating}
             </if>
 
+            <!-- 상품 유형 -->
             <if test="reviewType != null and reviewType != ''">
                 <choose>
                     <when test="reviewType == 'PRODUCT'">
@@ -465,13 +524,25 @@
                 </choose>
             </if>
 
+            <!-- 작성 시작일 -->
             <if test="startDate != null and startDate != ''">
                 AND DATE(R.CREATED_AT) &gt;= #{startDate}
             </if>
 
+            <!-- 작성 종료일 -->
             <if test="endDate != null and endDate != ''">
                 AND DATE(R.CREATED_AT) &lt;= #{endDate}
             </if>
+
+            <!-- 사진 리뷰만 조회 -->
+            <if test='"Y".equals(photoOnly)'>
+                AND EXISTS (
+                    SELECT 1
+                    FROM REVIEW_IMAGE RI
+                    WHERE RI.REVIEW_ID = R.REVIEW_ID
+                )
+            </if>
+
         </where>
 
     </select>
@@ -508,7 +579,7 @@
     </select>
 
 
-        <!-- 관리자 리뷰 상태 변경 및 복구 -->
+    <!-- 관리자 리뷰 상태 변경 및 복구 -->
     <update id="updateAdminReviewStatus"
         parameterType="hashmap">
 
@@ -520,8 +591,4 @@
 
     </update>
 
-
-
-    
-    
 </mapper>
