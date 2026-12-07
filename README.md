@@ -1,5 +1,4 @@
-# team2(Mori) Project
-# 🎁 MOAMONG (모아몽)
+# team2(Mori) Project - MOAMONG (모아몽)
 
 **받는 사람과 선물 목적에 맞춰 나만의 선물을 구성하는 맞춤형 선물 쇼핑몰**
 
