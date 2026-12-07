@@ -40,38 +40,79 @@
 
 							<div class="content-area">
 
-								<!-- 1. 리뷰 통계 -->
-								<div class="review-stats">
+                                    
 
-									<div class="stats-card">
-										<div class="stats-title">전체 리뷰</div>
-										<div class="stats-value">
-											<strong>{{ reviewStats.totalReview }}</strong>건
-										</div>
-									</div>
+                                    <!-- 1. 리뷰 통계 -->
+                                    <div class="review-stats">
 
-									<div class="stats-card">
-										<div class="stats-title">평균 별점</div>
-										<div class="stats-value">
-											<strong>{{ reviewStats.avgRating ?? 0 }}</strong>점
-										</div>
-									</div>
+                                        <!-- 전체 리뷰 -->
+                                        <div class="stats-card">
+                                            <div class="stats-title">
+                                                <span>전체 리뷰</span>
+                                                <svg class="stats-icon icon-review" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8"
+                                                    stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/>
+                                                </svg>
+                                            </div>
+                                            <div class="stats-value">
+                                                <strong>{{ reviewStats.totalReview }}</strong>건
+                                            </div>
+                                        </div>
 
-									<div class="stats-card">
-										<div class="stats-title">숨김 리뷰</div>
-										<div class="stats-value">
-											<strong>{{ reviewStats.hiddenReview }}</strong>건
-										</div>
-									</div>
+                                        <!-- 평균 별점 -->
+                                        <div class="stats-card">
+                                            <div class="stats-title">
+                                                <span>평균 별점</span>
+                                                <svg class="stats-icon icon-rating" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8"
+                                                    stroke-linecap="round" stroke-linejoin="round">
+                                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                                                </svg>
+                                            </div>
+                                            <div class="stats-value">
+                                                <strong>{{ reviewStats.avgRating ?? 0 }}</strong>점
+                                            </div>
+                                        </div>
 
-									<div class="stats-card">
-										<div class="stats-title">사진 리뷰</div>
-										<div class="stats-value">
-											<strong>{{ reviewStats.photoReview }}</strong>건
-										</div>
-									</div>
+                                        <!-- 숨김 리뷰 -->
+                                        <div class="stats-card">
+                                            <div class="stats-title">
+                                                <span>숨김 리뷰</span>
+                                                <svg class="stats-icon icon-hidden" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8"
+                                                    stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M3 3l18 18"/>
+                                                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+                                                    <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.3 4.5 9 7-.3 1.1-1 2.2-1.8 3.2"/>
+                                                    <path d="M6.2 6.2C4 7.5 2.5 10 2 12c.7 2.5 4 7 10 7 1.1 0 2.1-.2 3-.5"/>
+                                                </svg>
+                                            </div>
+                                            <div class="stats-value">
+                                                <strong>{{ reviewStats.hiddenReview }}</strong>건
+                                            </div>
+                                        </div>
 
-								</div>
+                                        <!-- 사진 리뷰 -->
+                                        <div class="stats-card">
+                                            <div class="stats-title">
+                                                <span>사진 리뷰</span>
+                                                <svg class="stats-icon icon-photo" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8"
+                                                    stroke-linecap="round" stroke-linejoin="round">
+                                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                                                    <path d="m21 15-5-5L5 21"/>
+                                                </svg>
+                                            </div>
+                                            <div class="stats-value">
+                                                <strong>{{ reviewStats.photoReview }}</strong>건
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+
 
 								<!-- 2. 리뷰 검색 -->
 								<div class="review-search">
