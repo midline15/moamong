@@ -113,7 +113,7 @@
 				}
 
 				function deleteEvent() {
-					if (!confirm('이벤트를 삭제할까?')) return;
+					if (!confirm('이벤트를 삭제할까요?')) return;
 
 					$.ajax({
 						url: ctx + '/event/delete.dox',

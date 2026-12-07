@@ -126,11 +126,7 @@ public class EventService {
 				String imageUrl = String.valueOf(img.get("imageUrl"));
 				String imageType = String.valueOf(img.get("imageType"));
 
-				System.out.println("이미지 ID: " + imageId);
-				System.out.println("이미지 URL: " + imageUrl);
-				System.out.println("Cloudinary Public ID: " + publicId);
-				System.out.println("이미지 유형: " + imageType);
-				System.out.println("전달된 이미지 데이터: " + img);
+			
 
 				// 이미지 URL 필수 확인
 				if ("null".equals(imageUrl) || imageUrl.isBlank()) {
