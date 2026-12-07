@@ -205,11 +205,16 @@
                 },
                 this.fnLoad);
             },
-            fnBulkImportant(val) {
-                const targetIds = this.selectedIds.length > 0 ? this.selectedIds : this.pagedList.map(i => i.notificationId);
-                if (targetIds.length === 0) return;
-                $.post("/notification/action.dox", { type: "IMPORTANT", ids: targetIds.join(","), isImportant: val }, this.fnLoad);
-            },
+			fnBulkImportant(val) {
+			    const targetIds = this.list.map(i => i.notificationId);
+			    if (targetIds.length === 0) return;
+			    $.post("/notification/action.dox", { 
+			        type: "IMPORTANT", 
+			        ids: targetIds.join(","), 
+			        isImportant: val 
+			    }, this.fnLoad);
+			},
+
             fnSingleDelete(id) {
                 const msg = this.tab === "TRASH" ? "이 알림을 영구 삭제하시겠습니까? 복구할 수 없습니다." : "이 알림을 휴지통으로 이동하시겠습니까?";
                 if (!confirm(msg)) return;
@@ -241,8 +246,8 @@
                     ? this.pagedList.filter(i => this.selectedIds.includes(i.notificationId))
                     : this.pagedList;
             },
-            canBulkLike() { return this.targetItems.some(i => i.isImportant !== "Y"); },
-            canBulkUnlike() { return this.targetItems.some(i => i.isImportant === "Y"); }
+			canBulkLike() { return this.list.some(i => i.isImportant !== "Y"); },
+			canBulkUnlike() { return this.list.some(i => i.isImportant === "Y"); }
         },
         mounted() { this.fnLoad(); }
     });
