@@ -100,7 +100,7 @@ MOAMONG은 선물을 받는 사람과 전달 목적을 먼저 선택하도록 �
 | Kakao OAuth2 | 카카오 소셜 로그인 |
 | Naver OAuth2 | 네이버 소셜 로그인 |
 | Google OAuth2 | 구글 소셜 로그인 |
-| PortOne (아임포트) | 일반 결제 및 휴대폰 본인인증 |
+| PortOne V1 (KG이니시스)| 일반 결제 및 휴대폰 본인인증 |
 | Toss Payments | 가상계좌 결제 |
 | Kakao Postcode | 배송지 주소 검색 |
 | 택배넷 API | 배송 관련 서비스 연동 |
