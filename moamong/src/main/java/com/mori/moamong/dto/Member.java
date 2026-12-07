@@ -44,4 +44,7 @@ public class Member {
 	private int activeCount;
 	private int dormantCount;
 	private int withdrawnCount;
+	
+	//회원 포인트 합산 정보 
+	private Integer pointBalance;
 }

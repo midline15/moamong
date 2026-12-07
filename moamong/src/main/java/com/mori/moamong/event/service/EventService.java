@@ -1,3 +1,4 @@
+
 package com.mori.moamong.event.service;
 
 import java.util.ArrayList;
@@ -23,302 +24,295 @@ import lombok.RequiredArgsConstructor;
 @Service
 public class EventService {
 
-    private final EventMapper eventMapper;
-    private final CloudinaryService cloudinaryService;
+	private final EventMapper eventMapper;
+	private final CloudinaryService cloudinaryService;
 
-    // 이벤트 목록 (상태 필터 + 페이징, 카드 6개씩)
-    public HashMap<String, Object> getEventList(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
-        try {
-            // 페이징 계산
-            int page = Integer.parseInt(String.valueOf(map.getOrDefault("page", "1")));
-            int pageSize = 6;
-            map.put("startNum", (page - 1) * pageSize);
-            map.put("pageSize", pageSize);
+	// 이벤트 목록 (상태 필터 + 페이징, 카드 6개씩)
+	public HashMap<String, Object> getEventList(HashMap<String, Object> map) {
+		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+		try {
+			// 페이징 계산
+			int page = Integer.parseInt(String.valueOf(map.getOrDefault("page", "1")));
+			int pageSize = 6;
+			map.put("startNum", (page - 1) * pageSize);
+			map.put("pageSize", pageSize);
 
-            List<Event> list = eventMapper.selectEventList(map);
-            int cnt = eventMapper.selectEventCnt(map);
+			List<Event> list = eventMapper.selectEventList(map);
+			int cnt = eventMapper.selectEventCnt(map);
 
-            resultMap.put("list", list);
-            resultMap.put("cnt", cnt);
-            resultMap.put("result", "success");
-        } catch (Exception e) {
-            resultMap.put("result", "fail");
-            e.printStackTrace();
-        }
-        return resultMap;
-    }
+			resultMap.put("list", list);
+			resultMap.put("cnt", cnt);
+			resultMap.put("result", "success");
+		} catch (Exception e) {
+			resultMap.put("result", "fail");
+			e.printStackTrace();
+		}
+		return resultMap;
+	}
 
-    // 이벤트 상세 (이미지 목록 포함)
-    public HashMap<String, Object> getEvent(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
-        try {
-            Event info = eventMapper.selectEvent(map);
+	// 이벤트 상세 (이미지 목록 포함)
+	public HashMap<String, Object> getEvent(HashMap<String, Object> map) {
+		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+		try {
+			Event info = eventMapper.selectEvent(map);
 
-            if (info == null) {
-                resultMap.put("result", "fail");
-                resultMap.put("msg", "존재하지 않는 이벤트입니다.");
-            } else {
-                resultMap.put("info", info);
-                resultMap.put("imageList", eventMapper.selectEventImageList(map));
-                resultMap.put("result", "success");
-            }
-        } catch (Exception e) {
-            resultMap.put("result", "fail");
-            e.printStackTrace();
-        }
-        return resultMap;
-    }
+			if (info == null) {
+				resultMap.put("result", "fail");
+				resultMap.put("msg", "존재하지 않는 이벤트입니다.");
+			} else {
+				resultMap.put("info", info);
+				resultMap.put("imageList", eventMapper.selectEventImageList(map));
+				resultMap.put("result", "success");
+			}
+		} catch (Exception e) {
+			resultMap.put("result", "fail");
+			e.printStackTrace();
+		}
+		return resultMap;
+	}
 
-    // 이벤트 등록 (이미지 함께 저장)
-    @Transactional(rollbackFor = Exception.class)
-    public HashMap<String, Object> addEvent(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
-        try {
-            eventMapper.insertEvent(map); // 생성된 eventId가 map에 담김
-            saveEventImages(map, getEventImageList(map));
-            resultMap.put("result", "success");
-        } catch (Exception e) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            resultMap.put("result", "fail");
-            e.printStackTrace();
-        }
-        return resultMap;
-    }
+	// 이벤트 등록 (이미지 함께 저장)
+	@Transactional(rollbackFor = Exception.class)
+	public HashMap<String, Object> addEvent(HashMap<String, Object> map) {
+		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+		try {
+			eventMapper.insertEvent(map);
+			saveEventImages(map, getEventImageList(map));
+			resultMap.put("result", "success");
+		} catch (Exception e) {
+			TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+			resultMap.put("result", "fail");
+			e.printStackTrace();
+		}
+		return resultMap;
+	}
 
-    // 이벤트 수정
-    @Transactional(rollbackFor = Exception.class)
-    public HashMap<String, Object> updateEvent(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+	// 이벤트 수정
+	@Transactional(rollbackFor = Exception.class)
+	public HashMap<String, Object> updateEvent(HashMap<String, Object> map) {
+		HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-        try {
-            // 기존 이미지 목록 조회
-            List<EventImage> oldImageList = eventMapper.selectEventImageList(map);
+		try {
+			// 기존 이미지 목록 조회
+			List<EventImage> oldImageList = eventMapper.selectEventImageList(map);
 
-            // 수정 요청으로 전달된 이미지 목록 파싱
-            List<HashMap<String, Object>> newImageList = getEventImageList(map);
+			// 수정 요청으로 전달된 이미지 목록 파싱
+			List<HashMap<String, Object>> newImageList = getEventImageList(map);
 
-            // 기존 이미지 ID와 정보 수집
-            HashMap<Long, EventImage> oldImageMap = new HashMap<>();
+			// 기존 이미지 ID와 정보 수집
+			HashMap<Long, EventImage> oldImageMap = new HashMap<>();
 
-            for (EventImage oldImage : oldImageList) {
-                oldImageMap.put(oldImage.getImageId(), oldImage);
-            }
+			for (EventImage oldImage : oldImageList) {
+				oldImageMap.put(oldImage.getImageId(), oldImage);
+			}
 
-            // 요청 이미지 검증 및 유지할 이미지 ID 수집
-            Set<Long> keepImageIdSet = new HashSet<>();
-            Set<String> publicIdSet = new HashSet<>();
+			// 요청 이미지 검증 및 유지할 이미지 ID 수집
+			Set<Long> keepImageIdSet = new HashSet<>();
+			Set<String> publicIdSet = new HashSet<>();
 
-            for (HashMap<String, Object> img : newImageList) {
-                
-                Long imageId = toLong(img.get("imageId"));
+			for (HashMap<String, Object> img : newImageList) {
 
-                String publicId = img.get("cloudinaryPublicId") == null
-                        ? null
-                        : String.valueOf(img.get("cloudinaryPublicId"));
+				Long imageId = toLong(img.get("imageId"));
 
-                String imageUrl = String.valueOf(img.get("imageUrl"));
-                String imageType = String.valueOf(img.get("imageType"));
+				// Public ID 우선 확인, 없으면 imageName 사용
+				String publicId = img.get("cloudinaryPublicId") != null ? String.valueOf(img.get("cloudinaryPublicId"))
+						: img.get("imageName") != null ? String.valueOf(img.get("imageName")) : null;
 
-                System.out.println("이미지 ID: " + imageId);
-                System.out.println("이미지 URL: " + imageUrl);
-                System.out.println("Cloudinary Public ID: " + publicId);
-                System.out.println("이미지 유형: " + imageType);
-                System.out.println("전달된 이미지 데이터: " + img);
+				// DB 저장에도 동일한 Public ID 사용
+				if (publicId != null) {
+					img.put("cloudinaryPublicId", publicId);
+				}
 
-                // 이미지 URL 필수 확인
-                if ("null".equals(imageUrl) || imageUrl.isBlank()) {
-                    throw new IllegalArgumentException("이미지 정보가 올바르지 않습니다.");
-                }
+				String imageUrl = String.valueOf(img.get("imageUrl"));
+				String imageType = String.valueOf(img.get("imageType"));
 
-                // 이미지 유형 확인
-                if (!"THUMBNAIL".equals(imageType)
-                        && !"DETAIL".equals(imageType)) {
-                    throw new IllegalArgumentException("잘못된 이미지 유형입니다.");
-                }
+				System.out.println("이미지 ID: " + imageId);
+				System.out.println("이미지 URL: " + imageUrl);
+				System.out.println("Cloudinary Public ID: " + publicId);
+				System.out.println("이미지 유형: " + imageType);
+				System.out.println("전달된 이미지 데이터: " + img);
 
-                // 중복 이미지 등록 방지
-                String duplicateKey = publicId != null
-                        ? publicId
-                        : imageUrl;
+				// 이미지 URL 필수 확인
+				if ("null".equals(imageUrl) || imageUrl.isBlank()) {
+					throw new IllegalArgumentException("이미지 정보가 올바르지 않습니다.");
+				}
 
-                if (!publicIdSet.add(duplicateKey)) {
-                    throw new IllegalArgumentException("중복된 이미지가 전달되었습니다.");
-                }
+				// 이미지 유형 확인
+				if (!"THUMBNAIL".equals(imageType) && !"DETAIL".equals(imageType)) {
+					throw new IllegalArgumentException("잘못된 이미지 유형입니다.");
+				}
 
-                if (imageId != null) {
+				// 중복 이미지 등록 방지
+				String duplicateKey = publicId != null ? publicId : imageUrl;
 
-                    // 기존 DB 이미지인지 확인
-                    EventImage oldImage = oldImageMap.get(imageId);
+				if (!publicIdSet.add(duplicateKey)) {
+					throw new IllegalArgumentException("중복된 이미지가 전달되었습니다.");
+				}
 
-                    if (oldImage == null
-                            || !java.util.Objects.equals(publicId, oldImage.getCloudinaryPublicId())
-                            || !imageUrl.equals(oldImage.getImageUrl())
-                            || !imageType.equals(oldImage.getImageType())) {
-                        throw new IllegalArgumentException("잘못된 기존 이미지 정보입니다.");
-                    }
+				if (imageId != null) {
 
-                    // 기존 이미지 중복 ID 방지
-                    if (!keepImageIdSet.add(imageId)) {
-                        throw new IllegalArgumentException("중복된 이미지 ID입니다.");
-                    }
+					// 기존 DB 이미지인지 확인
+					EventImage oldImage = oldImageMap.get(imageId);
 
-                } else {
+					if (oldImage == null || !java.util.Objects.equals(publicId, oldImage.getCloudinaryPublicId())
+							|| !imageUrl.equals(oldImage.getImageUrl()) || !imageType.equals(oldImage.getImageType())) {
+						throw new IllegalArgumentException("잘못된 기존 이미지 정보입니다.");
+					}
 
-                    // 신규 이미지는 Cloudinary 이벤트 폴더에 업로드된 이미지여야 함
-                    if (publicId == null
-                            || !publicId.startsWith("moamong/event/")
-                            || publicId.length() <= "moamong/event/".length()) {
-                        throw new IllegalArgumentException("허용되지 않은 이미지입니다.");
-                    }
-                }
-            }
+					// 기존 이미지 중복 ID 방지
+					if (!keepImageIdSet.add(imageId)) {
+						throw new IllegalArgumentException("중복된 이미지 ID입니다.");
+					}
 
-            // 삭제 대상 이미지 수집
-            List<EventImage> deleteImageList = new ArrayList<>();
+				} else {
 
-            for (EventImage oldImage : oldImageList) {
-                if (!keepImageIdSet.contains(oldImage.getImageId())) {
-                    deleteImageList.add(oldImage);
+					// 신규 이미지는 Cloudinary 이벤트 폴더에 업로드된 이미지여야 함
+					if (publicId == null || !publicId.startsWith("moamong/event/")
+							|| publicId.length() <= "moamong/event/".length()) {
+						throw new IllegalArgumentException("허용되지 않은 이미지입니다.");
+					}
+				}
+			}
 
-                    HashMap<String, Object> deleteMap = new HashMap<>();
-                    deleteMap.put("eventId", map.get("eventId"));
-                    deleteMap.put("imageId", oldImage.getImageId());
+			// 삭제 대상 이미지 수집
+			List<EventImage> deleteImageList = new ArrayList<>();
 
-                    eventMapper.deleteEventImageById(deleteMap);
-                }
-            }
+			for (EventImage oldImage : oldImageList) {
+				if (!keepImageIdSet.contains(oldImage.getImageId())) {
+					deleteImageList.add(oldImage);
 
-            // 이벤트 정보 수정
-            eventMapper.updateEvent(map);
+					HashMap<String, Object> deleteMap = new HashMap<>();
+					deleteMap.put("eventId", map.get("eventId"));
+					deleteMap.put("imageId", oldImage.getImageId());
 
-            // 이미지 저장 및 순서 갱신
-            saveEventImages(map, newImageList);
+					eventMapper.deleteEventImageById(deleteMap);
+				}
+			}
 
-            // DB 커밋 성공 후 삭제 대상 Cloudinary 이미지 삭제
-            cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
+			// 이벤트 정보 수정
+			eventMapper.updateEvent(map);
 
-            resultMap.put("result", "success");
+			// 이미지 저장 및 순서 갱신
+			saveEventImages(map, newImageList);
 
-        } catch (Exception e) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            resultMap.put("result", "fail");
-            e.printStackTrace();
-        }
+			// DB 커밋 성공 후 삭제 대상 Cloudinary 이미지 삭제
+			cloudinaryService.registerOldImageDeletionAfterCommit(deleteImageList);
 
-        return resultMap;
-    }
+			resultMap.put("result", "success");
 
-    // 이벤트 삭제 (논리 삭제)
-    @Transactional(rollbackFor = Exception.class)
-    public HashMap<String, Object> removeEvent(HashMap<String, Object> map) {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
+		} catch (Exception e) {
+			TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+			resultMap.put("result", "fail");
+			e.printStackTrace();
+		}
 
-        try {
-            eventMapper.updateEventDelete(map);
-            resultMap.put("result", "success");
+		return resultMap;
+	}
 
-        } catch (Exception e) {
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            resultMap.put("result", "fail");
-            e.printStackTrace();
-        }
+	// 이벤트 삭제 (논리 삭제)
+	@Transactional(rollbackFor = Exception.class)
+	public HashMap<String, Object> removeEvent(HashMap<String, Object> map) {
+		HashMap<String, Object> resultMap = new HashMap<String, Object>();
 
-        return resultMap;
-    }
+		try {
+			eventMapper.updateEventDelete(map);
+			resultMap.put("result", "success");
 
-    // 요청으로 전달된 이벤트 이미지 목록 파싱
-    private List<HashMap<String, Object>> getEventImageList(HashMap<String, Object> map) {
-        List<HashMap<String, Object>> imageList = new ArrayList<>();
+		} catch (Exception e) {
+			TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+			resultMap.put("result", "fail");
+			e.printStackTrace();
+		}
 
-        // 썸네일
-        Object thumb = map.get("thumbnail");
+		return resultMap;
+	}
 
-        if (thumb != null && !String.valueOf(thumb).trim().isEmpty()
-                && !"null".equals(String.valueOf(thumb))) {
+	// 요청으로 전달된 이벤트 이미지 목록 파싱
+	private List<HashMap<String, Object>> getEventImageList(HashMap<String, Object> map) {
+		List<HashMap<String, Object>> imageList = new ArrayList<>();
 
-            HashMap<String, Object> img = new Gson().fromJson(
-                    String.valueOf(thumb),
-                    new TypeToken<HashMap<String, Object>>() {
-                    }.getType());
+		// 썸네일
+		Object thumb = map.get("thumbnail");
 
-            if (img != null) {
-                img.put("imageType", "THUMBNAIL");
-                img.put("displayOrder", 0);
-                imageList.add(img);
-            }
-        }
+		if (thumb != null && !String.valueOf(thumb).trim().isEmpty() && !"null".equals(String.valueOf(thumb))) {
 
-        // 본문 이미지
-        Object json = map.get("images");
+			HashMap<String, Object> img = new Gson().fromJson(String.valueOf(thumb),
+					new TypeToken<HashMap<String, Object>>() {
+					}.getType());
 
-        if (json != null && !String.valueOf(json).trim().isEmpty()
-                && !"null".equals(String.valueOf(json))) {
+			if (img != null) {
+				img.put("imageType", "THUMBNAIL");
+				img.put("displayOrder", 0);
+				imageList.add(img);
+			}
+		}
 
-            List<HashMap<String, Object>> images = new Gson().fromJson(
-                    String.valueOf(json),
-                    new TypeToken<List<HashMap<String, Object>>>() {
-                    }.getType());
+		// 본문 이미지
+		Object json = map.get("images");
 
-            if (images != null) {
-                int order = 1;
+		if (json != null && !String.valueOf(json).trim().isEmpty() && !"null".equals(String.valueOf(json))) {
 
-                for (HashMap<String, Object> img : images) {
-                    img.put("imageType", "DETAIL");
-                    img.put("displayOrder", order++);
-                    imageList.add(img);
-                }
-            }
-        }
+			List<HashMap<String, Object>> images = new Gson().fromJson(String.valueOf(json),
+					new TypeToken<List<HashMap<String, Object>>>() {
+					}.getType());
 
-        return imageList;
-    }
+			if (images != null) {
+				int order = 1;
 
-    // 이벤트 이미지 저장 및 순서 갱신
-    private void saveEventImages(
-            HashMap<String, Object> map,
-            List<HashMap<String, Object>> imageList) {
+				for (HashMap<String, Object> img : images) {
+					img.put("imageType", "DETAIL");
+					img.put("displayOrder", order++);
+					imageList.add(img);
+				}
+			}
+		}
 
-        for (HashMap<String, Object> img : imageList) {
-            img.put("eventId", map.get("eventId"));
+		return imageList;
+	}
 
-            Long imageId = toLong(img.get("imageId"));
+	// 이벤트 이미지 저장 및 순서 갱신
+	private void saveEventImages(HashMap<String, Object> map, List<HashMap<String, Object>> imageList) {
 
-            if (imageId != null) {
-                // 기존 이미지: 표시 순서만 변경
-                HashMap<String, Object> updateMap = new HashMap<>();
-                updateMap.put("eventId", map.get("eventId"));
-                updateMap.put("imageId", imageId);
-                updateMap.put("displayOrder", img.get("displayOrder"));
+		for (HashMap<String, Object> img : imageList) {
+			img.put("eventId", map.get("eventId"));
 
-                eventMapper.updateEventImageDisplayOrder(updateMap);
+			Long imageId = toLong(img.get("imageId"));
 
-            } else {
-                // 새 이미지: DB에 등록
-                eventMapper.insertEventImage(img);
-            }
-        }
-    }
+			if (imageId != null) {
+				// 기존 이미지: 표시 순서만 변경
+				HashMap<String, Object> updateMap = new HashMap<>();
+				updateMap.put("eventId", map.get("eventId"));
+				updateMap.put("imageId", imageId);
+				updateMap.put("displayOrder", img.get("displayOrder"));
 
-    private Long toLong(Object value) {
-        if (value == null || String.valueOf(value).trim().isEmpty()) {
-            return null;
-        }
+				eventMapper.updateEventImageDisplayOrder(updateMap);
 
-        return Long.parseLong(String.valueOf(value).split("\\.")[0]);
-    }
+			} else {
+				// 새 이미지: DB에 등록
+				eventMapper.insertEventImage(img);
+			}
+		}
+	}
 
-    // 메인 슬라이더용 이벤트 목록
-    public HashMap<String, Object> getMainEventList() {
-        HashMap<String, Object> resultMap = new HashMap<String, Object>();
-        try {
-            resultMap.put("list", eventMapper.selectMainEventList());
-            resultMap.put("result", "success");
-        } catch (Exception e) {
-            resultMap.put("result", "fail");
-            e.printStackTrace();
-        }
-        return resultMap;
-    }
+	private Long toLong(Object value) {
+		if (value == null || String.valueOf(value).trim().isEmpty()) {
+			return null;
+		}
+
+		return Long.parseLong(String.valueOf(value).split("\\.")[0]);
+	}
+
+	// 메인 슬라이더용 이벤트 목록
+	public HashMap<String, Object> getMainEventList() {
+		HashMap<String, Object> resultMap = new HashMap<String, Object>();
+		try {
+			resultMap.put("list", eventMapper.selectMainEventList());
+			resultMap.put("result", "success");
+		} catch (Exception e) {
+			resultMap.put("result", "fail");
+			e.printStackTrace();
+		}
+		return resultMap;
+	}
 
 }
