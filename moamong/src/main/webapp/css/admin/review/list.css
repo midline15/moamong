@@ -35,7 +35,23 @@
 	box-shadow: 0 2px 8px rgba(60, 45, 25, 0.06);
 }
 
+/* 통계 카드 클릭 효과 */
+.stats-card {
+	cursor: pointer;
+	transition: all 0.2s ease;
+}
 
+/* 마우스 올렸을 때 */
+.stats-card:hover {
+	border-color: #94764B;
+}
+
+/* 클릭해서 선택된 카드 */
+.stats-card.selected {
+	border: 2px solid #94764B;
+	background: #F5EFE4 !important;
+	box-shadow: 0 3px 10px rgba(148, 118, 75, 0.15);
+}
 
 .stats-card {
     position: relative;
