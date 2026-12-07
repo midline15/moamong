@@ -1,3 +1,4 @@
+
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
     <!DOCTYPE html>
     <html lang="ko">
@@ -55,21 +56,37 @@
 
                             <!-- 쿠폰 요약 정보 -->
                             <div class="summary">
-                                <div class="summary-item">
+
+                                <div class="summary-item"
+                                    role="button" tabindex="0"
+                                    @click="fnSummaryFilter('ALL')"
+                                    @keydown.enter="fnSummaryFilter('ALL')"
+                                    :class="{ selected: activeSummaryFilter === 'ALL' }">
+
                                     <span>전체 쿠폰</span>
                                     <strong>{{ totalCount }}</strong>
                                 </div>
 
-                                <div class="summary-item">
+                                <div class="summary-item"
+                                    role="button" tabindex="0"
+                                    @click="fnSummaryFilter('ACTIVE')"
+                                    @keydown.enter="fnSummaryFilter('ACTIVE')"
+                                    :class="{ selected: activeSummaryFilter === 'ACTIVE' }">
+
                                     <span>사용 가능</span>
                                     <strong>{{ activeCount }}</strong>
                                 </div>
 
+                                <div class="summary-item"
+                                    role="button" tabindex="0"
+                                    @click="fnSummaryFilter('EXPIRED')"
+                                    @keydown.enter="fnSummaryFilter('EXPIRED')"
+                                    :class="{ selected: activeSummaryFilter === 'EXPIRED' }">
 
-                                <div class="summary-item">
                                     <span>기간 만료</span>
                                     <strong>{{ expiredCount }}</strong>
                                 </div>
+
                             </div>
 
                             <!-- 검색 영역 -->
@@ -230,7 +247,10 @@
                             searchKeyword: "",
 
                             // 전체 쿠폰 개수
-                            totalCount: 0
+                            totalCount: 0,
+
+                            // 선택된 요약 카드
+                            activeSummaryFilter: "ALL"
                         };
                     },
 
@@ -248,7 +268,6 @@
                             }).length;
                         },
 
-
                         // 사용 기간이 지난 쿠폰 개수
                         expiredCount() {
                             let now = new Date();
@@ -258,28 +277,42 @@
                             }).length;
                         },
 
-                        // 검색 조건에 맞는 쿠폰 목록
+                        // 요약 카드 및 검색 조건에 맞는 쿠폰 목록
                         filteredCoupons() {
                             let self = this;
+                            let now = new Date();
 
-                            if (!self.searchKeyword || !self.searchKeyword.trim()) {
-                                return self.couponList;
+                            // 전체 쿠폰 목록에서 시작
+                            let list = self.couponList;
+
+                            // 요약 카드 필터
+                            if (self.activeSummaryFilter === "ACTIVE") {
+                                list = list.filter(coupon => {
+                                    let start = new Date(coupon.validFrom);
+                                    let end = new Date(coupon.validUntil);
+
+                                    return start <= now && end >= now;
+                                });
+                            } else if (self.activeSummaryFilter === "EXPIRED") {
+                                list = list.filter(coupon => {
+                                    return new Date(coupon.validUntil) < now;
+                                });
                             }
 
-                            let keyword = self.searchKeyword.toLowerCase();
+                            // 쿠폰명 검색
+                            if (self.searchKeyword && self.searchKeyword.trim()) {
+                                let keyword = self.searchKeyword.toLowerCase();
 
-                            return self.couponList.filter(coupon => {
+                                list = list.filter(coupon => {
+                                    let couponName = String(
+                                        coupon.couponName || ""
+                                    ).toLowerCase();
 
-                                let couponName = String(
-                                    coupon.couponName || ""
-                                ).toLowerCase();
-
-                                if (self.searchType === "couponName") {
                                     return couponName.includes(keyword);
-                                }
+                                });
+                            }
 
-                                return true;
-                            });
+                            return list;
                         }
 
                     },
@@ -324,6 +357,17 @@
                             }
 
                             return String(value).replace("T", " ");
+                        },
+
+                        // 요약 카드 클릭 필터
+                        fnSummaryFilter(type) {
+                            // 기존 검색 조건 초기화
+                            this.keyword = "";
+                            this.searchKeyword = "";
+                            this.searchType = "couponName";
+
+                            // 선택한 카드 변경
+                            this.activeSummaryFilter = type;
                         },
 
                         // 검색 실행

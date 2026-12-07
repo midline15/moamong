@@ -247,3 +247,21 @@ tbody tr:hover {
 	outline: none;
 	border-color: #4A90E2;
 }
+
+
+
+/* 쿠폰 요약 카드 클릭 효과 */
+.summary-item {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.summary-item:hover {
+    border-color: #94764B;
+}
+
+.summary-item.selected {
+    border: 2px solid #94764B;
+    background: #F5EFE4 !important;
+    box-shadow: 0 3px 10px rgba(148, 118, 75, 0.15);
+}
