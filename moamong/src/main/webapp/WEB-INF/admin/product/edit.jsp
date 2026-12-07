@@ -205,9 +205,17 @@
 
 								<div class="image-upload thumbnail-upload">
 
-									<input ref="thumbnailInput" type="file" accept="image/*"
-										@change="fnThumbnailChange">
+									<!-- 실제 파일 입력은 숨김 -->
+									<input ref="thumbnailInput" type="file" accept="image/*" @change="fnThumbnailChange"
+										hidden>
 
+									<!-- 썸네일 선택 -->
+									<button type="button" class="thumbnail-select-btn"
+										@click="$refs.thumbnailInput.click()">
+										썸네일 이미지 선택
+									</button>
+
+									<!-- 기존 이미지 또는 새 이미지 미리보기 -->
 									<div v-if="thumbnailUrl || thumbnailPreviewUrl" class="image-item thumbnail-item">
 
 										<p v-if="thumbnailImage">
@@ -226,8 +234,14 @@
 
 									</div>
 
+									<!-- 이미지가 없는 경우 -->
 									<p v-if="!thumbnailUrl && !thumbnailPreviewUrl" class="thumbnail-empty">
 										선택한 썸네일 이미지가 없습니다.
+									</p>
+
+									<p class="thumbnail-guide">
+										새 이미지를 선택하면 기존 썸네일이 교체됩니다.
+										새 이미지를 선택하지 않으면 기존 이미지가 유지됩니다.
 									</p>
 
 								</div>

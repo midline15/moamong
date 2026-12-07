@@ -301,7 +301,7 @@
 							success: function (data) {
 								if (data.result === "success") {
 									alert(data.message);
-									location.href = "/coupon/list.do";
+									location.href = "/admin/coupon/list.do";
 								} else {
 									alert(data.message || "쿠폰 수정에 실패했습니다.");
 								}
@@ -392,7 +392,7 @@
 
 					// 목록 화면으로 이동
 					fnCancel() {
-						location.href = "/coupon/list.do";
+						location.href = "/admin/coupon/list.do";
 					}
 				},
 

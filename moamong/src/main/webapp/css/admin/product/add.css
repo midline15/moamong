@@ -417,3 +417,17 @@
 		margin-right: 0;
 	}
 }
+
+/* 썸네일 선택 버튼 */
+.admin-product .thumbnail-select-btn {
+    min-height: 38px;
+    padding: 9px 16px;
+    background: #333;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.admin-product .thumbnail-select-btn:hover {
+    background: #555;
+}

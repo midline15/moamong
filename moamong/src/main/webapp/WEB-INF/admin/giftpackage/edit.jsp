@@ -369,36 +369,74 @@
 								</div>
 							</section>
 
-							<!-- 썸네일 -->
+							<!-- 썸네일 이미지 -->
 							<section class="form-section">
-								<h3>패키지 이미지</h3>
 
-								<div class="form-row image-form-row">
-									<label>썸네일 이미지</label>
+							    <h3>썸네일 이미지</h3>
 
-									<div class="image-upload">
-										<input ref="thumbnailInput" type="file" accept="image/*"
-											@change="fnSelectThumbnail">
+							    <div class="image-upload thumbnail-upload">
 
-										<div v-if="thumbnailPreview" class="image-item thumbnail-item">
-											<p>{{ thumbnailFile ? thumbnailFile.name : '기존 대표 이미지' }}</p>
-											<img :src="thumbnailPreview" alt="대표 이미지 미리보기">
+							        <!-- 실제 파일 입력은 숨김 -->
+							        <input
+							            ref="thumbnailInput"
+							            type="file"
+							            accept="image/*"
+							            @change="fnSelectThumbnail"
+							            hidden
+							        >
 
-											<div class="image-buttons">
-												<label class="image-replace">
-													이미지 교체
-													<input type="file" accept="image/*" @change="fnSelectThumbnail">
-												</label>
+							        <!-- 썸네일 선택 -->
+							        <button
+							            type="button"
+							            class="thumbnail-select-btn"
+							            @click="$refs.thumbnailInput.click()"
+							        >
+							            썸네일 이미지 선택
+							        </button>
 
-												<button type="button" class="btn btn-delete" @click="fnRemoveThumbnail">
-													삭제
-												</button>
-											</div>
-										</div>
+							        <!-- 기존 이미지 또는 새 이미지 미리보기 -->
+							        <div
+							            v-if="thumbnailPreview"
+							            class="image-item thumbnail-item"
+							        >
 
-										<p v-else class="thumbnail-empty">선택한 대표 이미지가 없습니다.</p>
-									</div>
-								</div>
+							            <p v-if="thumbnailFile">
+							                새 썸네일: {{ thumbnailFile.name }}
+							            </p>
+
+							            <p v-else>
+							                현재 썸네일
+							            </p>
+
+							            <img
+							                :src="thumbnailPreview"
+							                alt="썸네일 미리보기"
+							            >
+
+							            <button
+							                type="button"
+							                @click="fnRemoveThumbnail"
+							            >
+							                삭제
+							            </button>
+
+							        </div>
+
+							        <!-- 이미지가 없는 경우 -->
+							        <p
+							            v-if="!thumbnailPreview"
+							            class="thumbnail-empty"
+							        >
+							            선택한 썸네일 이미지가 없습니다.
+							        </p>
+
+							        <p class="thumbnail-guide">
+							            새 이미지를 선택하면 기존 썸네일이 교체됩니다.
+							            새 이미지를 선택하지 않으면 기존 이미지가 유지됩니다.
+							        </p>
+
+							    </div>
+
 							</section>
 
 							<!-- 버튼 -->
