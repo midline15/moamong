@@ -458,8 +458,15 @@
 			COALESCE(RF.refund_status, OC.cancel_status) AS status,
 			COALESCE(RF.refund_amount, OC.cancel_amount) AS refundAmount,
 			COALESCE(RF.refund_method, P.payment_method, 'CARD') AS refundMethod,
-			DATE_FORMAT(DATE_ADD(COALESCE(RF.requested_at, OC.created_at), NOW()), '%Y-%m-%d %H:%i:%s') AS requestedAt,
-			DATE_FORMAT(DATE_ADD(COALESCE(RF.processed_at, OC.processed_at, OC.created_at), NOW()), '%Y-%m-%d %H:%i:%s') AS processedAt,
+            DATE_FORMAT(
+                COALESCE(RF.requested_at, OC.created_at),
+                '%Y-%m-%d %H:%i:%s'
+            ) AS requestedAt,
+
+            DATE_FORMAT(
+                COALESCE(RF.processed_at, OC.processed_at, OC.created_at),
+                '%Y-%m-%d %H:%i:%s'
+            ) AS processedAt,
 			(
 				SELECT OI.item_name_snapshot
 				FROM ORDER_ITEM OI
@@ -490,7 +497,10 @@
 			IFNULL(RF.refund_amount, R.refund_amount) AS refundAmount,
 			IFNULL(RF.refund_method, 'CARD') AS refundMethod,
 			DATE_FORMAT(R.requested_at, '%Y-%m-%d %H:%i:%s') AS requestedAt,
-			DATE_FORMAT(DATE_ADD(IFNULL(RF.processed_at, R.processed_at), NOW()), '%Y-%m-%d %H:%i:%s') AS processedAt,
+			DATE_FORMAT(
+                COALESCE(RF.processed_at, R.processed_at),
+                '%Y-%m-%d %H:%i:%s'
+            ) AS processedAt,
 			IFNULL(PR.product_name, (
 				SELECT OI.item_name_snapshot
 				FROM ORDER_ITEM OI
@@ -620,7 +630,10 @@
 			IFNULL(RF.refund_status, R.refund_status) AS refundStatus,
 			IFNULL(RF.refund_content, '') AS refundContent,
 			DATE_FORMAT(R.requested_at, '%Y-%m-%d %H:%i:%s') AS requestedAt,
-			DATE_FORMAT(DATE_ADD(IFNULL(RF.processed_at, R.processed_at), NOW()), '%Y-%m-%d %H:%i:%s') AS processedAt
+			DATE_FORMAT(
+                COALESCE(RF.processed_at, R.processed_at),
+                '%Y-%m-%d %H:%i:%s'
+            ) AS processedAt,
 		FROM `RETURN` R
 		LEFT JOIN PRODUCT PR ON R.product_id = PR.product_id
 		LEFT JOIN REFUND RF ON RF.return_id = R.return_id

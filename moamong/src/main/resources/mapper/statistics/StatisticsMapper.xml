@@ -17,15 +17,9 @@
             IFNULL(SUM(final_amount), 0) AS salesAmount
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND final_amount IS NOT NULL
-          AND ordered_at >= DATE_SUB(
-                DATE(UTC_TIMESTAMP() + NOW()),
-                NOW()
-          )
-          AND ordered_at &lt; DATE_SUB(
-                DATE(UTC_TIMESTAMP() + NOW()) + INTERVAL 1 DAY,
-                NOW()
-          )
+            AND final_amount IS NOT NULL
+            AND ordered_at >= CURDATE()
+            AND ordered_at &lt; CURDATE() + INTERVAL 1 DAY
     </select>
 
 
@@ -35,15 +29,9 @@
             IFNULL(SUM(final_amount), 0) AS salesAmount
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND final_amount IS NOT NULL
-          AND ordered_at >= DATE_SUB(
-                DATE(UTC_TIMESTAMP() + NOW()) - INTERVAL 1 DAY,
-                NOW()
-          )
-          AND ordered_at &lt; DATE_SUB(
-                DATE(UTC_TIMESTAMP() + NOW()),
-                NOW()
-          )
+        AND final_amount IS NOT NULL
+        AND ordered_at >= CURDATE() - INTERVAL 1 DAY
+        AND ordered_at &lt; CURDATE()
     </select>
 
 
@@ -53,21 +41,9 @@
             IFNULL(SUM(final_amount), 0) AS salesAmount
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND final_amount IS NOT NULL
-          AND ordered_at >= DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ),
-                NOW()
-          )
-          AND ordered_at &lt; DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ) + INTERVAL 1 MONTH,
-                NOW()
-          )
+        AND final_amount IS NOT NULL
+        AND ordered_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND ordered_at &lt; DATE_FORMAT(CURDATE() + INTERVAL 1 MONTH, '%Y-%m-01')
     </select>
 
 
@@ -77,21 +53,9 @@
             IFNULL(SUM(final_amount), 0) AS salesAmount
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND final_amount IS NOT NULL
-          AND ordered_at >= DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ) - INTERVAL 1 MONTH,
-                NOW()
-          )
-          AND ordered_at &lt; DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ),
-                NOW()
-          )
+        AND final_amount IS NOT NULL
+        AND ordered_at >= DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+        AND ordered_at &lt; DATE_FORMAT(CURDATE(), '%Y-%m-01')
     </select>
 
 
@@ -121,21 +85,9 @@
             COUNT(*)
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND final_amount IS NOT NULL
-          AND ordered_at >= DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ),
-                NOW()
-          )
-          AND ordered_at &lt; DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ) + INTERVAL 1 MONTH,
-                NOW()
-          )
+        AND final_amount IS NOT NULL
+        AND ordered_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+        AND ordered_at &lt; DATE_FORMAT(CURDATE() + INTERVAL 1 MONTH, '%Y-%m-01')
     </select>
 
 
@@ -145,53 +97,29 @@
             COUNT(*)
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND final_amount IS NOT NULL
-          AND ordered_at >= DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ) - INTERVAL 1 MONTH,
-                NOW()
-          )
-          AND ordered_at &lt; DATE_SUB(
-                DATE_FORMAT(
-                    UTC_TIMESTAMP() + NOW(),
-                    '%Y-%m-01'
-                ),
-                NOW()
-          )
+        AND final_amount IS NOT NULL
+        AND ordered_at >= DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')
+        AND ordered_at &lt; DATE_FORMAT(CURDATE(), '%Y-%m-01')
     </select>
 
 
     <!-- 일별 매출 추이 -->
     <select id="selectSalesTrend" parameterType="hashmap" resultType="hashmap">
         SELECT
-            DATE_FORMAT(
-                ordered_at,
-                '%Y-%m-%d'
-            ) AS salesDate,
+            DATE_FORMAT(ordered_at, '%Y-%m-%d') AS salesDate,
             IFNULL(SUM(final_amount), 0) AS salesAmount
         FROM ORDERS
         WHERE order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND final_amount IS NOT NULL
-          AND ordered_at >= DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{startDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ),
-                NOW()
-          )
-          AND ordered_at &lt; DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{endDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ) + INTERVAL 1 DAY,
-                NOW()
-          )
-        GROUP BY DATE_FORMAT(
-            ordered_at,
-            '%Y-%m-%d'
+        AND final_amount IS NOT NULL
+        AND ordered_at >= STR_TO_DATE(
+                CONCAT(#{startDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
         )
+        AND ordered_at &lt; STR_TO_DATE(
+                CONCAT(#{endDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+        ) + INTERVAL 1 DAY
+        GROUP BY DATE_FORMAT(ordered_at, '%Y-%m-%d')
         ORDER BY salesDate ASC
     </select>
 
@@ -207,30 +135,23 @@
         INNER JOIN ORDERS o
             ON oi.order_id = o.order_id
         WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND o.final_amount IS NOT NULL
-          AND oi.product_id IS NOT NULL
-          AND oi.line_amount IS NOT NULL
-          AND o.ordered_at >= DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{startDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ),
-                NOW()
-          )
-          AND o.ordered_at &lt; DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{endDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ) + INTERVAL 1 DAY,
-                NOW()
-          )
+        AND o.final_amount IS NOT NULL
+        AND oi.product_id IS NOT NULL
+        AND oi.line_amount IS NOT NULL
+        AND o.ordered_at >= STR_TO_DATE(
+                CONCAT(#{startDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+        )
+        AND o.ordered_at &lt; STR_TO_DATE(
+                CONCAT(#{endDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+        ) + INTERVAL 1 DAY
         GROUP BY
             oi.product_id,
             oi.item_name_snapshot
         ORDER BY salesAmount DESC
         LIMIT 10
     </select>
-
 
     <!-- 패키지별 매출 순위 -->
     <select id="selectPackageSalesRank" parameterType="hashmap" resultType="hashmap">
@@ -243,23 +164,17 @@
         INNER JOIN ORDERS o
             ON oi.order_id = o.order_id
         WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND o.final_amount IS NOT NULL
-          AND oi.package_id IS NOT NULL
-          AND oi.line_amount IS NOT NULL
-          AND o.ordered_at >= DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{startDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ),
-                NOW()
-          )
-          AND o.ordered_at &lt; DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{endDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ) + INTERVAL 1 DAY,
-                NOW()
-          )
+        AND o.final_amount IS NOT NULL
+        AND oi.package_id IS NOT NULL
+        AND oi.line_amount IS NOT NULL
+        AND o.ordered_at >= STR_TO_DATE(
+                CONCAT(#{startDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+            )
+        AND o.ordered_at &lt; STR_TO_DATE(
+                CONCAT(#{endDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+            ) + INTERVAL 1 DAY
         GROUP BY
             oi.package_id,
             oi.item_name_snapshot
@@ -267,9 +182,8 @@
         LIMIT 10
     </select>
 
-
     <!-- 카테고리별 매출 비중
-         단품 상품만 집계하고 패키지는 제외 -->
+     단품 상품만 집계하고 패키지는 제외 -->
     <select id="selectCategorySales" parameterType="hashmap" resultType="hashmap">
         SELECT
             c.category_id AS categoryId,
@@ -283,23 +197,17 @@
         INNER JOIN CATEGORY c
             ON p.category_id = c.category_id
         WHERE o.order_status IN ('PAID', '배송중', 'DELIVERED')
-          AND o.final_amount IS NOT NULL
-          AND oi.product_id IS NOT NULL
-          AND oi.line_amount IS NOT NULL
-          AND o.ordered_at >= DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{startDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ),
-                NOW()
-          )
-          AND o.ordered_at &lt; DATE_SUB(
-                STR_TO_DATE(
-                    CONCAT(#{endDate}, ' 00:00:00'),
-                    '%Y-%m-%d %H:%i:%s'
-                ) + INTERVAL 1 DAY,
-                NOW()
-          )
+        AND o.final_amount IS NOT NULL
+        AND oi.product_id IS NOT NULL
+        AND oi.line_amount IS NOT NULL
+        AND o.ordered_at >= STR_TO_DATE(
+                CONCAT(#{startDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+        )
+        AND o.ordered_at &lt; STR_TO_DATE(
+                CONCAT(#{endDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+        ) + INTERVAL 1 DAY
         GROUP BY
             c.category_id,
             c.category_name
@@ -433,22 +341,21 @@
 
 
     <!-- 회원가입 추이 조회 (날짜별 신규 가입 회원 수) -->
-    <select id="selectMemberJoinTrend" resultType="hashmap">
+    <select id="selectMemberJoinTrend" parameterType="hashmap" resultType="hashmap">
         SELECT
             created_at AS joinDate,
             COUNT(*) AS joinCount
         FROM MEMBER
         WHERE role = 'MEMBER'
-          AND created_at IS NOT NULL
-        <if test="startDate != null and startDate != ''">
-            AND created_at >= DATE_SUB(CONCAT(#{startDate}, ' 00:00:00'), NOW())
-        </if>
-        <if test="endDate != null and endDate != ''">
-            AND created_at &lt; DATE_SUB(
-                DATE_ADD(CONCAT(#{endDate}, ' 00:00:00'), INTERVAL 1 DAY),
-                NOW()
+        AND created_at IS NOT NULL
+        AND created_at >= STR_TO_DATE(
+                CONCAT(#{startDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
             )
-        </if>
+        AND created_at &lt; STR_TO_DATE(
+                CONCAT(#{endDate}, ' 00:00:00'),
+                '%Y-%m-%d %H:%i:%s'
+            ) + INTERVAL 1 DAY
         GROUP BY DATE(created_at)
         ORDER BY joinDate ASC
     </select>
