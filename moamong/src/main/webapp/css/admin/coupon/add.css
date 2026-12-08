@@ -191,3 +191,17 @@
     outline: none;
     border-color: #4A90E2;
 }
+
+
+/* Flatpickr 달력 */
+
+.flatpickr-calendar {
+    z-index: 9999;
+}
+
+/* 날짜 입력 필드 */
+
+#validFrom,
+#validUntil {
+    cursor: pointer;
+}
