@@ -159,3 +159,8 @@
 	color: white;
 
 }
+
+/* 이벤트 테이블 행 호버 효과 */
+.event-table tbody tr:hover td {
+    background-color: #FAFAFA;
+}

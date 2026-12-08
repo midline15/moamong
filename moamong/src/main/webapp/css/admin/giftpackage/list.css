@@ -196,10 +196,9 @@
 
 }
 
-.admin-package .package-table tbody tr:hover {
-
-	background: #fafafa;
-
+/* 패키지 테이블 행 호버 효과 */
+.admin-package .package-table tbody tr:hover td {
+    background-color: #FAFAFA;
 }
 
 .admin-package .package-name {
