@@ -114,8 +114,9 @@
     border-bottom: 1px solid #eee;
 }
 
-.admin-product .product-table tbody tr:hover {
-    background: #fafafa;
+/* 상품 테이블 행 호버 효과 */
+.admin-product .product-table tbody tr:hover td {
+    background-color: #FAFAFA;
 }
 
 .admin-product .product-name {
