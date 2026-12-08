@@ -969,6 +969,9 @@
                             packageId: self.packageId,
                             quantity: self.quantity,
 
+                            // 선택한 쿠폰 ID
+                            memberCouponId: self.selectedMemberCouponId || null,
+
                             packageItems: self.packageItems.map(function (item) {
                                 return {
                                     packageItemId: item.packageItemId,

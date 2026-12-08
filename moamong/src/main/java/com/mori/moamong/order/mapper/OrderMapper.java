@@ -23,6 +23,9 @@ public interface OrderMapper {
     // 장바구니 패키지 1건의 선택 추가 옵션(박스/카드) 목록 조회
     List<HashMap<String, Object>> selectCheckoutPackageExtras(Long cartItemId);
 
+    // 장바구니 단품 옵션 조회
+    List<HashMap<String, Object>> selectCheckoutProductExtras(Long cartItemId);
+
     // ==================== 2. 주문 생성 및 재고 차감 ====================
 
     // 주문 마스터(ORDERS) 1건 저장
@@ -36,6 +39,9 @@ public interface OrderMapper {
 
     // 주문 패키지 추가 옵션 스냅샷(ORDER_PACKAGE_EXTRA) 1건 저장
     int insertOrderPackageExtra(HashMap<String, Object> map);
+
+    // 주문 단품 옵션 스냅샷 저장
+    int insertOrderProductExtra(HashMap<String, Object> map);
 
     // 상품 재고 차감 (재고 0이 되면 SOLD_OUT 자동 전환)
     int decreaseProductStock(@Param("productId") Long productId, @Param("deductQty") int deductQty);
@@ -68,6 +74,9 @@ public interface OrderMapper {
 
     // 주문 패키지 항목의 추가 옵션 스냅샷 조회
     List<HashMap<String, Object>> selectOrderPackageExtras(Long orderItemId);
+
+    // 주문 단품 옵션 스냅샷 조회
+    List<HashMap<String, Object>> selectOrderProductExtras(Long orderItemId);
 
     // 주문 상태 변경 (예: PAID -> CANCELED)
     int updateOrderStatus(@Param("orderId") Long orderId, @Param("memberId") Long memberId,
@@ -183,6 +192,8 @@ public interface OrderMapper {
 
     int deleteOrderPackageExtrasByOrderId(Long orderId);
 
+    int deleteOrderProductExtrasByOrderId(Long orderId);
+
     int deleteOrderPackageItemsByOrderId(Long orderId);
 
     int deleteOrderCouponByOrderId(Long orderId);
@@ -190,5 +201,16 @@ public interface OrderMapper {
     int deleteOrderItems(Long orderId);
 
     int deleteOrder(Long orderId);
-    //=======================================================================
+    // =======================================================================
+
+    // 바로구매 단품 추가 옵션 조회
+    HashMap<String, Object> selectDirectProductExtra(
+            @Param("productId") Long productId,
+            @Param("productExtraOptionId") Long productExtraOptionId);
+
+    // 단품 필수 추가 옵션 그룹 개수 조회
+    int selectRequiredProductExtraCount(Long productId);
+
+    // 단품 필수 추가 옵션 그룹 조회
+    List<HashMap<String, Object>> selectRequiredProductExtraGroups(Long productId);
 }

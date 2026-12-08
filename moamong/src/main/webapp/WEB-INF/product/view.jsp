@@ -830,7 +830,9 @@
                                         quantity: self.quantity,
 
                                         // 선택한 추가 옵션 항목 ID 목록 (JSON 문자열)
-                                        productExtraOptionIdList: self.fnSelectedOptionIdJson()
+                                        productExtraOptionIdList: self.fnSelectedOptionIdJson(),
+
+                                        memberCouponId: self.selectedMemberCouponId || ""
                                     },
                                     dataType: "json",
 

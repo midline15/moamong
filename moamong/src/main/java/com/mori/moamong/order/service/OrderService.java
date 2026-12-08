@@ -8,13 +8,16 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.google.gson.Gson;
 import com.mori.moamong.dto.MembershipGrade;
 import com.mori.moamong.dto.Order;
 import com.mori.moamong.dto.OrderStats;
@@ -82,8 +85,21 @@ public class OrderService {
                     res.put("message", "[" + item.get("itemName") + "] 재고가 부족합니다. (현재 재고: " + stock + "개)");
                     return res;
                 }
+
+                // 단품 추가 옵션 조회
+                Long cartItemId = toLong(item.get("cartItemId"));
+                List<HashMap<String, Object>> productExtras = orderMapper.selectCheckoutProductExtras(cartItemId);
+
+                // 옵션 추가 금액 합산
+                for (HashMap<String, Object> pe : productExtras) {
+                    extraPricePerOne += toInt(pe.get("additionalPrice"));
+                    pe.put("optionValue", "");
+                }
+
+                item.put("productExtras", productExtras);
                 item.put("packageItems", List.of());
                 item.put("packageExtras", List.of());
+
             } else {
                 Long cartItemId = toLong(item.get("cartItemId"));
                 List<HashMap<String, Object>> pkgItems = orderMapper.selectCheckoutPackageItems(cartItemId);
@@ -321,10 +337,35 @@ public class OrderService {
                 orderMapper.insertOrderItem(itemMap);
                 Long orderItemId = toLong(itemMap.get("orderItemId"));
                 if ("PRODUCT".equals(type)) {
+
+                    // 단품 추가 옵션 스냅샷 저장
+                    @SuppressWarnings("unchecked")
+                    List<HashMap<String, Object>> productExtras = (List<HashMap<String, Object>>) item
+                            .get("productExtras");
+
+                    if (productExtras != null) {
+                        for (HashMap<String, Object> pe : productExtras) {
+                            HashMap<String, Object> peMap = new HashMap<>();
+
+                            peMap.put("orderItemId", orderItemId);
+                            peMap.put("sourceProductExtraOptionId",
+                                    toLong(pe.get("productExtraOptionId")));
+                            peMap.put("extraTypeSnapshot", pe.get("extraType"));
+                            peMap.put("optionNameSnapshot", pe.get("extraName"));
+                            peMap.put("optionValue", pe.get("optionName"));
+                            peMap.put("additionalPrice", toInt(pe.get("additionalPrice")));
+
+                            orderMapper.insertOrderProductExtra(peMap);
+                        }
+                    }
+
+                    // 단품 재고 차감
                     int ok = orderMapper.decreaseProductStock(productId, qty);
                     if (ok == 0) {
-                        throw new IllegalStateException("[" + item.get("itemName") + "] 재고가 부족하여 주문을 완료할 수 없습니다.");
+                        throw new IllegalStateException(
+                                "[" + item.get("itemName") + "] 재고가 부족하여 주문을 완료할 수 없습니다.");
                     }
+
                 } else {
                     @SuppressWarnings("unchecked")
                     List<HashMap<String, Object>> pkgItems = (List<HashMap<String, Object>>) item.get("packageItems");
@@ -521,6 +562,7 @@ public class OrderService {
         orderMapper.deleteOrderPointHistory(orderId);
 
         // 5. 주문에 종속된 데이터 삭제
+        orderMapper.deleteOrderProductExtrasByOrderId(orderId);
         orderMapper.deleteOrderPackageExtrasByOrderId(orderId);
         orderMapper.deleteOrderPackageItemsByOrderId(orderId);
         orderMapper.deleteOrderCouponByOrderId(orderId);
@@ -996,16 +1038,22 @@ public class OrderService {
     // [내부 공통] 주문 상품 및 패키지 스냅샷 로딩
     private List<HashMap<String, Object>> loadOrderItemsWithSnapshots(Long orderId) {
         List<HashMap<String, Object>> items = orderMapper.selectOrderItems(orderId);
+
         for (HashMap<String, Object> item : items) {
             Long orderItemId = toLong(item.get("orderItemId"));
+
             if ("PACKAGE".equals(item.get("itemType"))) {
                 item.put("packageItems", orderMapper.selectOrderPackageItems(orderItemId));
                 item.put("packageExtras", orderMapper.selectOrderPackageExtras(orderItemId));
+                item.put("productExtras", List.of());
+
             } else {
+                item.put("productExtras", orderMapper.selectOrderProductExtras(orderItemId));
                 item.put("packageItems", List.of());
                 item.put("packageExtras", List.of());
             }
         }
+
         return items;
     }
 
@@ -1108,7 +1156,7 @@ public class OrderService {
             return res;
         }
 
-        // 현재는 단품 바로 구매만 처리
+        // ==================== 단품 바로 구매 ====================
         if ("PRODUCT".equals(itemType)) {
 
             Long productId = Long.valueOf(
@@ -1139,14 +1187,105 @@ public class OrderService {
                 return res;
             }
 
+            // 선택한 단품 추가 옵션 ID 목록 파싱
+            List<Long> selectedOptionIds = new ArrayList<>();
+
+            String optionJson = String.valueOf(
+                    directPurchase.get("productExtraOptionIdList"));
+
+            if (!"null".equals(optionJson) && !optionJson.isBlank()) {
+                try {
+                    selectedOptionIds = new Gson().fromJson(
+                            optionJson,
+                            new com.google.gson.reflect.TypeToken<List<Long>>() {
+                            }.getType());
+
+                    if (selectedOptionIds == null) {
+                        selectedOptionIds = new ArrayList<>();
+                    }
+
+                } catch (Exception e) {
+                    res.put("result", "fail");
+                    res.put("message", "추가 옵션 정보가 올바르지 않습니다.");
+                    return res;
+                }
+            }
+
+            // 중복 옵션 ID 검증
+            if (new HashSet<>(selectedOptionIds).size() != selectedOptionIds.size()) {
+                res.put("result", "fail");
+                res.put("message", "중복된 추가 옵션이 포함되어 있습니다.");
+                return res;
+            }
+
+            // 단품 추가 옵션 조회 및 검증
+            List<HashMap<String, Object>> productExtras = new ArrayList<>();
+
+            BigDecimal extraPricePerOne = BigDecimal.ZERO;
+
+            for (Long optionId : selectedOptionIds) {
+
+                if (optionId == null) {
+                    res.put("result", "fail");
+                    res.put("message", "추가 옵션 정보가 올바르지 않습니다.");
+                    return res;
+                }
+
+                HashMap<String, Object> extra = orderMapper.selectDirectProductExtra(
+                        productId, optionId);
+
+                if (extra == null) {
+                    res.put("result", "fail");
+                    res.put("message", "선택한 추가 옵션을 확인할 수 없습니다.");
+                    return res;
+                }
+
+                extra.put("optionValue", "");
+
+                BigDecimal additionalPrice = new BigDecimal(
+                        String.valueOf(extra.get("additionalPrice")));
+
+                extraPricePerOne = extraPricePerOne.add(additionalPrice);
+
+                productExtras.add(extra);
+            }
+
+            // 필수 추가 옵션 그룹별 선택 여부 검증
+            List<HashMap<String, Object>> requiredGroups = orderMapper.selectRequiredProductExtraGroups(productId);
+
+            Set<Long> selectedGroupIds = new HashSet<>();
+
+            for (HashMap<String, Object> extra : productExtras) {
+                selectedGroupIds.add(
+                        Long.valueOf(String.valueOf(extra.get("productExtraId"))));
+            }
+
+            for (HashMap<String, Object> group : requiredGroups) {
+
+                Long productExtraId = Long.valueOf(
+                        String.valueOf(group.get("productExtraId")));
+
+                if (!selectedGroupIds.contains(productExtraId)) {
+                    res.put("result", "fail");
+                    res.put("message",
+                            "[" + group.get("extraName") + "] 옵션을 선택해 주세요.");
+                    return res;
+                }
+            }
+
             // 주문서에서 사용하는 데이터 형태에 맞춤
             item.put("cartItemId", -1L);
             item.put("quantity", quantity);
+            item.put("productExtras", productExtras);
             item.put("packageItems", new ArrayList<>());
             item.put("packageExtras", new ArrayList<>());
 
-            BigDecimal unitPrice = new BigDecimal(
+            // 상품 기본 금액
+            BigDecimal basePrice = new BigDecimal(
                     String.valueOf(item.get("basePrice")));
+
+            // 옵션 포함 단가 및 주문 금액
+            BigDecimal unitPrice = basePrice.add(extraPricePerOne);
 
             BigDecimal lineAmount = unitPrice.multiply(
                     BigDecimal.valueOf(quantity));
@@ -1158,17 +1297,18 @@ public class OrderService {
             items.add(item);
 
             // 금액 계산
-            BigDecimal totalProductAmount = lineAmount;
-            BigDecimal totalAdditionalAmount = BigDecimal.ZERO;
+            BigDecimal totalProductAmount = basePrice.multiply(
+                    BigDecimal.valueOf(quantity));
 
-            BigDecimal shippingFee = totalProductAmount.compareTo(
+            BigDecimal totalAdditionalAmount = extraPricePerOne.multiply(
+                    BigDecimal.valueOf(quantity));
+
+            BigDecimal shippingFee = lineAmount.compareTo(
                     BigDecimal.valueOf(FREE_SHIPPING_MIN)) >= 0
                             ? BigDecimal.ZERO
                             : BigDecimal.valueOf(BASIC_SHIPPING_FEE);
 
-            BigDecimal finalAmount = totalProductAmount
-                    .add(totalAdditionalAmount)
-                    .add(shippingFee);
+            BigDecimal finalAmount = lineAmount.add(shippingFee);
 
             // 주문서 데이터 반환
             res.put("result", "success");
@@ -1183,6 +1323,7 @@ public class OrderService {
             res.put("finalAmount", finalAmount);
 
             res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
+
             Integer pointBal = pointService.getPointBalance(memberId);
             res.put("availablePoint", pointBal != null ? pointBal : 0);
 
@@ -1275,7 +1416,6 @@ public class OrderService {
                     return res;
                 }
 
-                // 주문서 JSP에서 사용하는 데이터 형태에 맞춤
                 packageItem.put("cartPackageItemId", packageItemId);
 
                 BigDecimal additionalPrice = new BigDecimal(
@@ -1330,7 +1470,6 @@ public class OrderService {
                     return res;
                 }
 
-                // 주문서 JSP에서 사용하는 데이터 형태에 맞춤
                 packageExtra.put("cartPackageExtraId", packageExtraOptionId);
                 packageExtra.put("optionValue", "");
 
@@ -1387,19 +1526,16 @@ public class OrderService {
             res.put("finalAmount", finalAmount);
 
             res.put("availableCoupons", orderMapper.selectAvailableMemberCoupons(memberId));
+
             Integer pointBal = pointService.getPointBalance(memberId);
             res.put("availablePoint", pointBal != null ? pointBal : 0);
 
             return res;
         }
+
         res.put("result", "fail");
         res.put("message", "올바르지 않은 구매 정보입니다.");
         return res;
-    }
-
-    // 주문 상품 리뷰 작성 여부 변경
-    public void toggleOrderItemReviewed(Long orderItemId) {
-        orderMapper.toggleOrderItemReviewed(orderItemId);
     }
 
     // ==================== 관리자 전체 주문 목록 조회 ====================
