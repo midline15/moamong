@@ -226,7 +226,7 @@
 
                                     this.targetType = "";
                                     this.purposeType = "";
-                                    this.packageList = [];
+                                   
                                     this.allPage = 1;
 
                                     url.searchParams.set("view", "all");
@@ -258,7 +258,7 @@
                                 // URL에 선택한 카테고리 반영
                                 window.history.replaceState({}, "", url);
 
-                                this.packageList = [];
+                        
                                 this.fnList();
                             },
 
