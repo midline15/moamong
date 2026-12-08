@@ -455,7 +455,11 @@
 			O.order_id AS orderId,
 			O.order_number AS orderNumber,
 			COALESCE(RF.refund_reason, OC.cancel_reason) AS reason,
-			COALESCE(RF.refund_status, OC.cancel_status) AS status,
+			CASE
+                WHEN P.payment_id IS NULL THEN 'CANCELED'
+                WHEN RF.refund_status IS NOT NULL THEN RF.refund_status
+                ELSE OC.cancel_status
+            END AS status,
 			COALESCE(RF.refund_amount, OC.cancel_amount) AS refundAmount,
 			COALESCE(RF.refund_method, P.payment_method, 'CARD') AS refundMethod,
             DATE_FORMAT(
