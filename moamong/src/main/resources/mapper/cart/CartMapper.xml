@@ -301,6 +301,182 @@
         WHERE cart_id = #{cartId}
     </delete>
 
+    <!-- 상품 옵션 정보 조회 -->
+    <select id="selectProductExtraOptionInfo" resultType="hashmap">
+        SELECT
+            pe.product_extra_id AS productExtraId,
+            pe.extra_name AS extraName,
+            pe.is_required AS isRequired,
+            peo.product_extra_option_id AS productExtraOptionId,
+            peo.option_name AS optionName,
+            IFNULL(peo.additional_price, 0) AS additionalPrice
+        FROM PRODUCT_EXTRA pe
+        JOIN PRODUCT_EXTRA_OPTION peo
+            ON pe.product_extra_id = peo.product_extra_id
+        WHERE pe.product_id = #{productId}
+        AND peo.product_extra_option_id = #{productExtraOptionId}
+    </select>
+
+    <!-- 장바구니 상품 옵션 목록 -->
+    <select id="selectCartProductExtras" resultType="hashmap">
+        SELECT
+            cpe.cart_product_extra_id AS cartProductExtraId,
+            cpe.cart_item_id AS cartItemId,
+            cpe.product_extra_option_id AS productExtraOptionId,
+            cpe.additional_price AS additionalPrice,
+            pe.product_extra_id AS productExtraId,
+            pe.extra_name AS extraName,
+            peo.option_name AS optionName
+        FROM CART_PRODUCT_EXTRA cpe
+        JOIN PRODUCT_EXTRA_OPTION peo
+            ON cpe.product_extra_option_id = peo.product_extra_option_id
+        JOIN PRODUCT_EXTRA pe
+            ON peo.product_extra_id = pe.product_extra_id
+        WHERE cpe.cart_item_id = #{cartItemId}
+        ORDER BY pe.display_order, peo.display_order
+    </select>
+
+    <!-- 장바구니 상품 옵션 등록 -->
+    <insert id="insertCartProductExtra" parameterType="hashmap">
+        INSERT INTO CART_PRODUCT_EXTRA (
+            cart_item_id,
+            product_extra_option_id,
+            additional_price
+        )
+        VALUES (
+            #{cartItemId},
+            #{productExtraOptionId},
+            #{additionalPrice}
+        )
+    </insert>
+
+    <!-- 장바구니 내 동일 상품 항목 전체 조회 -->
+    <select id="selectCartItemsByProductId" resultType="CartItem">
+        SELECT
+            cart_item_id AS cartItemId,
+            cart_id AS cartId,
+            product_id AS productId,
+            package_id AS packageId,
+            quantity
+        FROM CART_ITEM
+        WHERE cart_id = #{cartId}
+        AND product_id = #{productId}
+        AND package_id IS NULL
+        ORDER BY cart_item_id
+    </select>
+
+    <!-- 상품의 필수 옵션 그룹 조회 -->
+    <select id="selectRequiredProductExtraIds" resultType="long">
+        SELECT product_extra_id
+        FROM PRODUCT_EXTRA
+        WHERE product_id = #{productId}
+        AND is_required = 1
+    </select>
+
+    <!-- 단품 옵션 개별 삭제 -->
+    <delete id="deleteCartProductExtras">
+        DELETE FROM CART_PRODUCT_EXTRA
+        WHERE cart_item_id = #{cartItemId}
+    </delete>
+
+    <!-- 단품 옵션 선택 삭제 -->
+    <delete id="deleteSelectedCartProductExtras">
+        DELETE CPE
+        FROM CART_PRODUCT_EXTRA CPE
+        INNER JOIN CART_ITEM CI
+            ON CPE.cart_item_id = CI.cart_item_id
+        INNER JOIN CART C
+            ON CI.cart_id = C.cart_id
+        WHERE C.member_id = #{memberId}
+        AND CI.cart_item_id IN
+        <foreach collection="cartItemIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 단품 옵션 전체 삭제 -->
+    <delete id="deleteAllCartProductExtras">
+        DELETE CPE
+        FROM CART_PRODUCT_EXTRA CPE
+        INNER JOIN CART_ITEM CI
+            ON CPE.cart_item_id = CI.cart_item_id
+        WHERE CI.cart_id = #{cartId}
+    </delete>
+
+    <!-- 본인 장바구니 항목 확인 -->
+    <select id="selectMyCartItem" resultType="CartItem">
+        SELECT
+            CI.cart_item_id AS cartItemId,
+            CI.cart_id AS cartId,
+            CI.product_id AS productId,
+            CI.package_id AS packageId,
+            CI.quantity
+        FROM CART_ITEM CI
+        INNER JOIN CART C
+            ON CI.cart_id = C.cart_id
+        WHERE C.member_id = #{memberId}
+        AND CI.cart_item_id = #{cartItemId}
+    </select>
+
+    <!-- 패키지 구성 상품 개별 삭제 -->
+    <delete id="deleteCartPackageItems">
+        DELETE FROM CART_PACKAGE_ITEM
+        WHERE cart_item_id = #{cartItemId}
+    </delete>
+
+    <!-- 패키지 추가 옵션 개별 삭제 -->
+    <delete id="deleteCartPackageExtras">
+        DELETE FROM CART_PACKAGE_EXTRA
+        WHERE cart_item_id = #{cartItemId}
+    </delete>
+
+    <!-- 패키지 구성 상품 선택 삭제 -->
+    <delete id="deleteSelectedCartPackageItems">
+        DELETE CPI
+        FROM CART_PACKAGE_ITEM CPI
+        INNER JOIN CART_ITEM CI
+            ON CPI.cart_item_id = CI.cart_item_id
+        INNER JOIN CART C
+            ON CI.cart_id = C.cart_id
+        WHERE C.member_id = #{memberId}
+        AND CI.cart_item_id IN
+        <foreach collection="cartItemIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 패키지 추가 옵션 선택 삭제 -->
+    <delete id="deleteSelectedCartPackageExtras">
+        DELETE CPE
+        FROM CART_PACKAGE_EXTRA CPE
+        INNER JOIN CART_ITEM CI
+            ON CPE.cart_item_id = CI.cart_item_id
+        INNER JOIN CART C
+            ON CI.cart_id = C.cart_id
+        WHERE C.member_id = #{memberId}
+        AND CI.cart_item_id IN
+        <foreach collection="cartItemIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 패키지 구성 상품 전체 삭제 -->
+    <delete id="deleteAllCartPackageItems">
+        DELETE CPI
+        FROM CART_PACKAGE_ITEM CPI
+        INNER JOIN CART_ITEM CI
+            ON CPI.cart_item_id = CI.cart_item_id
+        WHERE CI.cart_id = #{cartId}
+    </delete>
+
+    <!-- 패키지 추가 옵션 전체 삭제 -->
+    <delete id="deleteAllCartPackageExtras">
+        DELETE CPE
+        FROM CART_PACKAGE_EXTRA CPE
+        INNER JOIN CART_ITEM CI
+            ON CPE.cart_item_id = CI.cart_item_id
+        WHERE CI.cart_id = #{cartId}
+    </delete>
 </mapper>
 
     

@@ -61,12 +61,19 @@ public class OrderController {
             }
 
             model.addAttribute("purchaseType", "DIRECT");
+
+            // 상세페이지에서 선택한 쿠폰 ID 전달
+            HashMap<String, Object> directMap = (HashMap<String, Object>) directPurchase;
+
+            model.addAttribute("selectedMemberCouponId",
+                    directMap.get("memberCouponId"));
         }
 
         model.addAttribute("impCode", impCode != null ? impCode.trim() : "");
         model.addAttribute("channelKey", channelKey != null ? channelKey.trim() : "");
         model.addAttribute("tossClientKey", tossClientKey != null ? tossClientKey.trim() : "");
         model.addAttribute("tossCustomerKey", java.util.UUID.randomUUID().toString());
+
         return "order/checkout";
     }
 
