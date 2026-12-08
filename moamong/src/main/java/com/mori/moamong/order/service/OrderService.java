@@ -1538,6 +1538,11 @@ public class OrderService {
         return res;
     }
 
+    // 주문 상품 리뷰 작성 여부 변경
+     public void toggleOrderItemReviewed(Long orderItemId) {
+        orderMapper.toggleOrderItemReviewed(orderItemId);
+    }
+    
     // ==================== 관리자 전체 주문 목록 조회 ====================
     public HashMap<String, Object> getAdminOrderList(HashMap<String, Object> map) {
         HashMap<String, Object> res = new HashMap<>();
