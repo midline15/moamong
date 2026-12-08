@@ -2,16 +2,11 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+	<link rel="stylesheet" href="<%=ctx%>/css/payment/tossFailure.css">
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>가상계좌 발급 실패</title>
-	<style>
-		body { margin: 0; font-family: sans-serif; color: #29251f; background: #faf8f4; }
-		main { max-width: 520px; margin: 12vh auto; padding: 32px; background: #fff; border-radius: 14px; text-align: center; }
-		h1 { font-size: 22px; }
-		p { line-height: 1.7; color: #625c54; }
-		a { display: inline-block; margin-top: 12px; padding: 12px 20px; border-radius: 8px; color: #fff; background: #29251f; text-decoration: none; }
-	</style>
+	
 </head>
 <body>
 	<main>
