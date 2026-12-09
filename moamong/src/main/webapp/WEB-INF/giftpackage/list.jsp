@@ -188,10 +188,10 @@
                                 ],
 
                                 packageGradeList: [
-                                    { code: "BASIC", name: "Basic" },
-                                    { code: "STANDARD", name: "Standard" },
-                                    { code: "PREMIUM", name: "Premium" },
-                                    { code: "LUXURY", name: "Luxury" }
+                                    { code: "BASIC", name: "Basic (5만원)" },
+                                    { code: "STANDARD", name: "Standard (6만원)" },
+                                    { code: "PREMIUM", name: "Premium (7만원)" },
+                                    { code: "LUXURY", name: "Luxury (8만원 이상)" }
                                 ],
 
                                 packageList: [],
