@@ -1,6 +1,7 @@
 package com.mori.moamong.notice.controller;
 
 import lombok.RequiredArgsConstructor;
+import com.google.gson.Gson;
 
 import java.util.HashMap;
 
