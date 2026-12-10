@@ -70,8 +70,6 @@ MOAMONG은 선물을 받는 사람과 전달 목적을 먼저 선택하도록 �
 | **차효성** | 관리자 콘솔 (회원,단품,패키지,이벤트,쿠폰) / 에러페이지 | [![GitHub](https://img.shields.io/badge/-chh856-181717?style=flat-square&logo=github)](https://github.com/chh856) |
 | **박혜진** | 관리자 콘솔 (리뷰,운영정책,매출) | [![GitHub](https://img.shields.io/badge/-jin175-181717?style=flat-square&logo=github)](https://github.com/jin175) |
 
-※ 실제 팀원 구성에 맞게 수정
-
 ## 🛠️ 5. 기술 스택
 
 ### Backend
