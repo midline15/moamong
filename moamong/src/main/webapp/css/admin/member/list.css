@@ -510,3 +510,22 @@
 	border-color: #eee;
 	cursor: not-allowed;
 }
+/* 회원 검색창 입력 및 선택 박스 통일 */
+.member-search .search-item input[type="text"],
+.member-search .search-item select {
+    box-sizing: border-box;
+    height: 35px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: normal;
+    color: #444b60;
+}
+
+/* 검색어 placeholder 크기 통일 */
+.member-search .search-item input[type="text"]::placeholder {
+    font-size: 12px;
+    font-family: inherit;
+    color: #888;
+    opacity: 1;
+}
