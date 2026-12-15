@@ -1,8 +1,7 @@
 package com.mori.moamong.dto;
 
 import lombok.Data;
-import java.time.LocalDateTime;
- 
+
 @Data
 public class Notice {
     private Long noticeId;
@@ -11,6 +10,6 @@ public class Notice {
     private String noticeContent;
     private Boolean isPinned;
     private Long viewCount;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private String createdAt;
+    private String updatedAt;
 }
