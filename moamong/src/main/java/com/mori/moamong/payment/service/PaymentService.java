@@ -282,10 +282,13 @@ public class PaymentService {
                 refund = resolveRefundAccount(payment, refundAccount);
                 body.put("refundReceiveAccount", refund);
             }
+            System.out.println("[cancel] orderId=" + orderId
+                    + " dbStatus=" + payment.getPaymentStatus()
+                    + " body=" + body);
             JsonObject response = tossApi("POST",
                     "https://api.tosspayments.com/v1/payments/"
                             + UriUtils.encodePathSegment(payment.getPaymentKey(), StandardCharsets.UTF_8) + "/cancel",
-                    body, deterministicIdempotencyKey("cancel:" + payment.getPaymentKey()));
+                    body, deterministicIdempotencyKey("cancel:" + payment.getPaymentKey() + ":" + System.currentTimeMillis()));
             if (!response.has("status") || !"CANCELED".equals(response.get("status").getAsString())) {
                 throw new IllegalStateException("토스 결제 취소가 완료되지 않았습니다.");
             }
@@ -331,7 +334,11 @@ public class PaymentService {
         try {
             response = restTemplate.exchange(url, HttpMethod.valueOf(method), entity, String.class);
         } catch (RestClientResponseException e) {
-            throw new IllegalStateException("토스페이먼츠 API 요청에 실패했습니다. HTTP " + e.getStatusCode().value());
+            String errBody = e.getResponseBodyAsString();
+            System.err.println("[toss error] " + method + " " + url
+                    + " -> " + e.getStatusCode().value() + " " + errBody);
+            throw new IllegalStateException("토스페이먼츠 API 요청에 실패했습니다. HTTP "
+                    + e.getStatusCode().value() + " " + errBody);
         }
         if (response.getBody() == null || response.getBody().isBlank()) {
             throw new IllegalStateException("토스페이먼츠 응답이 비어 있습니다.");
